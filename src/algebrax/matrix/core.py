@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, Literal
 
-from algebrax.converters import canonical_sort_keys
+from algebrax.converters import canonical_sort_keys, prune_sparse_vector
 from algebrax.semiring import Semiring, StandardSemiring
 from algebrax.typing import K, N, SparseMatrix, SparseVector, V
 
@@ -12,6 +12,7 @@ __all__ = [
     'add',
     'block',
     'block_diag',
+    'cg_solve',
     'commutator',
     'dot',
     'element_wise_binary_op',
@@ -854,11 +855,7 @@ def vec_clean(
     Returns:
         Cleaned sparse vector dictionary.
     """
-    res: dict[K, float | complex] = {}
-    for k, v in u.items():
-        if abs(v) > tol:
-            res[k] = v.real if isinstance(v, complex) and abs(v.imag) < tol else v
-    return res
+    return prune_sparse_vector(u, tol=tol, strip_imag=True)
 
 
 def vstack(matrices: Sequence[SparseMatrix[int, V]]) -> SparseMatrix[int, V]:

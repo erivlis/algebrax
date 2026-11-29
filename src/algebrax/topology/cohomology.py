@@ -10,7 +10,7 @@ from algebrax.algebra import Algebra, Ring
 from algebrax.converters import make_zero_predicate
 from algebrax.matrix.eliminate import rank as _sparse_rank
 from algebrax.semiring import Semiring, StandardSemiring
-from algebrax.topology._core import _canonicalize_simplex, _is_non_zero
+from algebrax.topology._core import _canonicalize_simplex
 from algebrax.topology.homology import SimplicialComplex, SparseChainComplex
 from algebrax.typing import K, SparseMatrix, SparseVector, V
 
@@ -99,7 +99,7 @@ class Cochain(Mapping[tuple[K, ...], V]):
             self._tol = 0.0 if (ring is not None and _is_exact_structure(ring)) else 1e-14
         else:
             self._tol = tol
-        self._is_zero = make_zero_predicate(ring, tol=self._tol) if ring is not None else None
+        self._is_zero = make_zero_predicate(ring, tol=self._tol)
         self._data: dict[tuple[K, ...], V] = {}
 
         if data is not None:
@@ -143,9 +143,7 @@ class Cochain(Mapping[tuple[K, ...], V]):
         return a + b  # type: ignore[operator]
 
     def _check_zero(self, val: V) -> bool:
-        if self._is_zero is not None:
-            return self._is_zero(val)
-        return not _is_non_zero(val, self._tol)
+        return self._is_zero(val)
 
     @property
     def ring(self) -> Ring[V] | Semiring[V] | None:

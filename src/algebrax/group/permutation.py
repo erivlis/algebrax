@@ -51,25 +51,33 @@ def signature(mapping: Mapping[K, K]) -> int:
         1 if the permutation is even, -1 if it is odd.
 
     Raises:
-        ValueError: If the mapping is not a valid permutation.
+        ValueError: If the mapping is not a valid bijection on its domain.
     """
+    keys = set(mapping.keys())
+    vals = set(mapping.values())
+    if keys != vals:
+        raise ValueError(
+            f'Mapping is not a valid bijective permutation: domain keys {keys!r} != image values {vals!r}.'
+        )
+
+    _missing = object()
     visited: set[K] = set()
     cycles = 0
-    elements = set(mapping.keys()) | set(mapping.values())
 
-    for k in elements:
+    for k in keys:
         if k in visited:
             continue
 
         cycles += 1
-        curr: K | None = k
+        curr: Any = k
         while curr not in visited:
             visited.add(curr)
-            curr = mapping.get(curr)
-            if curr is None:
-                raise ValueError(f'Mapping is not a complete permutation: broken cycle at {curr}')
+            prev = curr
+            curr = mapping.get(curr, _missing)
+            if curr is _missing:
+                raise ValueError(f"Mapping is not a complete permutation: broken cycle at {prev!r}")
 
-    n = len(elements)
+    n = len(keys)
     return -1 if (n - cycles) % 2 else 1
 
 

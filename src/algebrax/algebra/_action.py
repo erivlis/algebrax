@@ -1,5 +1,5 @@
 r"""
-Action Algebra protocol and residuated structures (EP-0198).
+Action Algebra protocol and residuated structures.
 
 An Action Algebra \langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, \backslash, / \rangle
 is a Kleene algebra equipped with left and right residuals (Galois adjoints to multiplication)

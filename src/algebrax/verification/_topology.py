@@ -716,6 +716,3 @@ def verify_padic_ultrametric_inequality(
         'tropical_valuation_multiplicativity': trop_mul_ok,
         'tropical_valuation_superadditivity': trop_add_ok,
     }
-
-
-verify_padic_ultrametric = verify_padic_ultrametric_inequality

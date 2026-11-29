@@ -3,29 +3,45 @@ A collection of functions for working with dense and sparse representations of v
 matrices, tensors, and related utilities.
 
 This module provides methods to convert between dense and sparse formats for vectors,
-matrices, and tensors, as well as sampling utility functions for constructing sparse
-representations.
+matrices, and tensors, ecosystem bridges for NumPy and SciPy, sampling utilities,
+key normalization, algebraic zero-pruning, and sparse matrix comparison helpers.
 
 Exported Functions:
-- dense_to_sparse_vector: Converts a dense vector to a sparse representation.
-- sparse_to_dense_vector: Converts a sparse vector to a dense representation.
+- canonical_sort_keys: Canonically sorts sparse container keys with natural ordering and string fallback.
 - dense_to_sparse_matrix: Converts a dense matrix to a sparse representation.
-- sparse_to_dense_matrix: Converts a sparse matrix to a dense representation.
 - dense_to_sparse_tensor: Converts a dense tensor to a sparse representation.
-- sparse_to_dense_tensor: Converts a sparse tensor to a dense representation.
+- dense_to_sparse_vector: Converts a dense vector to a sparse representation.
+- flat_to_nested: Converts a flat tuple-keyed mapping into a nested sparse mapping.
+- from_numpy: Converts a 2D NumPy ndarray to a pruned sparse dictionary matrix.
+- from_scipy: Converts a SciPy sparse matrix to a pruned sparse dictionary matrix.
+- get_matrix_keys: Extracts canonically sorted row and column keys from a sparse matrix.
+- grid_to_sparse: Converts a 2D dense list back to a pruned sparse matrix mapping.
+- is_algebraic_zero: Single-value zero check delegating to an algebraic structure's zero predicate.
+- make_zero_predicate: Builds a hoisted zero-check predicate for an algebraic structure.
+- nested_to_flat: Converts a nested sparse mapping into a flat tuple-keyed mapping.
+- prune_sparse: Prunes zero or near-zero entries from a sparse matrix using a hoisted zero predicate.
+- prune_sparse_vector: Prunes zero or near-zero entries from a sparse vector using a hoisted zero predicate.
 - sample: Samples values from a function over a finite domain to create a sparse vector.
 - sample_tensor: Samples values from a multidimensional function over a grid to create a sparse tensor.
+- sparse_matrices_equal: Compares two sparse matrices for entry-wise equality within tolerance.
+- sparse_to_dense_matrix: Converts a sparse matrix to a dense representation.
+- sparse_to_dense_tensor: Converts a sparse tensor to a dense representation.
+- sparse_to_dense_vector: Converts a sparse vector to a dense representation.
+- sparse_to_grid: Converts a sparse matrix mapping to a 2D dense list using explicit row/column keys.
+- to_numpy: Converts a sparse matrix to a 2D NumPy ndarray (optionally returning sorted key lists).
+- to_scipy: Converts a sparse matrix to a SciPy sparse matrix (optionally returning sorted key lists).
 """
 
 import itertools
+import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from fractions import Fraction
 from typing import Any
 
 from algebrax.typing import (
     DenseMatrix,
     DenseVector,
     K,
-    N,
     SparseMatrix,
     SparseVector,
     V,
@@ -45,8 +61,10 @@ __all__ = [
     'make_zero_predicate',
     'nested_to_flat',
     'prune_sparse',
+    'prune_sparse_vector',
     'sample',
     'sample_tensor',
+    'sparse_matrices_equal',
     'sparse_to_dense_matrix',
     'sparse_to_dense_tensor',
     'sparse_to_dense_vector',
@@ -248,44 +266,130 @@ def grid_to_sparse(
     Returns:
         A sparse matrix dict[row, dict[col, val]].
     """
+    is_zero = make_zero_predicate(None, tol=tol)
     res: dict[Any, dict[Any, Any]] = {}
     for i, r in enumerate(rows):
         row_dict: dict[Any, Any] = {}
         for j, c in enumerate(cols):
             val = grid[i][j]
-            if isinstance(val, (int, float, complex)):
-                if abs(val) > tol:
-                    row_dict[c] = val
-            elif val != 0:
+            if not is_zero(val):
                 row_dict[c] = val
         if row_dict:
             res[r] = row_dict
     return res
 
 
-def prune_sparse(matrix: SparseMatrix, tol: float = 1e-12) -> SparseMatrix:
+def prune_sparse_vector(
+    vector: Mapping[K, V],
+    tol: float = 1e-12,
+    *,
+    semiring: Any | None = None,
+    strip_imag: bool = False,
+) -> dict[K, Any]:
+    """Prune zero or near-zero entries from a sparse vector using a hoisted zero predicate.
+
+    Args:
+        vector: A sparse vector mapping.
+        tol: Absolute tolerance threshold for floating-point/complex entries.
+        semiring: Optional algebraic structure providing `.zero` / `.is_zero`.
+        strip_imag: If True, drop negligible imaginary parts (`abs(v.imag) <= tol`) to real floats.
+
+    Returns:
+        A new sparse vector dictionary with zero/near-zero entries removed.
     """
-    Prune zero or near-zero values from a sparse matrix dictionary.
+    is_zero = make_zero_predicate(semiring, tol=tol)
+    res: dict[K, Any] = {}
+    for k, v in vector.items():
+        if not is_zero(v):
+            if strip_imag and isinstance(v, complex) and abs(v.imag) <= tol:
+                res[k] = v.real
+            else:
+                res[k] = v
+    return res
+
+
+def prune_sparse(
+    matrix: SparseMatrix[Any, Any],
+    tol: float = 1e-12,
+    *,
+    semiring: Any | None = None,
+    strip_imag: bool = False,
+) -> SparseMatrix[Any, Any]:
+    """Prune zero or near-zero values from a sparse matrix dictionary using a hoisted zero predicate.
 
     Args:
         matrix: A sparse matrix mapping.
-        tol: Absolute tolerance threshold.
+        tol: Absolute tolerance threshold for floating-point/complex entries.
+        semiring: Optional algebraic structure providing `.zero` / `.is_zero`.
+        strip_imag: If True, drop negligible imaginary parts (`abs(v.imag) <= tol`) to real floats.
 
     Returns:
-        A new sparse matrix with near-zero entries removed.
+        A new sparse matrix with zero/near-zero entries and empty rows removed.
     """
-    res = {}
+    is_zero = make_zero_predicate(semiring, tol=tol)
+    res: dict[Any, dict[Any, Any]] = {}
     for r, row in matrix.items():
-        clean_row = {}
+        clean_row: dict[Any, Any] = {}
         for c, v in row.items():
-            if isinstance(v, (int, float, complex)):
-                if abs(v) > tol:
+            if not is_zero(v):
+                if strip_imag and isinstance(v, complex) and abs(v.imag) <= tol:
+                    clean_row[c] = v.real
+                else:
                     clean_row[c] = v
-            elif v != 0:
-                clean_row[c] = v
         if clean_row:
             res[r] = clean_row
     return res
+
+
+def _entries_close(va: Any, vb: Any, tol: float) -> bool:
+    """Compare two sparse matrix entries with finite complex/float tolerance and exact Fraction/int precision."""
+    if isinstance(va, bool) or isinstance(vb, bool):
+        return type(va) is type(vb) and bool(va == vb)
+    if tol == 0.0:
+        return bool(va == vb)
+    if isinstance(va, (int, Fraction)) and isinstance(vb, (int, Fraction)):
+        return abs(va - vb) <= tol
+    try:
+        ca, cb = complex(va), complex(vb)
+        if math.isnan(ca.real) or math.isnan(ca.imag) or math.isnan(cb.real) or math.isnan(cb.imag):
+            return False
+        if not (
+            math.isfinite(ca.real)
+            and math.isfinite(ca.imag)
+            and math.isfinite(cb.real)
+            and math.isfinite(cb.imag)
+        ):
+            return ca == cb
+        return abs(ca - cb) <= tol
+    except (TypeError, ValueError):
+        return bool(va == vb)
+
+
+def sparse_matrices_equal(
+    a: SparseMatrix[Any, Any],
+    b: SparseMatrix[Any, Any],
+    tol: float = 1e-12,
+) -> bool:
+    """Compare two sparse matrices for entry-wise equality within absolute tolerance `tol`.
+
+    Missing keys are treated as numeric zero `0`. Non-numeric entries are compared with `==`.
+    NaN entries never compare equal.
+
+    Args:
+        a: First sparse matrix mapping.
+        b: Second sparse matrix mapping.
+        tol: Absolute tolerance for numeric (`int`, `float`, `complex`) comparisons.
+
+    Returns:
+        True if all entries match within `tol`, False otherwise.
+    """
+    for r in a.keys() | b.keys():
+        row_a = a.get(r, {})
+        row_b = b.get(r, {})
+        for c in row_a.keys() | row_b.keys():
+            if not _entries_close(row_a.get(c, 0), row_b.get(c, 0), tol):
+                return False
+    return True
 
 
 # endregion
@@ -331,7 +435,7 @@ def dense_to_sparse_tensor(
     return result
 
 
-def _get_shape(t: Any, current_depth: int = 0) -> list[int]:
+def _get_shape(t: Any) -> list[int]:
     """Helper to find max shape of a sparse tensor."""
     if not isinstance(t, Mapping):
         return []
@@ -342,9 +446,7 @@ def _get_shape(t: Any, current_depth: int = 0) -> list[int]:
     dim = max_idx + 1
 
     # Recurse to find sub-shapes
-    sub_shapes = []
-    for v in t.values():
-        sub_shapes.append(_get_shape(v, current_depth + 1))
+    sub_shapes = [_get_shape(v) for v in t.values()]
 
     # Merge sub-shapes (take max of each dimension)
     # This assumes all sub-tensors have the same rank.
@@ -536,9 +638,68 @@ def nested_to_flat(
     return result
 
 
+def _validate_non_negative_int_key(key: Any, axis_name: str) -> int:
+    """Ensure a matrix key is a non-negative integer (rejecting booleans and negative indices)."""
+    if isinstance(key, bool) or not isinstance(key, int) or key < 0:
+        raise ValueError(
+            f'{axis_name} key must be a non-negative int (not bool), got {key!r} ({type(key).__name__}). '
+            'Pass return_keys=True to convert sparse matrices with arbitrary hashable keys.'
+        )
+    return key
+
+
+def _validate_shape(shape: tuple[int, int]) -> tuple[int, int]:
+    """Validate explicit 2D matrix shape dimensions."""
+    if len(shape) != 2:
+        raise ValueError(f'shape must be a 2-tuple (rows, cols), got {shape!r}')
+    h, w = shape
+    if isinstance(h, bool) or isinstance(w, bool) or not isinstance(h, int) or not isinstance(w, int) or h < 0 or w < 0:
+        raise ValueError(f'shape dimensions must be non-negative ints, got {shape!r}')
+    return h, w
+
+
+def _resolve_keyed_shape(
+    row_keys: list[Any],
+    col_keys: list[Any],
+    shape: tuple[int, int] | None,
+) -> tuple[int, int]:
+    keyed_shape = (len(row_keys), len(col_keys))
+    if shape is None:
+        return keyed_shape
+    validated = _validate_shape(shape)
+    if validated != keyed_shape:
+        raise ValueError(
+            f"Explicit shape {validated!r} does not match discovered key dimensions {keyed_shape!r} "
+            'when return_keys=True.'
+        )
+    return validated
+
+
+def _to_numpy_with_keys(
+    matrix: SparseMatrix[K, V],
+    shape: tuple[int, int] | None,
+    np: Any,
+) -> tuple[Any, list[Any], list[Any]]:
+    row_keys, col_keys = get_matrix_keys(matrix)
+    h, w = _resolve_keyed_shape(row_keys, col_keys, shape)
+    if not matrix:
+        return np.zeros((h, w)), row_keys, col_keys
+
+    is_complex = any(isinstance(val, complex) for row in matrix.values() for val in row.values())
+    arr = np.zeros((h, w), dtype=np.complex128 if is_complex else np.float64)
+    row_idx = {r: i for i, r in enumerate(row_keys)}
+    col_idx = {c: j for j, c in enumerate(col_keys)}
+    for r, row in matrix.items():
+        ri = row_idx[r]
+        for c, val in row.items():
+            arr[ri, col_idx[c]] = val
+    return arr, row_keys, col_keys
+
+
 def to_numpy(
     matrix: SparseMatrix[K, V],
     shape: tuple[int, int] | None = None,
+    return_keys: bool = False,
 ) -> Any:
     """
     Convert a sparse dict matrix to a 2D NumPy ndarray.
@@ -546,34 +707,61 @@ def to_numpy(
     Requires `numpy` to be installed.
 
     Args:
-        matrix: Sparse dictionary matrix with integer indices.
-        shape: Optional (rows, cols) dimensions tuple.
+        matrix: Sparse dictionary matrix. When `return_keys=False`, all keys must be
+            non-negative `int` (non-`bool`) indices. When `return_keys=True`, arbitrary
+            hashable keys (strings, tuples, `StalkCoord`, etc.) are mapped via canonical
+            sorted index lists.
+        shape: Optional `(rows, cols)` dimensions tuple.
+        return_keys: If True, return `(ndarray, row_keys, col_keys)` for arbitrary keys.
 
     Returns:
-        A 2D numpy.ndarray.
+        A 2D `numpy.ndarray`, or `(ndarray, row_keys, col_keys)` when `return_keys=True`.
 
     Raises:
         ImportError: If numpy is not installed.
+        ValueError: If keys are negative, `bool`, or non-`int` when `return_keys=False`,
+            or if `shape` is invalid or mismatches discovered keys when `return_keys=True`.
     """
     try:
         import numpy as np
     except ImportError as err:
         raise ImportError('to_numpy() requires numpy. Install with: pip install numpy') from err
 
+    if return_keys:
+        return _to_numpy_with_keys(matrix, shape, np)
+
     if not matrix:
-        h, w = shape if shape else (0, 0)
+        h, w = _validate_shape(shape) if shape is not None else (0, 0)
         return np.zeros((h, w))
 
-    r_max = max(matrix.keys()) if isinstance(max(matrix.keys()), int) else len(matrix)
-    c_max = max((c for row in matrix.values() for c in row), default=0)
-    h, w = shape if shape else (r_max + 1, c_max + 1)
+    if shape is not None:
+        h, w = _validate_shape(shape)
+        for r, row in matrix.items():
+            _validate_non_negative_int_key(r, 'Row')
+            for c in row:
+                _validate_non_negative_int_key(c, 'Column')
+    else:
+        r_max = -1
+        c_max = -1
+        for r, row in matrix.items():
+            ri = _validate_non_negative_int_key(r, 'Row')
+            for c in row:
+                ci = _validate_non_negative_int_key(c, 'Column')
+                if ri > r_max:
+                    r_max = ri
+                if ci > c_max:
+                    c_max = ci
+        if r_max < 0:
+            return np.zeros((0, 0))
+        h, w = r_max + 1, c_max + 1
 
     is_complex = any(isinstance(val, complex) for row in matrix.values() for val in row.values())
     arr = np.zeros((h, w), dtype=np.complex128 if is_complex else np.float64)
     for r, row in matrix.items():
-        for c, val in row.items():
-            if isinstance(r, int) and isinstance(c, int) and r < h and c < w:
-                arr[r, c] = val
+        if 0 <= r < h:  # type: ignore[operator]
+            for c, val in row.items():
+                if 0 <= c < w:  # type: ignore[operator]
+                    arr[r, c] = val
 
     return arr
 
@@ -592,14 +780,18 @@ def from_numpy(arr: Any) -> SparseMatrix[int, Any]:
 
     Raises:
         ImportError: If numpy is not installed.
+        TypeError: If `arr` is not a `numpy.ndarray`.
+        ValueError: If `arr.ndim != 2`.
     """
     try:
         import numpy as np
     except ImportError as err:
         raise ImportError('from_numpy() requires numpy. Install with: pip install numpy') from err
 
-    if not isinstance(arr, np.ndarray) or arr.ndim != 2:
-        raise ValueError('from_numpy requires a 2D numpy.ndarray')
+    if not isinstance(arr, np.ndarray):
+        raise TypeError(f"from_numpy requires a numpy.ndarray, got {type(arr).__name__}")
+    if arr.ndim != 2:
+        raise ValueError(f"from_numpy requires a 2D numpy.ndarray, got {arr.ndim}D")
 
     mat: dict[int, dict[int, Any]] = {}
     h, w = arr.shape
@@ -615,9 +807,34 @@ def from_numpy(arr: Any) -> SparseMatrix[int, Any]:
     return mat
 
 
+def _to_scipy_with_keys(
+    matrix: SparseMatrix[K, V],
+    format: str,
+    shape: tuple[int, int] | None,
+    sp: Any,
+) -> tuple[Any, list[Any], list[Any]]:
+    row_keys, col_keys = get_matrix_keys(matrix)
+    h, w = _resolve_keyed_shape(row_keys, col_keys, shape)
+    row_idx = {r: i for i, r in enumerate(row_keys)}
+    col_idx = {c: j for j, c in enumerate(col_keys)}
+
+    rows, cols, data = [], [], []
+    for r, row in matrix.items():
+        ri = row_idx[r]
+        for c, val in row.items():
+            rows.append(ri)
+            cols.append(col_idx[c])
+            data.append(val)
+
+    coo = sp.coo_matrix((data, (rows, cols)), shape=(h, w)) if rows else sp.coo_matrix((h, w))
+    return coo.asformat(format), row_keys, col_keys
+
+
 def to_scipy(
     matrix: SparseMatrix[K, V],
     format: str = 'csr',
+    shape: tuple[int, int] | None = None,
+    return_keys: bool = False,
 ) -> Any:
     """
     Convert a sparse dict matrix to a SciPy sparse matrix (csr, csc, coo, etc.).
@@ -625,33 +842,48 @@ def to_scipy(
     Requires `scipy` to be installed.
 
     Args:
-        matrix: Sparse dictionary matrix with integer indices.
+        matrix: Sparse dictionary matrix. When `return_keys=False`, all keys must be
+            non-negative `int` (non-`bool`) indices.
         format: SciPy matrix format string ('csr', 'csc', 'coo', 'dok', 'lil').
+        shape: Optional `(rows, cols)` dimensions tuple.
+        return_keys: If True, return `(sp_matrix, row_keys, col_keys)` for arbitrary keys.
 
     Returns:
-        A scipy.sparse matrix instance.
+        A `scipy.sparse` matrix instance, or `(sp_matrix, row_keys, col_keys)` when
+        `return_keys=True`.
 
     Raises:
         ImportError: If scipy is not installed.
+        ValueError: If keys are negative, `bool`, or non-`int` when `return_keys=False`,
+            or if `shape` is invalid.
     """
     try:
         import scipy.sparse as sp
     except ImportError as err:
         raise ImportError('to_scipy() requires scipy. Install with: pip install scipy') from err
 
-    rows, cols, data = [], [], []
+    if return_keys:
+        return _to_scipy_with_keys(matrix, format, shape, sp)
+
+    validated_shape = _validate_shape(shape) if shape is not None else None
+    rows: list[int] = []
+    cols: list[int] = []
+    data: list[Any] = []
     for r, row in matrix.items():
+        ri = _validate_non_negative_int_key(r, 'Row')
         for c, val in row.items():
-            rows.append(r)
-            cols.append(c)
-            data.append(val)
+            ci = _validate_non_negative_int_key(c, 'Column')
+            if validated_shape is None or (ri < validated_shape[0] and ci < validated_shape[1]):
+                rows.append(ri)
+                cols.append(ci)
+                data.append(val)
 
     if not rows:
-        return sp.csr_matrix((0, 0))
+        h, w = validated_shape if validated_shape is not None else (0, 0)
+        return sp.coo_matrix((h, w)).asformat(format)
 
-    r_max = max(rows) + 1
-    c_max = max(cols) + 1
-    coo = sp.coo_matrix((data, (rows, cols)), shape=(r_max, c_max))
+    h, w = validated_shape if validated_shape is not None else (max(rows) + 1, max(cols) + 1)
+    coo = sp.coo_matrix((data, (rows, cols)), shape=(h, w))
     return coo.asformat(format)
 
 
@@ -669,11 +901,15 @@ def from_scipy(sp_matrix: Any) -> SparseMatrix[int, Any]:
 
     Raises:
         ImportError: If scipy is not installed.
+        TypeError: If `sp_matrix` is not a `scipy.sparse` matrix/array.
     """
     try:
         import scipy.sparse as sp
     except ImportError as err:
         raise ImportError('from_scipy() requires scipy. Install with: pip install scipy') from err
+
+    if not sp.issparse(sp_matrix):
+        raise TypeError(f'from_scipy requires a scipy.sparse matrix, got {type(sp_matrix).__name__}')
 
     coo = sp_matrix.tocoo()
     mat: dict[int, dict[int, Any]] = {}
@@ -693,7 +929,7 @@ def from_scipy(sp_matrix: Any) -> SparseMatrix[int, Any]:
 # region Zero Predicates
 
 
-def make_zero_predicate(structure: Any, tol: float = 0.0) -> Callable[[Any], bool]:
+def make_zero_predicate(structure: Any | None, tol: float = 0.0) -> Callable[[Any], bool]:
     r"""Return a hoisted zero-check callable for an algebraic structure.
 
     Algebraic Signature:
@@ -704,16 +940,31 @@ def make_zero_predicate(structure: Any, tol: float = 0.0) -> Callable[[Any], boo
     numeric `tol` pruning only when `tol > 0.0`, `structure.zero == 0` (excluding `bool`),
     and the candidate value is a `float` or `complex` so non-zero-identity semirings such
     as `TropicalSemiring` (where `one == 0.0` and `zero == +inf`) never misclassify `0.0`
-    as zero.
+    as zero. When `structure is None`, returns a default numeric/exact zero predicate.
 
     Args:
-        structure: Algebraic structure exposing `.zero` and optionally `.is_zero(v)`.
+        structure: Algebraic structure exposing `.zero` and optionally `.is_zero(v)`,
+            or `None` for standard numeric/zero pruning.
         tol: Optional non-negative tolerance for floating-point/complex zero pruning when
             `structure.zero` is numeric zero.
 
     Returns:
         A unary predicate `is_zero(value) -> bool`.
     """
+    if structure is None:
+        if tol > 0.0:
+            def _default_tol_zero(value: Any) -> bool:
+                if isinstance(value, (float, complex)) and not isinstance(value, bool):
+                    return abs(value) <= tol
+                return bool(value == 0)
+
+            return _default_tol_zero
+
+        def _default_exact_zero(value: Any) -> bool:
+            return bool(value == 0)
+
+        return _default_exact_zero
+
     is_zero_fn = getattr(structure, 'is_zero', None)
     if callable(is_zero_fn):
         if tol > 0.0:

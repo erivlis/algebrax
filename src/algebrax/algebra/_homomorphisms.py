@@ -1,7 +1,7 @@
 r"""
 Algebraic homomorphisms (structure-preserving maps) between algebraic structures.
 
-Algebraic Signatures (EP-0201 / EP-0150 AMDS):
+Algebraic Signatures:
     Homomorphism:     $\phi: \mathrm{Dom} \to \mathrm{Cod}$
     GroupHom:         $\phi(a \cdot b) = \phi(a) \cdot \phi(b), \quad \phi(e) = e$
     RingHom:          $\phi(a + b) = \phi(a) + \phi(b), \; \phi(a b) = \phi(a)\phi(b), \; \phi(0)=0, \; \phi(1)=1$

@@ -1,7 +1,7 @@
 r"""
 Semiring, StarSemiring, and KleeneAlgebra protocols for two-operation algebraic structures.
 
-Algebraic Signatures (EP-0150, EP-0197):
+Algebraic Signatures:
     Semiring:      $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot \rangle$
     StarSemiring:  $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^* \rangle$
     KleeneAlgebra: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^* \rangle$ with $a \oplus a = a$

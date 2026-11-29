@@ -16,7 +16,7 @@ import cmath
 import math
 from collections.abc import Iterable
 
-from algebrax.algebra._monoid_algebra import QuotientMonoidAlgebra, QuotientMonoidAlgebraSemiring
+from algebrax.algebra._monoid_algebra import QuotientMonoidAlgebra
 from algebrax.semiring.arithmetic import StandardSemiring
 from algebrax.typing import SparseVector
 

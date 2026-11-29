@@ -87,6 +87,18 @@ def convolve(
     return monoid_semiring.mul(f, g)
 
 
+def _validate_transform_size(n: int, name: str) -> int:
+    if isinstance(n, bool) or not isinstance(n, int) or n <= 0:
+        raise ValueError(f'{name} size n must be a positive integer, got {n!r}.')
+    return n
+
+
+def _validate_nonneg_int_keys(signal: Mapping[int, object], name: str) -> None:
+    for k in signal:
+        if isinstance(k, bool) or not isinstance(k, int) or k < 0:
+            raise ValueError(f'{name} requires non-negative integer keys, got {k!r}.')
+
+
 def deconvolve(
     signal: SparseVector[int, float | complex],
     kernel: SparseVector[int, float | complex],
@@ -101,7 +113,12 @@ def deconvolve(
 
     Returns:
         Recovered original signal mapping index -> complex value.
+
+    Raises:
+        ValueError: If any signal or kernel key is negative or not an integer.
     """
+    _validate_nonneg_int_keys(signal, 'Deconvolve')
+    _validate_nonneg_int_keys(kernel, 'Deconvolve')
     if not signal or not kernel:
         return {}
 
@@ -138,12 +155,18 @@ def dft(
     Morphism Type: Linear Isomorphism / Automorphism (on periodic sequences).
 
     Args:
-        signal: Mapping with integer keys (time/space indices).
-        n: The size of the transform (N). If None, defaults to max(keys) + 1.
+        signal: Mapping with non-negative integer keys (time/space indices).
+        n: The size of the transform (N > 0). If None, defaults to max(keys) + 1.
 
     Returns:
         A mapping representing the frequency domain signal (complex values).
+
+    Raises:
+        ValueError: If `n <= 0` or any signal key is negative or not an integer.
     """
+    if n is not None:
+        _validate_transform_size(n, 'DFT')
+    _validate_nonneg_int_keys(signal, 'DFT')
     if not signal:
         return {}
 
@@ -178,12 +201,18 @@ def idft(
     Morphism Type: Inverse Linear Isomorphism.
 
     Args:
-        spectrum: Mapping with integer keys (frequency indices).
-        n: The size of the transform (N). If None, defaults to max(keys) + 1.
+        spectrum: Mapping with non-negative integer keys (frequency indices).
+        n: The size of the transform (N > 0). If None, defaults to max(keys) + 1.
 
     Returns:
         A mapping representing the time/space domain signal.
+
+    Raises:
+        ValueError: If `n <= 0` or any spectrum key is negative or not an integer.
     """
+    if n is not None:
+        _validate_transform_size(n, 'IDFT')
+    _validate_nonneg_int_keys(spectrum, 'IDFT')
     if not spectrum:
         return {}
 
@@ -219,13 +248,19 @@ def hilbert(
     3. Compute IDFT -> Analytic Signal.
 
     Args:
-        signal: Mapping with integer keys.
-        n: The size of the transform.
+        signal: Mapping with non-negative integer keys.
+        n: The size of the transform (N > 0).
 
     Returns:
         A mapping representing the analytic signal (complex).
         The imaginary part is the Hilbert transform of the input.
+
+    Raises:
+        ValueError: If `n <= 0` or any signal key is negative or not an integer.
     """
+    if n is not None:
+        _validate_transform_size(n, 'Hilbert')
+    _validate_nonneg_int_keys(signal, 'Hilbert')
     if not signal:
         return {}
 
@@ -608,13 +643,18 @@ def lorentz_boost(
 
     Args:
         vector: The input vector {0: t, 1: x, 2: y, ...}.
-        beta: Velocity as a fraction of c (v/c).
-        axis: The spatial axis to boost along (default 1 for x).
+        beta: Velocity as a fraction of c (v/c), with |beta| < 1.
+        axis: The spatial axis to boost along (integer >= 1, default 1 for x).
 
     Returns:
         The transformed vector.
+
+    Raises:
+        ValueError: If `axis < 1`, `axis` is not an integer, or `|beta| >= 1` / NaN.
     """
-    if abs(beta) >= 1:
+    if isinstance(axis, bool) or not isinstance(axis, int) or axis < 1:
+        raise ValueError(f'Spatial boost axis must be an integer >= 1, got {axis!r}.')
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)) or math.isnan(beta) or abs(beta) >= 1:
         raise ValueError('Beta must be less than 1 (speed of light).')
 
     gamma = 1.0 / (1.0 - beta**2) ** 0.5

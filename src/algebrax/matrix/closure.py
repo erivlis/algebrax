@@ -1,5 +1,5 @@
 r"""
-Universal Conway Matrix Closure (EP-0198).
+Universal Conway Matrix Closure.
 
 Implements recursive block Kleene star ($A^*$) and strict transitive closure ($A^+$)
 for matrices over any StarSemiring / ClosedSemiring using Conway's $2 \times 2$ block
@@ -7,7 +7,6 @@ matrix decomposition.
 """
 
 from collections.abc import Iterable, Sequence
-from typing import Any
 
 from algebrax.algebra import Semiring, StarSemiring
 from algebrax.matrix.core import add, dot

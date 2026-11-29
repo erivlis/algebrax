@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any
 
 from algebrax.typing import K
 
@@ -44,9 +43,3 @@ def _canonicalize_simplex(
     if len(set(s)) < n:
         return s, 0
     return _count_inversions_and_sort(s, oriented)
-
-
-def _is_non_zero(val: Any, tol: float) -> bool:
-    if isinstance(val, (int, float, complex)) and not isinstance(val, bool):
-        return (abs(val) > tol) if tol > 0.0 else (val != 0)
-    return bool(val)

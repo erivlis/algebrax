@@ -4,15 +4,11 @@ Algebraic, monoid algebra, quotient, Clifford, and Galois semirings.
 
 import functools
 import math
-import operator
-from collections.abc import Callable, Iterable
 from typing import Any, TypeVar
 
-from algebrax.algebra._field import GaloisField, _gf_poly_mod
-from algebrax.algebra._monoid_algebra import MonoidAlgebraSemiring, QuotientMonoidAlgebraSemiring
+from algebrax.algebra._monoid_algebra import MonoidAlgebraSemiring
 from algebrax.algebra._semiring import Semiring
 from algebrax.semiring.arithmetic import StandardSemiring
-from algebrax.typing import K, SparseVector
 
 T = TypeVar('T', bound=float | int | complex)
 

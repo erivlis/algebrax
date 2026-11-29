@@ -1,7 +1,7 @@
 r"""
 Field protocol and implementations for algebraic structures with multiplicative division.
 
-Algebraic Signatures (EP-0150 AMDS):
+Algebraic Signatures:
     Field: $\langle V, \mathbf{0}, \operatorname{is\_zero}, +, -, \mathbf{1}, \cdot, ^{-1} \rangle$
            with $a \cdot b = b \cdot a$
 """

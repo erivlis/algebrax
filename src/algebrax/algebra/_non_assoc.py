@@ -3,7 +3,7 @@ Non-Associative & Quantum Algebras: Jordan, Alternative, Octonions, Malcev & Poi
 
 Implements flat Layer 2 protocols (`JordanAlgebra`, `AlternativeAlgebra`, `MalcevAlgebra`,
 `PoissonAlgebra`) composed directly from Layer 1 atomic mixins (`HasScale`, `HasZero`,
-`HasAdd`, `HasNeg`, `HasMul`, `HasBracket`) in accordance with EP-0194, together with
+`HasAdd`, `HasNeg`, `HasMul`, `HasBracket`), together with
 unboxed sparse implementations (`SymmetricMatrixJordanAlgebra`, `OctonionAlgebra`,
 `ImaginaryOctonionMalcevAlgebra`).
 """

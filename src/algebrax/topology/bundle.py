@@ -2,7 +2,7 @@
 Discrete Fiber Bundles, Gauge Connections, Parallel Transport, Holonomy & Connection Laplacians.
 
 Formalizes discrete vector bundles and orthogonal gauge connections over cell complexes,
-bridging Lie groups, cellular sheaves (EP-0202), and Discrete Exterior Calculus (EP-0160).
+bridging Lie groups, cellular sheaves, and Discrete Exterior Calculus.
 """
 
 from __future__ import annotations

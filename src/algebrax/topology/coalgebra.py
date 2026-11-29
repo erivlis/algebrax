@@ -1,5 +1,5 @@
 r"""
-Alexander-Whitney Simplicial Chain Coalgebra (EP-0206).
+Alexander-Whitney Simplicial Chain Coalgebra.
 
 Formalizes the Alexander-Whitney coproduct on simplicial chains $C_*(K)$:
 $$\Delta(\sigma) = \sum_{i=1}^{n+1} \sigma[:i] \otimes \sigma[i-1:]$$
@@ -7,8 +7,6 @@ whose linear dual evaluation generates the cochain cup product $\smile$.
 """
 
 from __future__ import annotations
-
-from typing import Any
 
 from algebrax.algebra._hopf import Coalgebra
 from algebrax.typing import SparseVector

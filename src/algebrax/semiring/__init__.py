@@ -4,6 +4,7 @@ Semiring namespace — all classes available from algebrax.semiring.
 
 from algebrax.algebra._dual import DualNumberAlgebra
 from algebrax.algebra._field import GaloisField
+from algebrax.algebra._monoid_algebra import MonoidAlgebraSemiring, QuotientMonoidAlgebraSemiring
 from algebrax.algebra._polynomial import PolynomialAlgebra
 from algebrax.algebra._semiring import (
     ClosedSemiring,
@@ -20,10 +21,8 @@ from algebrax.clifford import (
 from algebrax.semiring.algebraic import (
     BinomialConvolutionSemiring,
     KnotSemiring,
-    MonoidAlgebraSemiring,
     MultivariateBinomialConvolutionSemiring,
     ProvenanceSemiring,
-    QuotientMonoidAlgebraSemiring,
 )
 from algebrax.semiring.arithmetic import ModularSemiring, StandardSemiring
 from algebrax.semiring.logic import BooleanSemiring, DigitalSemiring, LukasiewiczSemiring

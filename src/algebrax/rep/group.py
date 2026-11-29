@@ -13,8 +13,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Generic, Protocol, TypeAlias, TypeVar, runtime_checkable
 
+from algebrax.converters import prune_sparse
 from algebrax.group.finite import FiniteGroup
 from algebrax.matrix.core import add, dot, trace, transpose
 from algebrax.matrix.decompose import inv
@@ -35,21 +37,7 @@ def _resolve_elements(elements_or_group: Iterable[G] | FiniteGroup[G]) -> list[G
 
 def _prune_matrix(mat: SparseMatrix[int, Any], tol: float = 1e-13) -> dict[int, dict[int, Any]]:
     """Remove near-zero numeric entries from a sparse matrix while preserving exact non-numeric carriers."""
-    cleaned: dict[int, dict[int, Any]] = {}
-    for r, row in mat.items():
-        new_row: dict[int, Any] = {}
-        for c, val in row.items():
-            if isinstance(val, (int, float, complex)):
-                if abs(val) > tol:
-                    if isinstance(val, complex) and abs(val.imag) <= tol:
-                        new_row[c] = val.real
-                    else:
-                        new_row[c] = val
-            elif val != 0:
-                new_row[c] = val
-        if new_row:
-            cleaned[r] = new_row
-    return cleaned
+    return prune_sparse(mat, tol=tol, strip_imag=True)  # type: ignore[return-value]
 
 
 def _scale_matrix(mat: SparseMatrix[int, Any], scalar: Any, tol: float = 1e-13) -> dict[int, dict[int, Any]]:
@@ -98,6 +86,16 @@ class GroupRepresentation(Protocol[K, G]):
         ...
 
 
+def _freeze_sparse_matrix(mat: SparseMatrix[int, K]) -> Mapping[int, Mapping[int, K]]:
+    """Freeze a nested sparse matrix mapping once via read-only MappingProxyType views."""
+    return MappingProxyType({r: MappingProxyType(dict(row)) for r, row in mat.items()})
+
+
+def _unfreeze_sparse_matrix(mat: Mapping[int, Mapping[int, K]]) -> dict[int, dict[int, K]]:
+    """Convert a frozen sparse matrix back into plain picklable dicts."""
+    return {r: dict(row) for r, row in mat.items()}
+
+
 # Note: ExplicitGroupRep conforms structurally to GroupRepresentation[K, G] rather than
 # subclassing it directly, because GroupRepresentation.dimension is a read-only @property
 # data descriptor that conflicts with @dataclass(frozen=True) field assignment. Freezing
@@ -111,12 +109,27 @@ class ExplicitGroupRep(Generic[K, G]):
         g \longmapsto M_g \in \mathrm{SparseMatrix}[d \times d]$
 
     Attributes:
-        matrices: Mapping from group element $g \in G$ to its sparse matrix $\rho(g)$.
+        matrices: Read-only mapping from group element $g \in G$ to its frozen sparse matrix $\rho(g)$.
         dimension: Dimension $d = \dim V$ of the representation space.
     """
 
     matrices: Mapping[G, SparseMatrix[int, K]]
     dimension: int
+
+    def __post_init__(self) -> None:
+        frozen_mats = MappingProxyType({g: _freeze_sparse_matrix(mat) for g, mat in self.matrices.items()})
+        object.__setattr__(self, 'matrices', frozen_mats)
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {
+            'matrices': {g: _unfreeze_sparse_matrix(mat) for g, mat in self.matrices.items()},
+            'dimension': self.dimension,
+        }
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        object.__setattr__(self, 'matrices', state['matrices'])
+        object.__setattr__(self, 'dimension', state['dimension'])
+        self.__post_init__()
 
     def __call__(self, g: G) -> SparseMatrix[int, K]:
         return self.matrices[g]

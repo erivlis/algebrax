@@ -28,6 +28,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from algebrax.algebra._hopf import HopfAlgebra
+from algebrax.converters import prune_sparse_vector
 from algebrax.matrix.core import dot
 from algebrax.rep.group import _prune_matrix
 from algebrax.typing import SparseMatrix, SparseVector
@@ -72,7 +73,7 @@ def _q_bracket_val(q: complex, n: int) -> complex:
 
 def _prune_vector(vec: Mapping[PBWKey, complex], tol: float = 1e-13) -> dict[PBWKey, complex]:
     """Remove near-zero entries from a sparse PBW vector."""
-    return {k: complex(v) for k, v in vec.items() if abs(v) > tol}
+    return {k: complex(v) for k, v in prune_sparse_vector(vec, tol=tol).items()}
 
 
 def _prune_tensor(
@@ -80,7 +81,7 @@ def _prune_tensor(
     tol: float = 1e-13,
 ) -> TensorElement:
     """Remove near-zero entries from a sparse tensor-product element."""
-    return {k: complex(v) for k, v in tensor.items() if abs(v) > tol}
+    return {k: complex(v) for k, v in prune_sparse_vector(tensor, tol=tol).items()}
 
 
 def _sparse_identity(dim: int) -> SparseMatrix[int, complex]:

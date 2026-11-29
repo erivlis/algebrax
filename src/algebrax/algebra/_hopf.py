@@ -1,5 +1,5 @@
 r"""
-Coalgebras, Bialgebras, and Hopf Algebras (EP-0206).
+Coalgebras, Bialgebras, and Hopf Algebras.
 
 Completes the arrow-reversal categorical duality of algebraic structures:
 - Coalgebras with comultiplication $\Delta: C \to C \otimes C$ and counit $\epsilon: C \to R$
@@ -12,7 +12,6 @@ All tensor products $C \otimes C$ are represented using unboxed sparse tuple key
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import Any, Generic, Literal, Protocol, TypeVar, runtime_checkable
 
 from algebrax.algebra._field import StandardField

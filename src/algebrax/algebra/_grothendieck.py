@@ -9,7 +9,7 @@ extension of monoid homomorphisms $f: M \to G$ to group homomorphisms $\tilde{f}
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from typing import Any, Generic, TypeVar
+from typing import Generic, TypeVar
 
 from algebrax.algebra._group import AddCommGroup
 from algebrax.algebra._monoid import AddCommMonoid

@@ -28,7 +28,7 @@ Algebraic Signatures:
     HasBasis:      $\langle V, \operatorname{basis} \rangle$
     HasDerivation: $\langle V, \partial_i \rangle$
 
-Law Witnesses (EP-0005, EP-0197):
+Law Witnesses:
     LawCommutative, LawAnticommutative, LawAssociative,
     LawAddAssociative, LawAddCommutative,
     LawJordan, LawAlternative, LawMalcev, LawLie, LawIdempotent
@@ -380,7 +380,7 @@ class HasAntipode(Protocol[H]):
 
 
 # =============================================================================
-# Pillar 2: Layer 1 Law Witness Mixins (EP-0005)
+# Pillar 2: Layer 1 Law Witness Mixins
 # Zero-cost equational axiom markers for static typing and runtime differentiation.
 # =============================================================================
 

@@ -34,6 +34,22 @@ __all__ = [
 ]
 
 
+def _validate_log_base(base: float) -> None:
+    if (
+        isinstance(base, bool)
+        or not isinstance(base, (int, float))
+        or not math.isfinite(base)
+        or base <= 0
+        or base == 1
+    ):
+        raise ValueError(f"Logarithm base must be a finite positive number != 1, got {base!r}.")
+
+
+def _validate_prob(prob: float, label: str = 'Probability') -> None:
+    if isinstance(prob, bool) or not isinstance(prob, (int, float)) or not math.isfinite(prob) or prob < 0:
+        raise ValueError(f"{label} values must be finite non-negative real numbers, got {prob!r}.")
+
+
 def bayes_update(
     prior: SparseVector[K, float],
     likelihood: SparseVector[K, float],
@@ -51,7 +67,18 @@ def bayes_update(
 
     Returns:
         The posterior probability distribution P(H|D).
+
+    Raises:
+        ValueError: If an explicit `evidence` is non-positive, NaN, or non-finite.
     """
+    if evidence is not None and (
+        isinstance(evidence, bool)
+        or not isinstance(evidence, (int, float))
+        or not math.isfinite(evidence)
+        or evidence <= 0
+    ):
+        raise ValueError(f'Evidence must be finite and strictly positive, got {evidence!r}.')
+
     # Unnormalized posterior = Prior * Likelihood (Hadamard product)
     posterior = product(prior, likelihood)
 
@@ -80,7 +107,16 @@ def cross_entropy(
 
     Returns:
         The cross-entropy value.
+
+    Raises:
+        ValueError: If `base <= 0`, `base == 1`, or any probability is negative/NaN.
     """
+    _validate_log_base(base)
+    for prob_p in p.values():
+        _validate_prob(prob_p)
+    for prob_q in q.values():
+        _validate_prob(prob_q)
+
     result = 0.0
     for k, prob_p in p.items():
         if prob_p > 0:
@@ -106,9 +142,14 @@ def entropy(
 
     Returns:
         The entropy value.
+
+    Raises:
+        ValueError: If `base <= 0`, `base == 1`, or any probability is negative/NaN.
     """
+    _validate_log_base(base)
     result = 0.0
     for prob in distribution.values():
+        _validate_prob(prob)
         if prob > 0:
             result -= prob * math.log(prob, base)
     return result
@@ -147,7 +188,16 @@ def kl_divergence(
 
     Returns:
         The KL divergence value.
+
+    Raises:
+        ValueError: If `base <= 0`, `base == 1`, or any probability is negative/NaN.
     """
+    _validate_log_base(base)
+    for prob_p in p.values():
+        _validate_prob(prob_p)
+    for prob_q in q.values():
+        _validate_prob(prob_q)
+
     result = 0.0
     for k, prob_p in p.items():
         if prob_p > 0:
@@ -267,12 +317,18 @@ def markov_step(
     Args:
         state: Initial probability distribution (row vector).
         transition_matrix: Transition matrix P.
-        steps: Number of steps to advance.
+        steps: Non-negative number of steps to advance.
 
     Returns:
-        The new probability distribution.
+        The new probability distribution (always a fresh dict, even for `steps=0`).
+
+    Raises:
+        ValueError: If `steps` is negative or not an integer.
     """
-    current = state
+    if isinstance(steps, bool) or not isinstance(steps, int) or steps < 0:
+        raise ValueError(f'steps must be a non-negative integer, got {steps!r}.')
+
+    current: SparseVector[K, float] = dict(state)
     for _ in range(steps):
         # Vector-Matrix multiplication: v_new = v * M
         current = vec_mat(current, transition_matrix)
@@ -311,7 +367,15 @@ def mutual_information(
 
     Returns:
         The mutual information value.
+
+    Raises:
+        ValueError: If `base <= 0`, `base == 1`, or any joint probability is negative/NaN.
     """
+    _validate_log_base(base)
+    for row in joint.values():
+        for p_xy in row.values():
+            _validate_prob(p_xy, 'Joint probability')
+
     # Compute marginals
     p_x = marginalize(joint, axis=1)
     p_y = marginalize(joint, axis=0)

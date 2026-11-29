@@ -306,8 +306,19 @@ def geometric_mean(
 
     Returns:
         A new dictionary with the geometric mean for each key.
+
+    Raises:
+        ValueError: If opposite-sign real inputs are encountered for a key.
     """
-    return combine(m1, m2, lambda a, b: (a * b) ** 0.5, default=default)
+
+    def _geometric(a: N, b: N) -> float:
+        prod = a * b
+        if isinstance(prod, (int, float)) and prod < 0:
+            raise ValueError(f'Geometric mean is undefined for opposite-sign real inputs ({a!r}, {b!r}).')
+        return prod**0.5
+
+    domain = set.intersection if default == 0 else None
+    return combine(m1, m2, _geometric, default=default, domain=domain)
 
 
 def harmonic_mean(
@@ -326,20 +337,27 @@ def harmonic_mean(
 
     Returns:
         A new dictionary with the harmonic mean for each key.
+
+    Raises:
+        ValueError: If non-zero inputs satisfy ``a + b == 0``.
     """
 
-    def _harmonic(a, b):
+    def _harmonic(a: N, b: N) -> float:
         if a == 0 or b == 0:
             return 0
-        return 2 * a * b / (a + b)
+        denom = a + b
+        if denom == 0:
+            raise ValueError(f'Harmonic mean is undefined when a + b == 0 ({a!r}, {b!r}).')
+        return 2 * a * b / denom
 
-    return combine(m1, m2, _harmonic, default=default)
+    domain = set.intersection if default == 0 else None
+    return combine(m1, m2, _harmonic, default=default, domain=domain)
 
 
 def join(m1: Mapping[K, V], m2: Mapping[K, V]) -> dict[K, V]:
     """
     Compute the join (element-wise maximum) of two mappings.
-    Useful for fuzzy union.
+    Useful for fuzzy union and sparse supremum preserving single-side negative values.
 
     Args:
         m1: The first mapping.
@@ -348,7 +366,15 @@ def join(m1: Mapping[K, V], m2: Mapping[K, V]) -> dict[K, V]:
     Returns:
         A new dictionary with the maximum value for each key.
     """
-    return combine(m1, m2, max)
+    result: dict[K, V] = {}
+    for k, v1 in m1.items():
+        val = max(v1, m2[k]) if k in m2 else v1
+        if val is not None:
+            result[k] = val
+    for k, v2 in m2.items():
+        if k not in m1 and v2 is not None:
+            result[k] = v2
+    return result
 
 
 def mask(
@@ -402,7 +428,8 @@ def product(
     Returns:
         A new dictionary with the product for each key.
     """
-    return combine(m1, m2, lambda a, b: a * b, default=default)
+    domain = set.intersection if default == 0 else None
+    return combine(m1, m2, lambda a, b: a * b, default=default, domain=domain)
 
 
 def ratio(

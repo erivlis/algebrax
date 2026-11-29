@@ -30,6 +30,7 @@ from math import gcd
 from types import MappingProxyType
 from typing import Any, Generic, Literal, TypeVar
 
+from algebrax.converters import sparse_matrices_equal
 from algebrax.lie.roots import RootSystem
 from algebrax.matrix.core import dot
 from algebrax.topology.sheaf import CellularSheaf
@@ -64,21 +65,17 @@ def _identity_sparse(dim: int) -> dict[int, dict[int, float]]:
 
 
 def _is_identity_sparse(mat: Mapping[int, Mapping[int, Any]], dim: int, tol: float = 1e-12) -> bool:
-    for r, row in mat.items():
+    for r in mat:
         if r < 0 or r >= dim:
             return False
-        for c, val in row.items():
-            expected = 1.0 if r == c else 0.0
-            if abs(complex(val) - expected) > tol:
-                return False
-    return all(abs(complex(mat.get(i, {}).get(i, 0.0)) - 1.0) <= tol for i in range(dim))
+    return sparse_matrices_equal(mat, _identity_sparse(dim), tol=tol)
 
 
 def _normalize_dim_vector(quiver: FiniteQuiver[V, Any], dim_vec: Mapping[V, int] | Sequence[int]) -> list[int]:
     if isinstance(dim_vec, Mapping):
         missing = [v for v in quiver.vertices if v not in dim_vec]
         if missing:
-            raise KeyError(f'Missing dimension entries for vertices: {missing!r}.')
+            raise ValueError(f'Missing dimension entries for vertices: {missing!r}.')
         return [int(dim_vec[v]) for v in quiver.vertices]
     if len(dim_vec) != len(quiver.vertices):
         raise ValueError(
@@ -218,7 +215,7 @@ class FiniteQuiver(Generic[V, E]):
         tgt = dict(self.target_map)
         for e in edgs:
             if e not in src or e not in tgt:
-                raise KeyError(f'Edge {e!r} must be present in both source_map and target_map.')
+                raise ValueError(f'Edge {e!r} must be present in both source_map and target_map.')
             if src[e] not in vert_set:
                 raise ValueError(f'Source vertex {src[e]!r} of edge {e!r} not in quiver vertices.')
             if tgt[e] not in vert_set:
@@ -383,7 +380,7 @@ class QuiverRepresentation(Generic[K, V, E]):
         dims: dict[V, int] = {}
         for v in self.quiver.vertices:
             if v not in self.dimensions:
-                raise KeyError(f'Missing dimension for vertex {v!r}.')
+                raise ValueError(f'Missing dimension for vertex {v!r}.')
             d = int(self.dimensions[v])
             if d < 0:
                 raise ValueError(f'Dimension at vertex {v!r} must be non-negative, got {d}.')
@@ -461,7 +458,7 @@ def direct_sum_quiver_rep(
 def simple_representation(quiver: FiniteQuiver[V, E], vertex: V) -> QuiverRepresentation[float, V, E]:
     r"""Construct the simple 1-dimensional representation $S(i)$ concentrated at `vertex` with zero arrow maps."""
     if vertex not in quiver.vertices:
-        raise KeyError(f'Vertex {vertex!r} not in quiver.')
+        raise ValueError(f'Vertex {vertex!r} not in quiver.')
     dims = {v: (1 if v == vertex else 0) for v in quiver.vertices}
     maps: dict[E, SparseMatrix[int, float]] = {e: {} for e in quiver.edges}
     return QuiverRepresentation(quiver=quiver, dimensions=dims, edge_maps=maps)
@@ -477,7 +474,7 @@ def interval_representation(
     sup = set(support_vertices)
     missing = sup - set(quiver.vertices)
     if missing:
-        raise KeyError(f'Support vertices not in quiver: {missing!r}.')
+        raise ValueError(f'Support vertices not in quiver: {missing!r}.')
     dims = {v: (1 if v in sup else 0) for v in quiver.vertices}
     maps: dict[E, SparseMatrix[int, float]] = {}
     for e in quiver.edges:
@@ -527,7 +524,7 @@ def bgp_reflect_dimension(
     Preserves the Tits quadratic form $q_Q(s_i \mathbf{d}) = q_Q(\mathbf{d})$ on loop-free quivers.
     """
     if vertex not in quiver.vertices:
-        raise KeyError(f'Vertex {vertex!r} not in quiver.')
+        raise ValueError(f'Vertex {vertex!r} not in quiver.')
     for e in quiver.edges:
         if quiver.source(e) == vertex and quiver.target(e) == vertex:
             raise ValueError(f'Cannot apply BGP reflection at vertex {vertex!r} with a self-loop.')
@@ -888,10 +885,6 @@ def _compose_morphism_check(
         v = rep1.quiver.target(e)
         lhs = dot(morphism_maps[v], rep1.edge_maps[e])
         rhs = dot(rep2.edge_maps[e], morphism_maps[u])
-        for r in set(lhs.keys()) | set(rhs.keys()):
-            row_l = lhs.get(r, {})
-            row_r = rhs.get(r, {})
-            for c in set(row_l.keys()) | set(row_r.keys()):
-                if abs(complex(row_l.get(c, 0.0)) - complex(row_r.get(c, 0.0))) > tol:
-                    return False
+        if not sparse_matrices_equal(lhs, rhs, tol=tol):
+            return False
     return True

@@ -23,7 +23,7 @@ from algebrax.lie.roots import RootSystem
 from algebrax.matrix.core import add, dot, trace, transpose
 from algebrax.matrix.decompose import inv
 from algebrax.matrix.eliminate import nullspace
-from algebrax.rep.group import _prune_matrix, _scale_matrix
+from algebrax.rep.group import _freeze_sparse_matrix, _prune_matrix, _scale_matrix, _unfreeze_sparse_matrix
 from algebrax.tensor.coupling import (
     clebsch_gordan_coefficient,
     clebsch_gordan_matrix,
@@ -130,7 +130,8 @@ class ExplicitLieRep(Generic[K]):
 
     Attributes:
         algebra: Underlying `LieAlgebra` $\mathfrak{g}$.
-        generator_matrices: Sequence of sparse matrices $[\rho(X_0), \dots, \rho(X_{\dim \mathfrak{g}-1})]$.
+        generator_matrices: Immutable tuple of read-only sparse matrices
+            $[\rho(X_0), \dots, \rho(X_{\dim \mathfrak{g}-1})]$.
         dimension: Dimension $d = \dim V$ of the representation space.
     """
 
@@ -146,6 +147,21 @@ class ExplicitLieRep(Generic[K]):
             )
         if self.dimension <= 0:
             raise ValueError(f'Representation dimension must be positive, got {self.dimension}.')
+        frozen_gens = tuple(_freeze_sparse_matrix(mat) for mat in self.generator_matrices)
+        object.__setattr__(self, 'generator_matrices', frozen_gens)
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {
+            'algebra': self.algebra,
+            'generator_matrices': tuple(_unfreeze_sparse_matrix(mat) for mat in self.generator_matrices),
+            'dimension': self.dimension,
+        }
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        object.__setattr__(self, 'algebra', state['algebra'])
+        object.__setattr__(self, 'generator_matrices', state['generator_matrices'])
+        object.__setattr__(self, 'dimension', state['dimension'])
+        self.__post_init__()
 
     def generator_matrix(self, idx: int) -> SparseMatrix[int, K]:
         r"""Return the representation matrix $\rho(X_i)$ for basis generator index `idx`."""

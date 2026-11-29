@@ -17,59 +17,21 @@ from algebrax.matrix.academic import PerformanceWarning
 from algebrax.matrix.core import _symmetrize_adjacency, laplacian_matrix, mat_vec, vec_mat
 from algebrax.matrix.decompose import _symmetric_jacobi_eigh
 from algebrax.semiring import Semiring
-from algebrax.topology import (
-    CellularSheaf,
-    Cochain,
-    DiscreteForm,
-    EdgeStalkCoord,
-    HodgeDecomposition,
-    RestrictionMap,
-    StalkCoord,
-    canonicalize_form,
-    cochain_to_flow,
-    codifferential,
-    exterior_derivative,
-    flow_to_cochain,
-    helmholtz_hodge_decomposition,
-    hodge_laplacian,
-    hodge_star,
-    sheaf_diffusion,
-    sheaf_harmonic_extension,
-    sheaf_laplacian,
-)
 from algebrax.typing import K, SparseMatrix, SparseVector
 
 __all__ = [
-    'CellularSheaf',
-    'Cochain',
-    'DiscreteForm',
-    'EdgeStalkCoord',
-    'HodgeDecomposition',
-    'RestrictionMap',
-    'StalkCoord',
     'algebraic_connectivity',
-    'canonicalize_form',
-    'cochain_to_flow',
-    'codifferential',
     'divergence',
     'eigen_centrality',
-    'exterior_derivative',
     'fiedler_vector',
-    'flow_to_cochain',
     'forman_ricci_curvature',
     'gaussian_kernel',
     'gradient',
-    'helmholtz_hodge_decomposition',
-    'hodge_laplacian',
-    'hodge_star',
     'laplacian',
     'laplacian_matrix',
     'laplacian_smoothing',
     'laplacian_spectrum',
     'pagerank',
-    'sheaf_diffusion',
-    'sheaf_harmonic_extension',
-    'sheaf_laplacian',
     'spectral_bipartition',
 ]
 
@@ -664,6 +626,7 @@ def laplacian_smoothing(
     steps: int = 10,
     tau: float = 0.1,
     normalized: Literal['sym', 'rw'] | None = None,
+    is_laplacian: bool = False,
 ) -> SparseVector[K, float]:
     r"""Smooth a scalar field on a graph via iterative Laplacian diffusion.
 
@@ -674,7 +637,8 @@ def laplacian_smoothing(
         `SparseVector[K, float]` (Smoothed scalar field on vertices).
 
     Operations:
-        - Operator Construction: Precomputes $L = \text{laplacian_matrix}(graph)$ once.
+        - Operator Construction: Precomputes $L = \text{laplacian_matrix}(graph)$ once
+          unless `is_laplacian=True` is passed explicitly.
         - Iterative Contraction: Executes $S$ sparse matrix-vector steps
           $\mathbf{u} \leftarrow \mathbf{u} - \tau L \mathbf{u}$.
 
@@ -691,10 +655,12 @@ def laplacian_smoothing(
 
     Args:
         field: Input scalar signal $\mathbf{u}_0$ defined on vertices.
-        graph: Sparse adjacency matrix or precomputed Laplacian operator.
+        graph: Sparse adjacency matrix (default) or precomputed Laplacian operator when
+            `is_laplacian=True`.
         steps: Number of discrete Euler diffusion steps $S \ge 1$.
         tau: Step size / diffusion rate parameter $\tau > 0$ (default 0.1).
-        normalized: Optional normalization mode ('sym' or 'rw').
+        normalized: Optional normalization mode ('sym' or 'rw'), ignored when `is_laplacian=True`.
+        is_laplacian: Set `True` when `graph` is already a precomputed Laplacian matrix.
 
     Returns:
         Smoothed sparse vector field.
@@ -704,8 +670,7 @@ def laplacian_smoothing(
     if tau <= 0.0:
         raise ValueError(f'tau must be positive, got {tau}')
 
-    is_already_lap = any(w < 0 for row in graph.values() for w in row.values())
-    lap = graph if is_already_lap else laplacian_matrix(graph, normalized=normalized)
+    lap = graph if is_laplacian else laplacian_matrix(graph, normalized=normalized)
 
     u = dict(field)
     for _ in range(steps):
