@@ -210,7 +210,7 @@ def test_benchmark_trie_insertion(benchmark):
     def insert_keys():
         trie = ax.trie.AlgebraicTrie()
         for i in range(200):
-            trie[(i, i + 1, i + 2)] = i * 1.5
+            trie[(i, i + 1, i + 2)] = (i + 1) * 1.5
         return trie
 
     result = benchmark(insert_keys)

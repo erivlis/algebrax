@@ -113,5 +113,5 @@ def symmetric_positive_definite(n: int, seed: int = SEED) -> ax.SparseMatrix[int
 def multivector(terms: int, seed: int = SEED) -> dict[tuple[int, ...], float]:
     """Build a Clifford multivector over the blades of Cl(3, 0, 0)."""
     rand = rng(seed)
-    blades = [(), (0,), (1,), (2,), (0, 1), (0, 2), (1, 2), (0, 1, 2)]
+    blades = [(), (1,), (2,), (3,), (1, 2), (1, 3), (2, 3), (1, 2, 3)]
     return {blade: rand.uniform(0.5, 2.0) for blade in blades[:terms]}

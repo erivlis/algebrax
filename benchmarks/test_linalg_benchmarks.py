@@ -81,7 +81,7 @@ def test_benchmark_matrix_determinant(benchmark, size: int):
 def test_benchmark_matrix_inverse(benchmark):
     m_a = symmetric_positive_definite(6, seed=1)
 
-    result = benchmark(ax.matrix.inverse, m_a)
+    result = benchmark(ax.matrix.academic.inverse, m_a)
     assert result is not None
 
 

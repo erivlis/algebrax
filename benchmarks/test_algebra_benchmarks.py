@@ -108,7 +108,7 @@ def test_benchmark_galois_matrix_mul(benchmark):
 
 @pytest.mark.benchmark(group='galois-semiring')
 def test_benchmark_galois_semiring_mul(benchmark):
-    gf = ax.semiring.GaloisFieldSemiring(2)
+    gf = ax.galois.GaloisField(2)
     a = {0: 1, 1: 1, 3: 1}
     b = {0: 1, 2: 1}
 
@@ -140,9 +140,9 @@ def test_benchmark_clifford_geometric_product(benchmark, terms: int):
 
 @pytest.mark.benchmark(group='clifford-rotor')
 def test_benchmark_clifford_rotor_rotation(benchmark):
-    vector = {(0,): 1.0, (1,): 0.5, (2,): -0.25}
+    vector = {(1,): 1.0, (2,): 0.5, (3,): -0.25}
 
-    result = benchmark(ax.clifford.rotor_rotation, vector, (0, 1), math.pi / 3)
+    result = benchmark(ax.clifford.rotor_rotation, vector, (1, 2), math.pi / 3)
     assert result is not None
 
 
@@ -192,7 +192,7 @@ def test_benchmark_category_kleisli_compose(benchmark):
 def test_benchmark_trie_contract(benchmark):
     trie = ax.trie.AlgebraicTrie()
     for i in range(200):
-        trie[(i % 10, i % 7, i)] = i * 1.5
+        trie[(i % 10, i % 7, i)] = (i + 1) * 1.5
 
     result = benchmark(trie.contract)
     assert result is not None
@@ -203,7 +203,7 @@ def test_benchmark_trie_lookup(benchmark):
     trie = ax.trie.AlgebraicTrie()
     keys = [(i % 10, i % 7, i) for i in range(200)]
     for i, key in enumerate(keys):
-        trie[key] = i * 1.5
+        trie[key] = (i + 1) * 1.5
 
     def lookup_all():
         return sum(trie[key] for key in keys)
