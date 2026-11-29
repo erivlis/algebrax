@@ -7,13 +7,10 @@ import pytest
 sys.path.insert(0, 'src')
 sys.path.insert(0, '.')
 
-import algebrax as ax
 from algebrax.lie import (
     RootSystem,
-    StructureConstants,
     chevalley_lie_algebra,
     clifford_lie_algebra,
-    e6,
     f4,
     g2,
     se_n,
