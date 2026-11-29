@@ -416,7 +416,7 @@ def test_ac7_diagrammatic_composition_inv_and_rdiv() -> None:
     assert g.compose((0, 1), (1, 2)) == (0, 1, 2)
     assert g.inv((0, 1, 2)) == (2, 1, 0)
 
-    cat_laws = verify_category_laws(g, objects=[0, 1, 2], morphisms=[(0, 1), (1, 2), (0, 2)])
+    cat_laws = verify_category_laws(g, objects=[0, 1, 2], morphisms=[(0, 1), (1, 2), (2, 0), (0, 2)])
     assert all(cat_laws.values()), f'Failed category laws: {cat_laws}'
 
     pg_laws = verify_path_groupoid_laws(g, sample_paths=[(0, 1), (1, 2), (0, 2)])

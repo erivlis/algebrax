@@ -354,6 +354,25 @@ def test_differential_galois_field_arithmetic_and_fermat_little_theorem_vs_sympy
     assert gf_27.power(u, 26) == gf_27.one
     assert gf_27.power(gf_27.add(u, v), 3) == gf_27.add(gf_27.power(u, 3), gf_27.power(v, 3))
 
+    # 3. Non-monic odd-prime modulus: 2x^2 + 2 over F_3 == 2(x^2 + 1) -> matches SymPy Poly mod (x^2 + 1)
+    non_monic_tuple = (2, 0, 2)
+    gf_nm = GaloisField(p=3, irreduc_poly=non_monic_tuple)
+    mod_nm_sp = _dict_to_sympy_poly({0: 2, 2: 2}, x, p=3)
+    assert mod_nm_sp.is_irreducible
+    p_a = {0: 1, 1: 2}
+    p_b = {0: 2, 1: 1}
+    assert gf_nm.mul(p_a, p_b) == _sympy_poly_to_dict(
+        (_dict_to_sympy_poly(p_a, x, p=3) * _dict_to_sympy_poly(p_b, x, p=3)) % mod_nm_sp,
+        p=3,
+    )
+    assert gf_nm.mul(p_a, gf_nm.inv(p_a)) == gf_nm.one
+
+    # Reducible polynomial confirmed reducible by SymPy must be rejected by GaloisField
+    red_sp = _dict_to_sympy_poly({0: 2, 2: 1}, x, p=3)  # x^2 + 2 = (x + 1)(x + 2) mod 3
+    assert not red_sp.is_irreducible
+    with pytest.raises(ValueError, match='reducible'):
+        GaloisField(p=3, irreduc_poly=(2, 0, 1))
+
 
 @pytest.mark.verification
 @pytest.mark.differential

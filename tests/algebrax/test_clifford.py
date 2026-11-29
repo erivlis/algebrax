@@ -90,3 +90,31 @@ def test_quantum_clifford_q_deformation():
     # Helper function
     prod = quantum_clifford_product(e2, e1, q=0.5, num_generators=2)
     assert prod == e2_e1
+
+
+def test_clifford_mixed_signatures_and_geometric_product() -> None:
+    """Verify mixed-signature Cl(0,1,0), Cl(0,0,1), Cl(1,1,0) and direct geometric_product calls."""
+    # Cl(0, 1, 0) ~= C: e_1^2 = -1
+    cl_c = CliffordAlgebra(p=0, q=1, r=0)
+    e1 = {(1,): 1.0}
+    assert cl_c.mul(e1, e1) == {(): -1.0}
+    assert geometric_product(e1, e1, p=0, q=1, r=0) == {(): -1.0}
+
+    # Cl(0, 0, 1) ~= Dual numbers R[eps]/(eps^2): e_1^2 = 0
+    cl_dual = CliffordAlgebra(p=0, q=0, r=1)
+    assert cl_dual.mul(e1, e1) == {}
+    assert geometric_product({(): 2.0, (1,): 3.0}, {(): 4.0, (1,): 5.0}, p=0, q=0, r=1) == {
+        (): 8.0,
+        (1,): 22.0,
+    }
+
+    # Cl(1, 1, 0): e_1^2 = +1, e_2^2 = -1, e_1 e_2 = -e_2 e_1, (e_1 e_2)^2 = +1
+    cl_11 = CliffordAlgebra(p=1, q=1, r=0)
+    e2 = {(2,): 1.0}
+    assert cl_11.mul(e1, e1) == {(): 1.0}
+    assert cl_11.mul(e2, e2) == {(): -1.0}
+    e12 = geometric_product(e1, e2, p=1, q=1, r=0)
+    e21 = geometric_product(e2, e1, p=1, q=1, r=0)
+    assert e12 == {(1, 2): 1.0}
+    assert e21 == {(1, 2): -1.0}
+    assert cl_11.mul(e12, e12) == {(): 1.0}

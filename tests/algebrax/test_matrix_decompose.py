@@ -287,3 +287,47 @@ def test_solve_det_inv_float_and_field_edge_cases():
     inv_b = inv(mat_box, field=bf)
     assert dot(mat_box, inv_b, semiring=bf) == {0: {0: Box(1)}, 1: {1: Box(1)}}
 
+
+def test_matrix_decompose_phase_85_boundary_regressions() -> None:
+    """Regressions: n>=12 solve_triangular, asymmetric cholesky, rank-deficient qr, negative k svd, disjoint keys."""
+    # 1. Integer-indexed n=12 triangular solve (catches string-sorting bug where '10' < '2')
+    n = 12
+    l_big = {i: ({i - 1: 1.0, i: 2.0} if i > 0 else {0: 2.0}) for i in range(n)}
+    x_true = {i: float(i + 1) for i in range(n)}
+    b_big = {i: sum(val * x_true[j] for j, val in row.items()) for i, row in l_big.items()}
+    x_low = solve_triangular(l_big, b_big, lower=True)
+    for i in range(n):
+        assert math.isclose(x_low[i], x_true[i], abs_tol=1e-9)
+
+    u_big = {i: ({i: 2.0, i + 1: -0.5} if i < n - 1 else {i: 2.0}) for i in range(n)}
+    b_up = {i: sum(val * x_true[j] for j, val in row.items()) for i, row in u_big.items()}
+    x_up = solve_triangular(u_big, b_up, lower=False)
+    for i in range(n):
+        assert math.isclose(x_up[i], x_true[i], abs_tol=1e-9)
+
+    # 2. Asymmetric matrix must be rejected by cholesky
+    asym = {0: {0: 4.0, 1: 2.0}, 1: {0: 1.0, 1: 5.0}}
+    with pytest.raises(ValueError, match='symmetric'):
+        cholesky(asym)
+
+    # 3. Rank-deficient QR still reconstructs A == Q @ R accurately
+    rank_def = {
+        0: {0: 1.0, 1: 2.0, 2: 3.0},
+        1: {0: 2.0, 1: 4.0, 2: 6.0},
+        2: {0: 3.0, 1: 6.0, 2: 10.0},
+    }
+    q_rd, r_rd = qr(rank_def)
+    assert is_matrix_close(rank_def, dot(q_rd, r_rd))
+
+    # 4. Negative k in svd must raise ValueError
+    with pytest.raises(ValueError, match='non-negative'):
+        svd({0: {0: 1.0}}, k=-1)
+
+    # 5. Disjoint row/col key sets in lu_decompose and det
+    disjoint = {0: {1: 2.0}, 2: {3: 5.0}}
+    p_d, l_d, u_d = lu_decompose(disjoint)
+    assert is_matrix_close(dot(p_d, disjoint), dot(l_d, u_d))
+    assert det(disjoint) == 0.0
+    with pytest.raises(SingularMatrixError):
+        inv(disjoint)
+

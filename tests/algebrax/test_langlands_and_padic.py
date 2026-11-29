@@ -202,6 +202,20 @@ def test_ramanujan_expander_and_hecke_operators() -> None:
     assert gap_res['ramanujan_bound'] is False
     assert gap_res['hecke_commutativity'] is True
 
+    # Disconnected d-regular graph (K_4 U K_4, 3-regular on 8 vertices):
+    # Spectrum is {3, 3, -1, -1, -1, -1, -1, -1}; second eigenvalue is +3 > 2*sqrt(2) -> NOT Ramanujan!
+    k4_union: dict[int, dict[int, float]] = {}
+    for offset in (0, 4):
+        for i in range(offset, offset + 4):
+            k4_union[i] = {j: 1.0 for j in range(offset, offset + 4) if j != i}
+    is_ram_disc, max_nt_disc, thresh_disc = is_ramanujan_graph(k4_union, degree=3)
+    assert is_ram_disc is False
+    assert math.isclose(max_nt_disc, 3.0, abs_tol=1e-5)
+    assert max_nt_disc > thresh_disc
+    disc_gap = verify_ramanujan_spectral_gap(k4_union, degree=3)
+    assert disc_gap['degree_regularity'] is True
+    assert disc_gap['ramanujan_bound'] is False
+
     # Irregular graph raises ValueError
     irregular = {0: {1: 1.0, 2: 1.0}, 1: {0: 1.0}, 2: {0: 1.0}}
     with pytest.raises(ValueError, match='not regular'):
