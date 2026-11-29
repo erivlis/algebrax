@@ -162,7 +162,7 @@ select = [
     "TRY",
     "RUF",
 ]
-ignore = ["F401", "PT011", "RUF001", "TRY003"]
+ignore = ["PT011", "RUF001", "TRY003"]
 # Exclude a variety of commonly ignored directories.
 exclude = [
     ".bzr",
@@ -189,6 +189,10 @@ exclude = [
 ]
 # Allow unused variables when underscore-prefixed.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]
 
 
 [tool.ruff.lint.flake8-quotes]
