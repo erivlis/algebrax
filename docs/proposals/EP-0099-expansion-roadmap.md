@@ -15,7 +15,7 @@ status: active
 | **Status**  | Active                                                    |
 | **Type**    | Informational                                             |
 | **Created** | 2026-08-01                                                |
-| **Updated** | 2026-11-28                                                |
+| **Updated** | 2026-11-29                                                |
 
 ## Abstract
 
@@ -139,7 +139,7 @@ flowchart TD
         EP0250_N["EP-0250 Protocol & Algebraic Soundness ✅\n⚖️ Noether & 🧩 Russell"]
         EP0251_N["EP-0251 Sparse Linalg & Hot Paths ✅\n⚡ Shannon & 🛡️ Golem"]
         EP0252_N["EP-0252 Universal Semirings & Unification ✅\n🧭 Explorer & ⚖️ Noether"]
-        EP0253_N["EP-0253 Verification & Grounded Proofs 💡\n🔬 Popper & 🧪 Bacon"]
+        EP0253_N["EP-0253 Verification & Grounded Proofs ✅\n🔬 Popper & 🧪 Bacon"]
         EP0254_N["EP-0254 Ergonomics, Safety & Hygiene 💡\n💡 Feynman, 🌿 Steward & 🛡️ Golem"]
         EP0255_N["EP-0255 Unified Structure Registry & CLI 💡\n⚖️ Noether, 🧩 Russell, ⚡ Shannon & 💡 Feynman"]
     end
@@ -373,7 +373,7 @@ Phase 0: Architecture Roadmap (EP-0099)
   │     ├── EP-0250: Protocol Integrity, Law Witnesses & Algebraic Soundness (Noether/Russell) [Final]
   │     ├── EP-0251: Sparse Linear Algebra Kernel, Decomposition Correctness & Hot-Path Performance (Shannon/Golem) [Final]
   │     ├── EP-0252: Universal Semiring Propagation, Parameterized Tries & Domain Unification (Explorer/Noether) [Final]
-  │     ├── EP-0253: Verification Engine Hardening, Falsifiability & Grounded Formal Proofs (Popper/Bacon) [Accepted]
+  │     ├── EP-0253: Verification Engine Hardening, Falsifiability & Grounded Formal Proofs (Popper/Bacon) [Final]
   │     ├── EP-0254: Ergonomics, State Safety, Ecosystem Bridges & Codebase Hygiene (Feynman/Steward/Golem) [Accepted]
   │     └── EP-0255: Unified Algebraic Structure Registry, Structure Cards & CLI Overhaul (Noether/Russell/Shannon/Feynman) [Accepted]
   │
@@ -485,7 +485,7 @@ Phase 0: Architecture Roadmap (EP-0099)
 | **EP-0250** | Protocol & Algebraic Soundness | Noether & Russell | `algebra`, `semiring`, `group`, `rep`, `lie`, `clifford` | Final | *(Phase 8.5)* Law witnesses (`CommSemiring`, `CommQuotientRing`, `CommMonoidAlgebra`, `CommGrothendieckRing`), flat `GroupRepresentation`/`LieRepresentation`, `FiniteQuiver`, `GaloisField`/`ModularField` guards, unified diagrammatic composition |
 | **EP-0251** | Sparse Linalg & Hot Paths      | Shannon & Golem   | `matrix`, `converters`, `topology`, `analysis`, `variety` | Final    | *(Phase 8.5)* Unified sparse `sparse_rref`/`rank`/`nullspace`, `canonical_sort_keys`, LU/Cholesky/single-LU `inv`, $O(\text{nnz})$ `mat_vec`/`inner`/VR, lazy `SimplicialComplex` & $\mathbb{Q}/\mathbb{F}_p$ torsion, `CellularSheaf` `tol`/`field`, graph Laplacian & Ramanujan fixes |
 | **EP-0252** | Universal Semirings & Unif.    | Explorer & Noether| `converters`, `trie`, `tensor`, `topology`, `algebra`, `automata`, `analysis` | Final | *(Phase 8.5)* `make_zero_predicate`/`is_algebraic_zero`, live parameterized `AlgebraicTrie` ($O(1)$ `len()` & pickle), $O(N)$ hash-join `tensor.einsum`, `hodge_laplacian` & `CochainAlgebra` finite-field propagation, exact `GroupHopfAlgebra`, `pagerank` validation, weighted `automata`/`nfa_closure`, `TopologicalKTheoryRing` on `CommGrothendieckRing` (`VectorBundleSemiring`) |
-| **EP-0253** | Verification & Grounded Proofs | Popper & Bacon    | `verification/`, `tests/verifications/`  | Accepted | *(Phase 8.5)* Non-vacuous Popper sample guards (`_materialize_samples`), `NaN != NaN` equality guard, `verify_group_laws` identity/inverse fix, grounded Z3/PIT/hypothesis suites |
+| **EP-0253** | Verification & Grounded Proofs | Popper & Bacon    | `verification/`, `tests/verifications/`  | Final    | *(Phase 8.5)* Non-vacuous finite-domain `_require_samples` guards, `NaN != NaN` container/`MappingProxyType` equality, early-`break` fixes, complete `verify_bialgebra_laws` & `verify_normed_space_laws`, Two-Tier grounded Z3 SMT suite (`timeout=5000`, `< 2s`) + meta-falsification, Phase 8.5 regression suites |
 | **EP-0254** | Ergonomics, Safety & Hygiene   | Feynman & Steward | `display`, `converters`, `verification/`, `tests/verifications/` | Accepted | *(Phase 8.5)* HTML-escaped `RichDisplayable`, safe `converters` bounds, immutable returns, split god modules (`verification/` & `tests/verifications/` + traceability CI), clean `__all__`, Ruff `F401`, zero `EP-XXXX` in `src/` |
 | **EP-0255** | Unified Structure Registry & CLI | Noether, Russell, Shannon & Feynman | `registry`, `display`, `verification`, `__main__` | Accepted | *(Phase 8.5)* Pure-data frozen `StructureEntry` registry (`algebrax.registry`, zero `Structure` ABC), `MappingProxyType` views, `CommSemiring` alignment, decoupled `display.structure_card`, `verify_structure` bridge, 4-subcommand CLI overhaul (`catalog`, `describe`, `inspect`, `verify`) & `--format json` |
 | **EP-0260** | Posets, Finite Lattices & Möbius | Russell, Noether & Shannon | `algebra`, `lattice/` | Draft | *(Phase 12 — Wave 1, executes ahead of `EP-0231`)* `LawModular`/`LawDistributive`/`LawOrthomodular`/`HasImplication`/`HasOrthocomplement`, `DistributiveLattice` isomer fix, `lattice/` package promotion (100% compat `_mapping`), `FinitePoset`, `FiniteLattice`, Birkhoff $M_3$/$N_5$ witnesses & duality, Dedekind–MacNeille, canonical families (`Sub(G)`, `Subspace(F_q^n)`, `Pi_n`), Rota Zeta/Möbius substrate |
@@ -557,4 +557,4 @@ Phase 0: Architecture Roadmap (EP-0099)
 | 2026-11-28 | Eran Rivlis & Antigravity | Completed `EP-0251` (`Final`): unified `Field[V]`-polymorphic sparse elimination (`algebrax.matrix.eliminate`: `sparse_rref`, `rank`, `nullspace`), `canonical_sort_keys`, `RectSparseMatrix`/`Fraction` typing, single-LU $O(N^3)$ `inv()` (cleanly removing `matrix.core.inverse`), rectangular/disjoint-key LU & Cholesky fixes, non-commutative $O(\min(\text{nnz}))$ `inner`/`mat_vec`, lazy integer-signed `SimplicialComplex` & $\mathbb{Q}/\mathbb{F}_p$ torsion homology, iterative Hopcroft–Karp, and graph Laplacian/Fiedler/Ramanujan fixes (**Phase 8.5 — 2/6 Final**). |
 | 2026-11-28 | Eran Rivlis & Antigravity | Completed `EP-0252` (`Final`): shared `make_zero_predicate`/`is_algebraic_zero`, live parameterized `AlgebraicTrie` ($O(1)$ `len()`, branch pruning, picklable `CliffordAlgebra`/`GaloisField`), $O(N)$ hash-join `tensor.einsum` & empty-safe `tensor.dot`, `SparseChainComplex.hodge_laplacian` propagation & defensive copy, finite-field `Cochain`/`CochainAlgebra` & tropical `0.0` `cup_product`, Ring-parameterized `GroupHopfAlgebra` & semiring-aware Hopf verifiers, validated `pagerank` propagation, weighted `automata`/`nfa_closure`, and `TopologicalKTheoryRing` composed on `CommGrothendieckRing` over `VectorBundleSemiring` (**Phase 8.5 — 3/6 Final**). |
 | 2026-11-28 | Eran Rivlis & Antigravity | Concluded `EXP-0012` & `EXP-0013`; added **Phase 12 — Order Theory, Lattices, Non-Classical Logics, Matroids & Quantales** (`EP-0260` through `EP-0264`, Draft), with Wave 1 (`EP-0260`) scheduled to execute ahead of Phase 10 (`EP-0231`) so Rota Poset Zeta/Möbius transforms build on a canonical `algebrax.lattice/` package. |
-
+| 2026-11-29 | Eran Rivlis & Antigravity | Completed `EP-0253` (`Final`): hardened `algebrax.verification` (`NaN != NaN` container & `MappingProxyType` equality, finite-domain `_require_samples` guards, early-`break` sibling independence, complete `verify_bialgebra_laws` & `verify_normed_space_laws`, auto-probed sheaf Laplacian & `NaN`-preserving coboundary, negative-`k` `svd` guard), grounded `test_smt_z3_proofs.py` via Two-Tier Z3 verification (`timeout=5000`, `< 2s`) + meta-falsification, added adversarial falsification & Phase 8.5 regression suites, and updated verification docs (**Phase 8.5 — 4/6 Final**). |

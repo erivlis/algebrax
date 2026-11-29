@@ -2,7 +2,7 @@
 title: "EP-0253: Verification Engine Hardening, Falsifiability & Grounded Formal Proofs"
 description: "Eliminate vacuous passes, NaN bypasses, and iterator-exhaustion bugs across algebrax.verification, ground Z3 SMT proofs in live algebrax implementations, and close adversarial test blind spots."
 icon: lucide/shield-alert
-status: accepted
+status: final
 ---
 
 # EP-0253: Verification Engine Hardening, Falsifiability & Grounded Formal Proofs
@@ -14,10 +14,10 @@ status: accepted
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                |
 | **Sponsor**       | Core Maintainers                                                           |
 | **Delegate**      | 🔬 Popper (Falsifiability) & 🧪 Bacon (Empiricism)                         |
-| **Status**        | Accepted                                                                   |
+| **Status**        | Final                                                                      |
 | **Type**          | Standards Track                                                            |
 | **Created**       | 2026-11-26                                                                 |
-| **Updated**       | 2026-11-27                                                                 |
+| **Updated**       | 2026-11-29                                                                 |
 | **Replaces**      | —                                                                          |
 | **Superseded-By** | —                                                                          |
 
@@ -78,7 +78,7 @@ A verification engine that can silently return `True` on broken implementations 
 - **`_algebra.py`**:
   - Update `verify_groebner_basis_laws` (`_algebra.py:1061-1063`) to instantiate `CommQuotientRing(ring, ideal)` (aligned with `EP-0250`).
   - Complete `verify_bialgebra_laws`:
-    1. Verify $\Delta(a \cdot b) = \Delta(a) \cdot \Delta(b)$ across ordered pairs `itertools.product(c_elements, repeat=2)` using generic bilinear tensor-product multiplication in $B \otimes B$ (built solely from `bialgebra.mul`, `bialgebra.add`, `bialgebra.smul`, `bialgebra.zero`—no private `CoordinateHopfAlgebra._tensor_mul` dependency).
+    1. Verify $\Delta(a \cdot b) = \Delta(a) \cdot \Delta(b)$ across ordered pairs `itertools.product(c_elements, repeat=2)` using generic bilinear tensor-product multiplication in $B \otimes B$ (built solely from `bialgebra.mul`, `bialgebra.add`, `bialgebra.smul`, `bialgebra.zero`—no private `CoordinateHopfAlgebra._tensor_mul` dependency; basis keys in $\Delta(x)$ are lifted via `_carrier_basis` under AlgebraX's sparse-dict coalgebra/bialgebra carrier convention, consistent with `verify_coassociativity` and `verify_antipode_axiom`).
     2. Verify exact unit comultiplication $\Delta(1) = 1 \otimes 1$.
     3. Verify `counit_homomorphism` over `itertools.product(c_elements, repeat=2)` and include ring distributivity & scalar bilinearity checks.
   - Materialize `c_samples` once in `verify_hopf_algebra_laws` before forwarding; apply `_require_samples(..., min_count=1)` in `verify_coassociativity`, `verify_counitality`, and `verify_antipode_axiom`.
@@ -87,7 +87,7 @@ A verification engine that can silently return `True` on broken implementations 
   - In `verify_division_ring_laws` and `verify_field_laws`: require **$\ge 1$ non-zero sample** (so $\mathbb{F}_2 = \{0, 1\}$ passes while all-zero samples raise `ValueError`).
   - Guard `verify_contraction_constant` with `_require_samples(samples, min_count=2)` and positive finite-aware inequality checks; fix early-`break` masking in `verify_lattice_laws`, `verify_distributive_lattice_laws`, and `verify_non_assoc_ring_laws`.
 - **`_rep.py` & `_topology.py`**:
-  - Guard empty-dimension / empty-sample inputs in `verify_quantum_sl2_relations`, `verify_artin_braid_relations`, `verify_lie_representation_homomorphism` (`alg.dim == 0`), `verify_sheaf_functoriality`, `verify_connection_inversion`, `verify_chern_character_additivity`, and `verify_category_laws` (require $\ge 1$ composable triple).
+  - Guard empty-dimension / empty-sample inputs in `verify_quantum_sl2_relations`, `verify_artin_braid_relations`, `verify_lie_representation_homomorphism` (`alg.dim == 0`), `verify_sheaf_functoriality`, `verify_coboundary_nilpotency` (reject empty `poset_category.cells` while returning `True` for valid 1D complexes with $\delta^{k+1} = 0$), `verify_connection_inversion`, `verify_chern_character_additivity`, and `verify_category_laws` (require $\ge 1$ composable triple).
   - In `verify_sheaf_laplacian_properties`: auto-generate deterministic non-zero probe cochains ($O(|V|)$ sparse probes) when `sample_cochains` is omitted, and use positive finite-aware `not (energy >= -tol)`.
   - In `verify_padic_ultrametric_inequality`: use positive finite-aware comparisons and fail if a non-zero product yields `val == inf`.
 
@@ -174,3 +174,6 @@ None. Z3 grounding architecture, finite-domain thresholds, and `EP-0254` test se
   * Initial Draft authored from the Second Grand Council Codebase Audit (Popper, Bacon).
 * **2026-11-27:**
   * Incorporated Grand Council Pre-Implementation Review revisions: declared prerequisites (`EP-0250`–`EP-0252`) and sequencing before `EP-0254` split, reused `_require_samples` with finite-domain-safe thresholds ($\mathbb{F}_2$, `BooleanSemiring`), fixed misnamed `verify_matrix_conway_laws`/`LawvereMetricCategory` and non-existent `space.is_zero(v)`, closed container-identity `NaN`, negated-inequality `NaN`, early-`break`, and additional vacuous verifier holes, finalized two-tier Z3 grounding (`timeout=5000`, `< 5s`, no production Z3 hooks), moved `EP-0254` boundary tests to `EP-0254`, disclosed `NaN` breaking change, added Acceptance Criteria, and promoted status to `Accepted`.
+* **2026-11-29:**
+  * Implemented across `src/algebrax/verification/` (`_common.py`, `_semiring.py`, `_algebra.py`, `_rep.py`, `_topology.py`, `_variety.py`), `src/algebrax/matrix/decompose.py` (negative `k` guard in `svd`), `src/algebrax/topology/sheaf.py` (`NaN` preservation in `build_sheaf_coboundary_matrix`), `tests/verifications/test_smt_z3_proofs.py` (Two-Tier grounded Z3 suite + meta-falsification, `< 2s`), `tests/algebrax/test_verification.py`, Phase 8.5 regression suites (`test_galois.py`, `test_clifford.py`, `test_matrix_decompose.py`, `test_langlands_and_padic.py`, `test_differential_sympy.py`), and documentation (`docs/verification.md`, `docs/guide/semirings/verification.md`). Promoted status to `Final`.
+

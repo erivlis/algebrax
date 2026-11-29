@@ -17,7 +17,7 @@ status: accepted
 | **Status**        | Accepted                                                                   |
 | **Type**          | Standards Track                                                            |
 | **Created**       | 2026-11-26                                                                 |
-| **Updated**       | 2026-11-27                                                                 |
+| **Updated**       | 2026-11-29                                                                 |
 | **Replaces**      | —                                                                          |
 | **Superseded-By** | —                                                                          |
 
@@ -97,7 +97,7 @@ While AlgebraX's mathematical breadth has grown to 111 modules and 36.6k LOC, pe
   - Consolidate the 5 ad-hoc zero-pruning helpers (`prune_sparse`, `vec_clean`, `_prune_matrix`, `_is_non_zero`, `_prune_vector`) behind one shared helper in `converters.py` using hoisted `make_zero_predicate` (`EP-0252`)—never calling `isinstance(..., HasZeroPred)` inside inner loops.
   - Consolidate the duplicated sparse-matrix equality helpers (`verification/_rep.py`, `rep/lie.py`, `rep/quiver.py`) into `converters.py` (`sparse_matrices_equal`) so `rep/` and `verification/` both depend downward on Layer-1/2 `converters.py` with zero circular imports.
 - **Firm God-Module Decomposition Decisions (Zero Breaking Public Imports)**:
-  - Split `verification/_algebra.py` into focused internal submodules (`_magma_group.py`, `_ring_field.py`, `_hopf_normed.py`, `_groebner.py`) re-exported identically via `verification/__init__.py`.
+  - Split `verification/_algebra.py` into focused internal submodules (`_magma_group.py`, `_ring_field.py`, `_hopf_normed.py`, `_groebner.py`) re-exported identically via `verification/__init__.py`. When extracting `_hopf_normed.py`, document and preserve the shared `_carrier_basis` helper convention used by `verify_coassociativity`, `verify_counitality`, `verify_antipode_axiom`, and `_tensor_mul_generic` (which lifts coproduct basis keys to sparse-dict carrier elements, or passes `Mapping` elements through unchanged), noting the assumption for any future non-dict `Bialgebra` carrier.
   - Split `verification/_rep.py` into `_rep_group_lie.py` and `_rep_quantum_quiver.py` re-exported via `verification/__init__.py`.
   - Remove `topology` re-exports from `analysis/calculus.py` cleanly (shrinking `calculus.py` without breaking `analysis/__init__.py`).
   - **Defer** splitting `matrix/core.py` (high cross-function coupling, no user benefit in Phase 8.5).
@@ -205,3 +205,6 @@ None. All Council review items (`bayes_update`, `Semiring.normalize`, `RichDispl
   * Incorporated Grand Council Pre-Implementation Review revisions: declared Phase 8.5 sequencing prerequisites, moved sparse-equality/zero-pruning consolidation to `converters.py` (preventing circular `rep/`→`verification/` imports), formalized minimal `RichDisplayable` protocol for `EP-0222`, specified `MappingProxyType` immutability on `ExplicitGroupRep` & `ExplicitLieRep`, fixed `lorentz_boost` (`axis >= 1`), added `mutual_information` and `markov_step(steps < 0)` guards, added `to_scipy` parity, fixed CLI/display/`from_scipy`/doc-link inaccuracies, kept `KeyError` on `Semiring.normalize`, cleanly removed `verify_padic_ultrametric`, finalized god-module split scope, absorbed boundary regression tests from `EP-0253`, added Acceptance Criteria, and promoted status to `Accepted`.
   * Added `tests/verifications/` namespace refactoring to `§3`: decompose oracle-grouped differential monoliths into `tests/verifications/differential/` (10 domain modules + `_helpers.py` with `pytest.importorskip` guards) and `test_mms_sheaves_and_categories.py` into `tests/verifications/mms/` (2 modules), synchronize `docs/verification.md` & `EP-0003`, and add a CI traceability verification test.
   * Cleanly handed off `src/algebrax/__main__.py` CLI hardening and `_registry` consumption to [`EP-0255`](EP-0255-unified-algebraic-structure-registry-and-cli.md) per Grand Council review, sequencing `EP-0254` → `EP-0255`.
+* **2026-11-29:**
+  * Documented the shared `_carrier_basis` sparse-dict carrier lifting convention (`_tensor_mul_generic`, coalgebra, and Hopf verifiers from `EP-0253`) under `§3`'s `verification/_algebra.py` → `_hopf_normed.py` split specification.
+
