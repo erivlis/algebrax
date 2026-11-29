@@ -15,54 +15,78 @@
     <path d="M 508.0 538.0 L 618.0 538.0 L 698.0 458.0 L 708.0 458.0 L 848.0 318.0 L 578.0 318.0 L 398.0 138.0 L 198.0 138.0 L 178.0 158.0" stroke="#f43f5e" stroke-width="6.0" stroke-opacity="0.92"/>
   </g>
   <g id="stations">
-    <rect x="152.0" y="139.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
-    <circle cx="170.0" cy="150.0" r="5.5" fill="#f59e0b"/>
-    <text x="170.0" y="126.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Order, Lattices &amp; Matroids</text>
-    <text x="170.0" y="140.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PROTOCOL_SHELL ★ (3 lines)</text>
-    <circle cx="390.0" cy="130.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="390.0" cy="130.0" r="4.5" fill="#10b981"/>
-    <text x="390.0" y="106.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Algebraic &amp; Tropical Varieties</text>
-    <text x="390.0" y="120.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">IMPLEMENTED</text>
-    <circle cx="620.0" cy="130.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="620.0" cy="130.0" r="4.5" fill="#64748b"/>
-    <text x="620.0" y="106.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Differential Rings &amp; Ore Algebras</text>
-    <text x="620.0" y="120.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">UNIMPLEMENTED</text>
-    <circle cx="840.0" cy="160.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="840.0" cy="160.0" r="4.5" fill="#10b981"/>
-    <text x="840.0" y="136.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Groups, Lie &amp; Clifford</text>
-    <text x="840.0" y="150.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">IMPLEMENTED</text>
-    <rect x="372.0" y="279.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
-    <circle cx="390.0" cy="290.0" r="5.5" fill="#10b981"/>
-    <text x="366.0" y="272.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="end">Rings, Fields &amp; Polynomials</text>
-    <text x="366.0" y="286.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="end">IMPLEMENTED ★ (3 lines)</text>
-    <circle cx="590.0" cy="310.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="590.0" cy="310.0" r="4.5" fill="#10b981"/>
-    <text x="608.0" y="288.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="start">Core Storage &amp; Sparse Linear</text>
-    <text x="608.0" y="302.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="start">IMPLEMENTED</text>
-    <circle cx="840.0" cy="310.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="840.0" cy="310.0" r="4.5" fill="#10b981"/>
-    <text x="864.0" y="296.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="start">Representations, Quivers &amp; Quantum</text>
-    <text x="864.0" y="310.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="start">IMPLEMENTED</text>
-    <circle cx="150.0" cy="370.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="150.0" cy="370.0" r="4.5" fill="#38bdf8"/>
-    <text x="150.0" y="402.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Semirings, Kleene &amp; Automata</text>
-    <text x="150.0" y="416.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL</text>
-    <rect x="672.0" y="439.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
-    <circle cx="690.0" cy="450.0" r="5.5" fill="#10b981"/>
-    <text x="714.0" y="474.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="start">Topology, DEC, Sheaves &amp; K-Theory</text>
-    <text x="714.0" y="488.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="start">IMPLEMENTED ★ (3 lines)</text>
-    <circle cx="960.0" cy="430.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="960.0" cy="430.0" r="4.5" fill="#38bdf8"/>
-    <text x="960.0" y="464.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Harmonic Analysis &amp; Spectral</text>
-    <text x="960.0" y="478.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL</text>
-    <circle cx="290.0" cy="500.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-    <circle cx="290.0" cy="500.0" r="4.5" fill="#38bdf8"/>
-    <text x="272.0" y="530.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Probability, Moments &amp; Free Prob</text>
-    <text x="272.0" y="544.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL</text>
-    <rect x="482.0" y="519.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
-    <circle cx="500.0" cy="530.0" r="5.5" fill="#38bdf8"/>
-    <text x="500.0" y="564.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Categories, Enriched &amp; Topos</text>
-    <text x="500.0" y="578.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL ★ (3 lines)</text>
+    <g data-continent-id="order">
+      <rect x="152.0" y="139.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
+      <circle cx="170.0" cy="150.0" r="5.5" fill="#f59e0b"/>
+      <text x="170.0" y="126.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Order, Lattices &amp; Matroids</text>
+      <text x="170.0" y="140.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PROTOCOL_SHELL ★ (3 lines)</text>
+    </g>
+    <g data-continent-id="variety">
+      <circle cx="390.0" cy="130.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="390.0" cy="130.0" r="4.5" fill="#10b981"/>
+      <text x="390.0" y="106.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Algebraic &amp; Tropical Varieties</text>
+      <text x="390.0" y="120.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">IMPLEMENTED</text>
+    </g>
+    <g data-continent-id="differential">
+      <circle cx="620.0" cy="130.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="620.0" cy="130.0" r="4.5" fill="#64748b"/>
+      <text x="620.0" y="106.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Differential Rings &amp; Ore Algebras</text>
+      <text x="620.0" y="120.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">UNIMPLEMENTED</text>
+    </g>
+    <g data-continent-id="symmetry">
+      <circle cx="840.0" cy="160.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="840.0" cy="160.0" r="4.5" fill="#10b981"/>
+      <text x="840.0" y="136.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Groups, Lie &amp; Clifford</text>
+      <text x="840.0" y="150.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">IMPLEMENTED</text>
+    </g>
+    <g data-continent-id="algebra_base">
+      <rect x="372.0" y="279.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
+      <circle cx="390.0" cy="290.0" r="5.5" fill="#10b981"/>
+      <text x="366.0" y="272.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="end">Rings, Fields &amp; Polynomials</text>
+      <text x="366.0" y="286.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="end">IMPLEMENTED ★ (3 lines)</text>
+    </g>
+    <g data-continent-id="core">
+      <circle cx="590.0" cy="310.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="590.0" cy="310.0" r="4.5" fill="#10b981"/>
+      <text x="608.0" y="288.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="start">Core Storage &amp; Sparse Linear</text>
+      <text x="608.0" y="302.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="start">IMPLEMENTED</text>
+    </g>
+    <g data-continent-id="rep">
+      <circle cx="840.0" cy="310.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="840.0" cy="310.0" r="4.5" fill="#10b981"/>
+      <text x="864.0" y="296.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="start">Representations, Quivers &amp; Quantum</text>
+      <text x="864.0" y="310.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="start">IMPLEMENTED</text>
+    </g>
+    <g data-continent-id="semiring">
+      <circle cx="150.0" cy="370.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="150.0" cy="370.0" r="4.5" fill="#38bdf8"/>
+      <text x="150.0" y="402.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Semirings, Kleene &amp; Automata</text>
+      <text x="150.0" y="416.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL</text>
+    </g>
+    <g data-continent-id="topology">
+      <rect x="672.0" y="439.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
+      <circle cx="690.0" cy="450.0" r="5.5" fill="#10b981"/>
+      <text x="714.0" y="474.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="start">Topology, DEC, Sheaves &amp; K-Theory</text>
+      <text x="714.0" y="488.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="start">IMPLEMENTED ★ (3 lines)</text>
+    </g>
+    <g data-continent-id="harmonic">
+      <circle cx="960.0" cy="430.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="960.0" cy="430.0" r="4.5" fill="#38bdf8"/>
+      <text x="960.0" y="464.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Harmonic Analysis &amp; Spectral</text>
+      <text x="960.0" y="478.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL</text>
+    </g>
+    <g data-continent-id="probability">
+      <circle cx="290.0" cy="500.0" r="9.5" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="290.0" cy="500.0" r="4.5" fill="#38bdf8"/>
+      <text x="272.0" y="530.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Probability, Moments &amp; Free Prob</text>
+      <text x="272.0" y="544.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL</text>
+    </g>
+    <g data-continent-id="category">
+      <rect x="482.0" y="519.0" width="36" height="22" rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>
+      <circle cx="500.0" cy="530.0" r="5.5" fill="#38bdf8"/>
+      <text x="500.0" y="564.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Categories, Enriched &amp; Topos</text>
+      <text x="500.0" y="578.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.5" text-anchor="middle">PARTIAL ★ (3 lines)</text>
+    </g>
   </g>
   <rect x="36" y="578" width="1068" height="62" rx="10" fill="#111827" stroke="#334155" stroke-width="1"/>
   <line x1="54" y1="600" x2="82" y2="600" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>

@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0",
-  "oracle_title": "AlgebraX Normative Mathematical Oracle Ontology",
+  "schema_version": "1.1",
+  "oracle_title": "AlgebraX Normative Mathematical Oracle Ontology (v1.1 \u2014 Directed & Triaged)",
   "summary": {
     "total_continents": 12,
     "continent_states": {
@@ -9,10 +9,11 @@
       "protocol_shell": 1,
       "unimplemented": 1
     },
-    "total_oracle_bridges": 27,
-    "verified_bridges": 18,
+    "total_oracle_bridges": 36,
+    "verified_bridges": 27,
     "missing_oracle_bridges": 9,
-    "unexpected_code_couplings": 12,
+    "layering_inversions": 5,
+    "unexpected_code_couplings": 1,
     "total_directed_code_edges": 33,
     "total_mapped_files": 103,
     "total_mapped_loc": 27253,
@@ -465,8 +466,8 @@
       "source": "algebra_base",
       "target": "core",
       "kind": "enrichment",
-      "label": "Field-polymorphic sparse RREF/LU",
-      "flow": "bidirectional",
+      "symmetric": false,
+      "label": "Field-polymorphic sparse RREF/LU & monoid carriers",
       "forward_refs": 11,
       "reverse_refs": 3,
       "forward_files": [
@@ -486,8 +487,8 @@
       "source": "semiring",
       "target": "core",
       "kind": "enrichment",
-      "label": "Semiring matrix & trie contraction",
-      "flow": "bidirectional",
+      "symmetric": false,
+      "label": "Semiring matrix, automata & trie contraction",
       "forward_refs": 4,
       "reverse_refs": 3,
       "forward_files": [
@@ -501,11 +502,49 @@
       ]
     },
     {
+      "source": "semiring",
+      "target": "algebra_base",
+      "kind": "protocol",
+      "symmetric": false,
+      "label": "Concrete semirings implementing Layer-2 protocols (v1.1 promoted)",
+      "forward_refs": 19,
+      "reverse_refs": 4,
+      "forward_files": [
+        "automata.py",
+        "semiring/__init__.py",
+        "semiring/_registry.py",
+        "semiring/algebraic.py",
+        "semiring/arithmetic.py",
+        "semiring/logic.py",
+        "semiring/optimization.py",
+        "semiring/statistical.py",
+        "semiring/structures.py"
+      ],
+      "reverse_files": [
+        "algebra/_non_assoc.py",
+        "algebra/_path_algebra.py",
+        "algebra/_semiring.py"
+      ]
+    },
+    {
+      "source": "order",
+      "target": "core",
+      "kind": "enrichment",
+      "symmetric": false,
+      "label": "Sparse incidence & Hasse adjacency matrices (v1.1 promoted)",
+      "forward_refs": 1,
+      "reverse_refs": 0,
+      "forward_files": [
+        "lattice.py"
+      ],
+      "reverse_files": []
+    },
+    {
       "source": "variety",
       "target": "algebra_base",
       "kind": "duality",
+      "symmetric": false,
       "label": "Nullstellensatz: GroebnerIdeal <-> AffineVariety",
-      "flow": "aligned",
       "forward_refs": 6,
       "reverse_refs": 0,
       "forward_files": [
@@ -522,8 +561,8 @@
       "source": "variety",
       "target": "core",
       "kind": "enrichment",
+      "symmetric": false,
       "label": "Stickelberger companion solvers",
-      "flow": "aligned",
       "forward_refs": 7,
       "reverse_refs": 0,
       "forward_files": [
@@ -538,8 +577,8 @@
       "source": "symmetry",
       "target": "algebra_base",
       "kind": "functor",
+      "symmetric": false,
       "label": "Group & Clifford monoid algebras",
-      "flow": "aligned",
       "forward_refs": 6,
       "reverse_refs": 0,
       "forward_files": [
@@ -555,8 +594,8 @@
       "source": "symmetry",
       "target": "core",
       "kind": "enrichment",
+      "symmetric": false,
       "label": "Sparse structure constants & BCH",
-      "flow": "aligned",
       "forward_refs": 8,
       "reverse_refs": 0,
       "forward_files": [
@@ -570,11 +609,29 @@
       "reverse_files": []
     },
     {
+      "source": "symmetry",
+      "target": "semiring",
+      "kind": "enrichment",
+      "symmetric": false,
+      "label": "Clifford & classical Lie scalar semirings (v1.1 promoted)",
+      "forward_refs": 2,
+      "reverse_refs": 3,
+      "forward_files": [
+        "clifford.py",
+        "lie/classical.py"
+      ],
+      "reverse_files": [
+        "semiring/__init__.py",
+        "semiring/_registry.py",
+        "semiring/algebraic.py"
+      ]
+    },
+    {
       "source": "rep",
       "target": "symmetry",
       "kind": "duality",
+      "symmetric": false,
       "label": "Peter-Weyl / Schur character duality",
-      "flow": "bidirectional",
       "forward_refs": 11,
       "reverse_refs": 2,
       "forward_files": [
@@ -594,8 +651,8 @@
       "source": "rep",
       "target": "algebra_base",
       "kind": "functor",
+      "symmetric": false,
       "label": "PathAlgebra & Quantum Hopf U_q(g)",
-      "flow": "aligned",
       "forward_refs": 1,
       "reverse_refs": 0,
       "forward_files": [
@@ -605,10 +662,30 @@
     },
     {
       "source": "rep",
+      "target": "core",
+      "kind": "enrichment",
+      "symmetric": false,
+      "label": "Sparse representation matrices & CG tensors (v1.1 promoted)",
+      "forward_refs": 19,
+      "reverse_refs": 0,
+      "forward_files": [
+        "rep/canonical.py",
+        "rep/character.py",
+        "rep/group.py",
+        "rep/induction.py",
+        "rep/invariant.py",
+        "rep/lie.py",
+        "rep/quantum.py",
+        "rep/quiver.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "rep",
       "target": "topology",
       "kind": "functor",
+      "symmetric": false,
       "label": "Quiver <-> CellularSheaf correspondence",
-      "flow": "aligned",
       "forward_refs": 1,
       "reverse_refs": 0,
       "forward_files": [
@@ -620,8 +697,8 @@
       "source": "topology",
       "target": "core",
       "kind": "enrichment",
+      "symmetric": false,
       "label": "SparseChainComplex & Hodge Laplacian",
-      "flow": "aligned",
       "forward_refs": 26,
       "reverse_refs": 0,
       "forward_files": [
@@ -641,8 +718,8 @@
       "source": "topology",
       "target": "algebra_base",
       "kind": "duality",
+      "symmetric": false,
       "label": "Alexander-Whitney cochain Hopf algebra",
-      "flow": "aligned",
       "forward_refs": 6,
       "reverse_refs": 0,
       "forward_files": [
@@ -656,10 +733,27 @@
     },
     {
       "source": "topology",
+      "target": "semiring",
+      "kind": "enrichment",
+      "symmetric": false,
+      "label": "Semiring-coefficient homology, cohomology & sheaves (v1.1 promoted)",
+      "forward_refs": 5,
+      "reverse_refs": 0,
+      "forward_files": [
+        "topology/bundle.py",
+        "topology/cohomology.py",
+        "topology/dec.py",
+        "topology/homology.py",
+        "topology/sheaf.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "topology",
       "target": "category",
       "kind": "functor",
+      "symmetric": false,
       "label": "Functorial cellular sheaves & Pi_1 groupoids",
-      "flow": "aligned",
       "forward_refs": 3,
       "reverse_refs": 0,
       "forward_files": [
@@ -672,8 +766,8 @@
       "source": "category",
       "target": "core",
       "kind": "enrichment",
+      "symmetric": false,
       "label": "MatrixCategory Mat(S) & Lawvere metrics",
-      "flow": "aligned",
       "forward_refs": 6,
       "reverse_refs": 0,
       "forward_files": [
@@ -685,10 +779,24 @@
     },
     {
       "source": "category",
+      "target": "algebra_base",
+      "kind": "protocol",
+      "symmetric": false,
+      "label": "Algebraic morphism & matrix-category protocols (v1.1 promoted)",
+      "forward_refs": 3,
+      "reverse_refs": 0,
+      "forward_files": [
+        "category/coeffect.py",
+        "category/matrix.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "category",
       "target": "semiring",
       "kind": "enrichment",
+      "symmetric": false,
       "label": "Semiring coeffects & Kleisli",
-      "flow": "aligned",
       "forward_refs": 2,
       "reverse_refs": 0,
       "forward_files": [
@@ -701,8 +809,8 @@
       "source": "harmonic",
       "target": "core",
       "kind": "enrichment",
+      "symmetric": false,
       "label": "Sparse spectral Laplacians & FFT",
-      "flow": "aligned",
       "forward_refs": 13,
       "reverse_refs": 0,
       "forward_files": [
@@ -716,10 +824,39 @@
     },
     {
       "source": "harmonic",
+      "target": "algebra_base",
+      "kind": "protocol",
+      "symmetric": false,
+      "label": "Normed spaces, Banach contractions & inner products (v1.1 promoted)",
+      "forward_refs": 3,
+      "reverse_refs": 0,
+      "forward_files": [
+        "analysis/__init__.py",
+        "analysis/contraction.py",
+        "analysis/normed.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "harmonic",
+      "target": "semiring",
+      "kind": "enrichment",
+      "symmetric": false,
+      "label": "Semiring Fenchel-Legendre & spectral operators (v1.1 promoted)",
+      "forward_refs": 2,
+      "reverse_refs": 0,
+      "forward_files": [
+        "analysis/calculus.py",
+        "transforms.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "harmonic",
       "target": "topology",
       "kind": "functor",
+      "symmetric": false,
       "label": "Hodge & sheaf spectral wavelets (EP-0232)",
-      "flow": "aligned",
       "forward_refs": 1,
       "reverse_refs": 0,
       "forward_files": [
@@ -731,8 +868,8 @@
       "source": "order",
       "target": "algebra_base",
       "kind": "functor",
+      "symmetric": false,
       "label": "Subspace(Fq^n) & Linear Matroids (EP-0260/0263)",
-      "flow": "aligned",
       "forward_refs": 1,
       "reverse_refs": 0,
       "forward_files": [
@@ -742,10 +879,23 @@
     },
     {
       "source": "probability",
+      "target": "core",
+      "kind": "enrichment",
+      "symmetric": false,
+      "label": "Sparse Markov & transition matrices (v1.1 promoted)",
+      "forward_refs": 2,
+      "reverse_refs": 0,
+      "forward_files": [
+        "probability.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "probability",
       "target": "order",
       "kind": "duality",
+      "symmetric": false,
       "label": "Free probability NC(n) cumulants (EXP-0002/0014)",
-      "flow": "aligned",
       "forward_refs": 1,
       "reverse_refs": 0,
       "forward_files": [
@@ -759,192 +909,145 @@
       "source": "variety",
       "target": "topology",
       "kind": "functor",
+      "symmetric": true,
       "label": "K0/K1/K2M algebraic K-theory bridge"
     },
     {
       "source": "harmonic",
       "target": "rep",
       "kind": "duality",
+      "symmetric": false,
       "label": "Non-Abelian Group FT (EP-0230)"
     },
     {
       "source": "harmonic",
       "target": "order",
       "kind": "duality",
+      "symmetric": false,
       "label": "Rota Poset Zeta/Mobius Transform (EP-0231/0260)"
     },
     {
       "source": "order",
       "target": "symmetry",
       "kind": "functor",
+      "symmetric": false,
       "label": "Subgroup lattice Sub(G) (EP-0260)"
     },
     {
       "source": "order",
       "target": "semiring",
       "kind": "duality",
+      "symmetric": false,
       "label": "Lukasiewicz MV & Quantales (EP-0262/0264)"
     },
     {
       "source": "order",
       "target": "category",
       "kind": "functor",
+      "symmetric": false,
       "label": "Galois adjunctions & Alexandroff Topos (EP-0261/0262)"
     },
     {
       "source": "probability",
       "target": "semiring",
       "kind": "functor",
+      "symmetric": false,
       "label": "Binomial moment semirings (EP-0149)"
     },
     {
       "source": "differential",
       "target": "algebra_base",
       "kind": "functor",
+      "symmetric": false,
       "label": "Weyl & Ore skew-polynomial rings (EP-0240/0241)"
     },
     {
       "source": "differential",
       "target": "variety",
       "kind": "duality",
+      "symmetric": false,
       "label": "Characteristic varieties & Kahler Omega^1 (EP-0240)"
     }
   ],
-  "unexpected_code_couplings": [
+  "layering_inversions": [
     {
       "source": "algebra_base",
       "target": "semiring",
       "runtime_refs": 4,
       "type_checking_refs": 0,
+      "total_refs": 4,
       "files": [
         "algebra/_non_assoc.py",
         "algebra/_path_algebra.py",
         "algebra/_semiring.py"
-      ]
+      ],
+      "normative_direction": "semiring -> algebra_base",
+      "normative_label": "Concrete semirings implementing Layer-2 protocols (v1.1 promoted)"
     },
     {
-      "source": "category",
+      "source": "core",
       "target": "algebra_base",
       "runtime_refs": 3,
       "type_checking_refs": 0,
+      "total_refs": 3,
       "files": [
-        "category/coeffect.py",
-        "category/matrix.py"
-      ]
+        "matrix/closure.py",
+        "matrix/decompose.py",
+        "matrix/eliminate.py"
+      ],
+      "normative_direction": "algebra_base -> core",
+      "normative_label": "Field-polymorphic sparse RREF/LU & monoid carriers"
     },
     {
-      "source": "harmonic",
-      "target": "algebra_base",
-      "runtime_refs": 3,
-      "type_checking_refs": 0,
-      "files": [
-        "analysis/__init__.py",
-        "analysis/contraction.py",
-        "analysis/normed.py"
-      ]
-    },
-    {
-      "source": "harmonic",
+      "source": "core",
       "target": "semiring",
-      "runtime_refs": 2,
+      "runtime_refs": 3,
       "type_checking_refs": 0,
+      "total_refs": 3,
       "files": [
-        "analysis/calculus.py",
-        "transforms.py"
-      ]
-    },
-    {
-      "source": "order",
-      "target": "core",
-      "runtime_refs": 1,
-      "type_checking_refs": 0,
-      "files": [
-        "lattice.py"
-      ]
-    },
-    {
-      "source": "probability",
-      "target": "core",
-      "runtime_refs": 2,
-      "type_checking_refs": 0,
-      "files": [
-        "probability.py"
-      ]
-    },
-    {
-      "source": "probability",
-      "target": "harmonic",
-      "runtime_refs": 1,
-      "type_checking_refs": 0,
-      "files": [
-        "probability.py"
-      ]
-    },
-    {
-      "source": "rep",
-      "target": "core",
-      "runtime_refs": 19,
-      "type_checking_refs": 0,
-      "files": [
-        "rep/canonical.py",
-        "rep/character.py",
-        "rep/group.py",
-        "rep/induction.py",
-        "rep/invariant.py",
-        "rep/lie.py",
-        "rep/quantum.py",
-        "rep/quiver.py"
-      ]
-    },
-    {
-      "source": "semiring",
-      "target": "algebra_base",
-      "runtime_refs": 19,
-      "type_checking_refs": 0,
-      "files": [
-        "automata.py",
-        "semiring/__init__.py",
-        "semiring/_registry.py",
-        "semiring/algebraic.py",
-        "semiring/arithmetic.py",
-        "semiring/logic.py",
-        "semiring/optimization.py",
-        "semiring/statistical.py",
-        "semiring/structures.py"
-      ]
+        "matrix/core.py",
+        "tensor/core.py",
+        "trie.py"
+      ],
+      "normative_direction": "semiring -> core",
+      "normative_label": "Semiring matrix, automata & trie contraction"
     },
     {
       "source": "semiring",
       "target": "symmetry",
       "runtime_refs": 3,
       "type_checking_refs": 0,
+      "total_refs": 3,
       "files": [
         "semiring/__init__.py",
         "semiring/_registry.py",
         "semiring/algebraic.py"
-      ]
+      ],
+      "normative_direction": "symmetry -> semiring",
+      "normative_label": "Clifford & classical Lie scalar semirings (v1.1 promoted)"
     },
     {
       "source": "symmetry",
-      "target": "semiring",
-      "runtime_refs": 2,
-      "type_checking_refs": 0,
+      "target": "rep",
+      "runtime_refs": 1,
+      "type_checking_refs": 1,
+      "total_refs": 2,
       "files": [
-        "clifford.py",
-        "lie/classical.py"
-      ]
-    },
+        "lie/__init__.py"
+      ],
+      "normative_direction": "rep -> symmetry",
+      "normative_label": "Peter-Weyl / Schur character duality"
+    }
+  ],
+  "unexpected_code_couplings": [
     {
-      "source": "topology",
-      "target": "semiring",
-      "runtime_refs": 5,
+      "source": "probability",
+      "target": "harmonic",
+      "runtime_refs": 1,
       "type_checking_refs": 0,
+      "total_refs": 1,
       "files": [
-        "topology/bundle.py",
-        "topology/cohomology.py",
-        "topology/dec.py",
-        "topology/homology.py",
-        "topology/sheaf.py"
+        "probability.py"
       ]
     }
   ],
@@ -962,7 +1065,7 @@
         "algebra/_path_algebra.py",
         "galois.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "algebra_base",
@@ -975,7 +1078,7 @@
         "algebra/_path_algebra.py",
         "algebra/_semiring.py"
       ],
-      "in_oracle": false
+      "status": "layering_inversion"
     },
     {
       "source": "category",
@@ -987,7 +1090,7 @@
         "category/coeffect.py",
         "category/matrix.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "category",
@@ -1000,7 +1103,7 @@
         "category/enriched.py",
         "category/matrix.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "category",
@@ -1012,7 +1115,7 @@
         "category/__init__.py",
         "category/enriched.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "core",
@@ -1025,7 +1128,7 @@
         "matrix/decompose.py",
         "matrix/eliminate.py"
       ],
-      "in_oracle": true
+      "status": "layering_inversion"
     },
     {
       "source": "core",
@@ -1038,7 +1141,7 @@
         "tensor/core.py",
         "trie.py"
       ],
-      "in_oracle": true
+      "status": "layering_inversion"
     },
     {
       "source": "harmonic",
@@ -1051,7 +1154,7 @@
         "analysis/contraction.py",
         "analysis/normed.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "harmonic",
@@ -1066,7 +1169,7 @@
         "analysis/spectral.py",
         "transforms.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "harmonic",
@@ -1078,7 +1181,7 @@
         "analysis/calculus.py",
         "transforms.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "harmonic",
@@ -1089,7 +1192,7 @@
       "files": [
         "analysis/calculus.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "order",
@@ -1100,7 +1203,7 @@
       "files": [
         "lattice.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "order",
@@ -1111,7 +1214,7 @@
       "files": [
         "lattice.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "probability",
@@ -1122,7 +1225,7 @@
       "files": [
         "probability.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "probability",
@@ -1133,7 +1236,7 @@
       "files": [
         "probability.py"
       ],
-      "in_oracle": false
+      "status": "unexpected_leak"
     },
     {
       "source": "probability",
@@ -1144,7 +1247,7 @@
       "files": [
         "probability.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "rep",
@@ -1155,7 +1258,7 @@
       "files": [
         "rep/quantum.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "rep",
@@ -1173,7 +1276,7 @@
         "rep/quantum.py",
         "rep/quiver.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "rep",
@@ -1190,7 +1293,7 @@
         "rep/lie.py",
         "rep/quiver.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "rep",
@@ -1201,7 +1304,7 @@
       "files": [
         "rep/quiver.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "semiring",
@@ -1220,7 +1323,7 @@
         "semiring/statistical.py",
         "semiring/structures.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "semiring",
@@ -1232,7 +1335,7 @@
         "automata.py",
         "semiring/algebraic.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "semiring",
@@ -1245,7 +1348,7 @@
         "semiring/_registry.py",
         "semiring/algebraic.py"
       ],
-      "in_oracle": false
+      "status": "layering_inversion"
     },
     {
       "source": "symmetry",
@@ -1260,7 +1363,7 @@
         "lie/core.py",
         "lie/langlands.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "symmetry",
@@ -1276,7 +1379,7 @@
         "lie/core.py",
         "lie/exceptional.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "symmetry",
@@ -1287,7 +1390,7 @@
       "files": [
         "lie/__init__.py"
       ],
-      "in_oracle": true
+      "status": "layering_inversion"
     },
     {
       "source": "symmetry",
@@ -1299,7 +1402,7 @@
         "clifford.py",
         "lie/classical.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "topology",
@@ -1314,7 +1417,7 @@
         "topology/k_theory.py",
         "topology/sheaf.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "topology",
@@ -1326,7 +1429,7 @@
         "topology/groupoid.py",
         "topology/sheaf.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "topology",
@@ -1345,7 +1448,7 @@
         "topology/persistence.py",
         "topology/sheaf.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "topology",
@@ -1360,7 +1463,7 @@
         "topology/homology.py",
         "topology/sheaf.py"
       ],
-      "in_oracle": false
+      "status": "verified"
     },
     {
       "source": "variety",
@@ -1376,7 +1479,7 @@
         "variety/morphism.py",
         "variety/stickelberger.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     },
     {
       "source": "variety",
@@ -1390,7 +1493,7 @@
         "variety/k_theory.py",
         "variety/stickelberger.py"
       ],
-      "in_oracle": true
+      "status": "verified"
     }
   ]
 }

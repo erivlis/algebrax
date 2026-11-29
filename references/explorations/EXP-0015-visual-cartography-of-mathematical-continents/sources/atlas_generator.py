@@ -1,17 +1,19 @@
-"""Oracle Delta Code cartographic generator for EXP-0015.
+"""Oracle Delta Code cartographic generator for EXP-0015 (v1.1 — Directed).
 
 Audits live ``src/algebrax/**/*.py`` source files against the normative
-mathematical ontology in ``math_oracle_ontology.json`` and emits:
+mathematical ontology in ``math_oracle_ontology.json`` (v1.1) and emits:
 
-1. ``oracle_vs_code_diff.json`` — machine-readable differential truth report.
+1. ``oracle_vs_code_diff.json`` — machine-readable directed differential truth report.
 2. ``diagrams/continent_atlas.svg`` — cartographic continent atlas with
-   Lean-Blueprint status rings and Oracle-vs-Code bridge styling.
+   Lean-Blueprint status rings and directed Oracle-vs-Code overlays.
 3. ``diagrams/subway_transit_map.svg`` — Harry Beck octilinear transit map of
    the 5 orthogonal algebraic computational engines.
-4. ``diagrams/oracle_vs_code_matrix.svg`` — zero-crossing 12x12 differential
-   Continent x Continent coupling matrix.
+4. ``diagrams/oracle_vs_code_matrix.svg`` — zero-crossing 12x12 directed
+   differential Continent x Continent coupling matrix.
 5. ``diagrams/noether_duality_compass.mmd`` — Zensical-ready Mermaid diagram
    of AlgebraX's 8 fundamental mathematical dualities.
+6. ``overworld_atlas_prototype.html`` — self-contained, zero-CDN interactive
+   HTML5/SVG prototype for EP-0120's Overworld Atlas -> Micro-Lab studio.
 
 Zero third-party dependencies (Python 3.11+ standard library only).
 """
@@ -28,12 +30,15 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from overworld_html_builder import render_overworld_html
+
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[3]
 SRC_ROOT = REPO_ROOT / "src" / "algebrax"
 ORACLE_PATH = HERE / "math_oracle_ontology.json"
 DIFF_OUTPUT_PATH = HERE / "oracle_vs_code_diff.json"
 DIAGRAMS_DIR = HERE / "diagrams"
+OVERWORLD_HTML_PATH = HERE / "overworld_atlas_prototype.html"
 
 FONT_SANS = "system-ui, -apple-system, Segoe UI, sans-serif"
 FONT_MONO = "ui-monospace, Consolas, monospace"
@@ -209,36 +214,47 @@ def _scan_source_files(
     return stats_by_continent, unmapped_modules, directed_edges
 
 
-def _classify_bridges(
+def _classify_directed_bridges(
     oracle: dict[str, Any],
     directed_edges: dict[tuple[str, str], dict[str, Any]],
-) -> tuple[set[frozenset[str]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    oracle_pair_set: set[frozenset[str]] = set()
+) -> tuple[
+    dict[tuple[str, str], dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+]:
+    """Perform directed Oracle Δ Code classification (v1.1).
+
+    Distinguishes four exact categories:
+    1. ``verified_bridges`` — code satisfies normative directed (or symmetric) Oracle bridge.
+    2. ``missing_oracle_bridges`` — normative bridge absent in code (Roadmap Radar).
+    3. ``layering_inversions`` — code imports opposite a non-symmetric normative bridge.
+    4. ``unexpected_code_couplings`` — cross-continent leak absent from Oracle in either direction.
+    """
+    oracle_directed: dict[tuple[str, str], dict[str, Any]] = {}
+    for bridge in oracle["oracle_bridges"]:
+        oracle_directed[(bridge["source"], bridge["target"])] = bridge
+
     verified_bridges: list[dict[str, Any]] = []
     missing_oracle_bridges: list[dict[str, Any]] = []
 
     for bridge in oracle["oracle_bridges"]:
         s, t = bridge["source"], bridge["target"]
-        oracle_pair_set.add(frozenset((s, t)))
+        sym = bool(bridge.get("symmetric", False))
         fwd = directed_edges.get((s, t))
         rev = directed_edges.get((t, s))
         fwd_total = (fwd["runtime_refs"] + fwd["type_checking_refs"]) if fwd else 0
         rev_total = (rev["runtime_refs"] + rev["type_checking_refs"]) if rev else 0
 
-        if fwd_total > 0 or rev_total > 0:
-            if fwd_total > 0 and rev_total > 0:
-                flow = "bidirectional"
-            elif fwd_total > 0:
-                flow = "aligned"
-            else:
-                flow = "reversed"
+        if fwd_total > 0 or (sym and rev_total > 0):
             verified_bridges.append(
                 {
                     "source": s,
                     "target": t,
                     "kind": bridge["kind"],
+                    "symmetric": sym,
                     "label": bridge["label"],
-                    "flow": flow,
                     "forward_refs": fwd_total,
                     "reverse_refs": rev_total,
                     "forward_files": sorted(fwd["files"]) if fwd else [],
@@ -251,26 +267,56 @@ def _classify_bridges(
                     "source": s,
                     "target": t,
                     "kind": bridge["kind"],
+                    "symmetric": sym,
                     "label": bridge["label"],
                 }
             )
 
-    unexpected_code_couplings = [
-        {
-            "source": s,
-            "target": t,
-            "runtime_refs": meta["runtime_refs"],
-            "type_checking_refs": meta["type_checking_refs"],
-            "files": sorted(meta["files"]),
-        }
-        for (s, t), meta in sorted(directed_edges.items())
-        if frozenset((s, t)) not in oracle_pair_set
-    ]
-    return oracle_pair_set, verified_bridges, missing_oracle_bridges, unexpected_code_couplings
+    layering_inversions: list[dict[str, Any]] = []
+    unexpected_code_couplings: list[dict[str, Any]] = []
+
+    for (s, t), meta in sorted(directed_edges.items()):
+        if (s, t) in oracle_directed:
+            continue
+        rev_bridge = oracle_directed.get((t, s))
+        if rev_bridge is not None:
+            if rev_bridge.get("symmetric", False):
+                continue
+            layering_inversions.append(
+                {
+                    "source": s,
+                    "target": t,
+                    "runtime_refs": meta["runtime_refs"],
+                    "type_checking_refs": meta["type_checking_refs"],
+                    "total_refs": meta["runtime_refs"] + meta["type_checking_refs"],
+                    "files": sorted(meta["files"]),
+                    "normative_direction": f"{t} -> {s}",
+                    "normative_label": rev_bridge["label"],
+                }
+            )
+        else:
+            unexpected_code_couplings.append(
+                {
+                    "source": s,
+                    "target": t,
+                    "runtime_refs": meta["runtime_refs"],
+                    "type_checking_refs": meta["type_checking_refs"],
+                    "total_refs": meta["runtime_refs"] + meta["type_checking_refs"],
+                    "files": sorted(meta["files"]),
+                }
+            )
+
+    return (
+        oracle_directed,
+        verified_bridges,
+        missing_oracle_bridges,
+        layering_inversions,
+        unexpected_code_couplings,
+    )
 
 
 def audit_codebase(oracle: dict[str, Any]) -> dict[str, Any]:
-    """Scan ``src/algebrax`` and compute the Oracle Delta Code differential report."""
+    """Scan ``src/algebrax`` and compute the directed Oracle Δ Code report."""
     stats_by_continent, unmapped_modules, directed_edges = _scan_source_files(oracle)
 
     continent_reports: list[dict[str, Any]] = []
@@ -303,7 +349,18 @@ def audit_codebase(oracle: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
-    oracle_pair_set, verified, missing, unexpected = _classify_bridges(oracle, directed_edges)
+    oracle_directed, verified, missing, inversions, unexpected = _classify_directed_bridges(
+        oracle, directed_edges
+    )
+
+    def _edge_status(s: str, t: str) -> str:
+        if (s, t) in oracle_directed:
+            return "verified"
+        rev = oracle_directed.get((t, s))
+        if rev is not None:
+            return "verified_symmetric" if rev.get("symmetric", False) else "layering_inversion"
+        return "unexpected_leak"
+
     serializable_directed = [
         {
             "source": s,
@@ -312,13 +369,13 @@ def audit_codebase(oracle: dict[str, Any]) -> dict[str, Any]:
             "type_checking_refs": meta["type_checking_refs"],
             "total_refs": meta["runtime_refs"] + meta["type_checking_refs"],
             "files": sorted(meta["files"]),
-            "in_oracle": frozenset((s, t)) in oracle_pair_set,
+            "status": _edge_status(s, t),
         }
         for (s, t), meta in sorted(directed_edges.items())
     ]
 
     return {
-        "schema_version": "1.0",
+        "schema_version": oracle["schema_version"],
         "oracle_title": oracle["title"],
         "summary": {
             "total_continents": len(continent_reports),
@@ -326,6 +383,7 @@ def audit_codebase(oracle: dict[str, Any]) -> dict[str, Any]:
             "total_oracle_bridges": len(oracle["oracle_bridges"]),
             "verified_bridges": len(verified),
             "missing_oracle_bridges": len(missing),
+            "layering_inversions": len(inversions),
             "unexpected_code_couplings": len(unexpected),
             "total_directed_code_edges": len(serializable_directed),
             "total_mapped_files": sum(len(s.files) for s in stats_by_continent.values()),
@@ -335,6 +393,7 @@ def audit_codebase(oracle: dict[str, Any]) -> dict[str, Any]:
         "continents": continent_reports,
         "verified_bridges": verified,
         "missing_oracle_bridges": missing,
+        "layering_inversions": inversions,
         "unexpected_code_couplings": unexpected,
         "directed_code_edges": serializable_directed,
     }
@@ -402,7 +461,7 @@ def _svg_text(
 
 
 def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
-    """Render Paradigm 1: Dark Cartographic Continent Atlas with Oracle Delta Code overlay."""
+    """Render Paradigm 1: Dark Cartographic Continent Atlas with Directed Oracle Δ Code overlay."""
     width, height = 1140, 700
     c_map = {c["id"]: c for c in diff["continents"]}
 
@@ -424,7 +483,11 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
         "    </filter>",
         '    <marker id="arrow-verified" viewBox="0 0 10 10" refX="8" refY="5"'
         ' markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
-        '      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7dd3fc" fill-opacity="0.85"/>',
+        '      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7dd3fc" fill-opacity="0.82"/>',
+        "    </marker>",
+        '    <marker id="arrow-inversion" viewBox="0 0 10 10" refX="8" refY="5"'
+        ' markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
+        '      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e879f9"/>',
         "    </marker>",
         '    <marker id="arrow-anomaly" viewBox="0 0 10 10" refX="8" refY="5"'
         ' markerWidth="6" markerHeight="6" orient="auto-start-reverse">',
@@ -445,7 +508,7 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
         + _svg_text(
             42,
             40,
-            "AlgebraX Cartographic Atlas — Oracle Δ Code Live Projection",
+            "AlgebraX Cartographic Atlas — Directed Oracle Δ Code (v1.1)",
             size=22,
             weight="700",
         )
@@ -455,8 +518,8 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
         + _svg_text(
             42,
             62,
-            "Normative MSC2020 / Mathlib Oracle diffed against live AST imports in"
-            " src/algebrax/ (Lean-Blueprint status rings)",
+            "Normative MSC2020 / Mathlib Oracle diffed against directed AST imports in"
+            " src/algebrax/ (click any continent in Overworld HTML)",
             fill="#94a3b8",
             size=12.5,
         )
@@ -468,19 +531,8 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
         x2, y2 = pos(b["target"])
         path = _curved_path(x1, y1, x2, y2, 0.14 if idx % 2 == 0 else -0.14)
         lines.append(
-            f'    <path d="{path}" stroke="#fbbf24" stroke-opacity="0.45"'
+            f'    <path d="{path}" stroke="#fbbf24" stroke-opacity="0.46"'
             ' stroke-width="1.5" stroke-dasharray="5 5"/>'
-        )
-    lines.append("  </g>")
-
-    lines.append('  <g id="unexpected-couplings" fill="none">')
-    for idx, u in enumerate(diff["unexpected_code_couplings"]):
-        x1, y1 = pos(u["source"])
-        x2, y2 = pos(u["target"])
-        path = _curved_path(x1, y1, x2, y2, 0.22 if idx % 2 == 0 else -0.22)
-        lines.append(
-            f'    <path d="{path}" stroke="#fb7185" stroke-opacity="0.88"'
-            ' stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>'
         )
     lines.append("  </g>")
 
@@ -488,11 +540,33 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
     for idx, b in enumerate(diff["verified_bridges"]):
         x1, y1 = pos(b["source"])
         x2, y2 = pos(b["target"])
-        path = _curved_path(x1, y1, x2, y2, 0.12 if idx % 2 == 0 else -0.12)
-        stroke_w = min(3.4, 1.6 + 0.25 * math.log1p(b["forward_refs"] + b["reverse_refs"]))
+        path = _curved_path(x1, y1, x2, y2, 0.11 if idx % 2 == 0 else -0.11)
+        stroke_w = min(3.2, 1.45 + 0.24 * math.log1p(b["forward_refs"]))
         lines.append(
-            f'    <path d="{path}" stroke="#38bdf8" stroke-opacity="0.72"'
+            f'    <path d="{path}" stroke="#38bdf8" stroke-opacity="0.58"'
             f' stroke-width="{stroke_w:.2f}" marker-end="url(#arrow-verified)"/>'
+        )
+    lines.append("  </g>")
+
+    lines.append('  <g id="layering-inversions" fill="none">')
+    for idx, inv in enumerate(diff["layering_inversions"]):
+        x1, y1 = pos(inv["source"])
+        x2, y2 = pos(inv["target"])
+        path = _curved_path(x1, y1, x2, y2, 0.24 if idx % 2 == 0 else -0.24)
+        lines.append(
+            f'    <path d="{path}" stroke="#e879f9" stroke-opacity="0.88"'
+            ' stroke-width="2.1" stroke-dasharray="6 3" marker-end="url(#arrow-inversion)"/>'
+        )
+    lines.append("  </g>")
+
+    lines.append('  <g id="unexpected-couplings" fill="none">')
+    for idx, u in enumerate(diff["unexpected_code_couplings"]):
+        x1, y1 = pos(u["source"])
+        x2, y2 = pos(u["target"])
+        path = _curved_path(x1, y1, x2, y2, 0.26 if idx % 2 == 0 else -0.26)
+        lines.append(
+            f'    <path d="{path}" stroke="#fb7185" stroke-opacity="0.94"'
+            ' stroke-width="2.4" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>'
         )
     lines.append("  </g>")
 
@@ -527,16 +601,17 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
         name_parts = c["name"].split(" & ")
         line1, line2 = (name_parts[0], f"& {name_parts[1]}") if len(name_parts) == 2 else (c["name"], "")
 
+        lines.append(f'    <g data-continent-id="{c["id"]}">')
         lines.append(
-            f'    <path d="{island_d}" fill="{c["color"]}" fill-opacity="{fill_op}"'
+            f'      <path d="{island_d}" fill="{c["color"]}" fill-opacity="{fill_op}"'
             f' stroke="{c["color"]}" stroke-width="{sw}"{dash_attr} filter="url(#glow)"/>'
         )
         lines.append(
-            f'    <rect x="{cx - 32:.1f}" y="{cy - ry - 11:.1f}" width="64" height="16"'
+            f'      <rect x="{cx - 32:.1f}" y="{cy - ry - 11:.1f}" width="64" height="16"'
             f' rx="8" fill="#0f172a" stroke="{badge_color}" stroke-width="1.1"/>'
         )
         lines.append(
-            "    "
+            "      "
             + _svg_text(
                 cx,
                 cy - ry + 0.5,
@@ -548,17 +623,20 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
                 extra='letter-spacing="0.6"',
             )
         )
-        lines.append("    " + _svg_text(cx, cy - 9, line1, size=11.5, weight="700", anchor="middle"))
+        lines.append("      " + _svg_text(cx, cy - 9, line1, size=11.5, weight="700", anchor="middle"))
         if line2:
             lines.append(
-                "    " + _svg_text(cx, cy + 6, line2, fill="#e2e8f0", size=10.8, weight="600", anchor="middle")
+                "      " + _svg_text(cx, cy + 6, line2, fill="#e2e8f0", size=10.8, weight="600", anchor="middle")
             )
         lines.append(
-            "    " + _svg_text(cx, cy + 21, f"MSC {msc}", fill="#94a3b8", size=9.2, font=FONT_MONO, anchor="middle")
+            "      "
+            + _svg_text(cx, cy + 21, f"MSC {msc}", fill="#94a3b8", size=9.2, font=FONT_MONO, anchor="middle")
         )
         lines.append(
-            "    " + _svg_text(cx, cy + 34, stats_line, fill="#cbd5e1", size=9.0, font=FONT_MONO, anchor="middle")
+            "      "
+            + _svg_text(cx, cy + 34, stats_line, fill="#cbd5e1", size=9.0, font=FONT_MONO, anchor="middle")
         )
+        lines.append("    </g>")
     lines.append("  </g>")
 
     s = diff["summary"]
@@ -566,33 +644,45 @@ def render_continent_atlas_svg(diff: dict[str, Any]) -> str:
         [
             '  <rect x="36" y="636" width="1068" height="46" rx="10" fill="#0f172a"'
             ' fill-opacity="0.92" stroke="#334155" stroke-width="1"/>',
-            '  <line x1="56" y1="659" x2="88" y2="659" stroke="#38bdf8" stroke-width="2.4"/>',
+            '  <line x1="52" y1="659" x2="80" y2="659" stroke="#38bdf8" stroke-width="2.4"/>',
             "  "
             + _svg_text(
-                96,
+                88,
                 663,
-                f"Verified Oracle Bridges ({s['verified_bridges']}/{s['total_oracle_bridges']})",
+                f"Verified ({s['verified_bridges']}/{s['total_oracle_bridges']})",
                 fill="#e2e8f0",
-            ),
-            '  <line x1="312" y1="659" x2="344" y2="659" stroke="#fbbf24"'
-            ' stroke-width="1.8" stroke-dasharray="5 4"/>',
-            "  " + _svg_text(352, 663, f"Missing Oracle Bridges ({s['missing_oracle_bridges']})", fill="#fde68a"),
-            '  <line x1="560" y1="659" x2="592" y2="659" stroke="#fb7185"'
-            ' stroke-width="2.2" stroke-dasharray="2 4"/>',
-            "  "
-            + _svg_text(
-                600,
-                663,
-                f"Code-Only Anomalies ({s['unexpected_code_couplings']})",
-                fill="#fda4af",
-            ),
-            "  "
-            + _svg_text(
-                1084,
-                663,
-                f"{s['total_mapped_files']} files · {s['total_mapped_loc']:,} LOC audited",
-                fill="#94a3b8",
                 size=11,
+            ),
+            '  <line x1="226" y1="659" x2="254" y2="659" stroke="#fbbf24"'
+            ' stroke-width="1.8" stroke-dasharray="5 4"/>',
+            "  " + _svg_text(262, 663, f"Missing Radar ({s['missing_oracle_bridges']})", fill="#fde68a", size=11),
+            '  <line x1="406" y1="659" x2="434" y2="659" stroke="#e879f9"'
+            ' stroke-width="2.1" stroke-dasharray="6 3"/>',
+            "  "
+            + _svg_text(
+                442,
+                663,
+                f"Layering Inversions ({s['layering_inversions']})",
+                fill="#f5d0fe",
+                size=11,
+            ),
+            '  <line x1="628" y1="659" x2="656" y2="659" stroke="#fb7185"'
+            ' stroke-width="2.3" stroke-dasharray="2 4"/>',
+            "  "
+            + _svg_text(
+                664,
+                663,
+                f"Cross-Continent Leaks ({s['unexpected_code_couplings']})",
+                fill="#fda4af",
+                size=11,
+            ),
+            "  "
+            + _svg_text(
+                1086,
+                663,
+                f"{s['total_mapped_files']} files · {s['total_mapped_loc']:,} LOC",
+                fill="#94a3b8",
+                size=10.5,
                 font=FONT_MONO,
                 anchor="end",
             ),
@@ -709,26 +799,27 @@ def render_subway_transit_svg(oracle: dict[str, Any], diff: dict[str, Any]) -> s
         ring_color = status_ring[c["empirical_state"]]
         is_hub = n_lines >= 3
 
+        lines.append(f'    <g data-continent-id="{cid}">')
         if is_hub:
             lines.append(
-                f'    <rect x="{sx - 18:.1f}" y="{sy - 11:.1f}" width="36" height="22"'
+                f'      <rect x="{sx - 18:.1f}" y="{sy - 11:.1f}" width="36" height="22"'
                 ' rx="11" fill="#f8fafc" stroke="#0f172a" stroke-width="3.5"/>'
             )
-            lines.append(f'    <circle cx="{sx:.1f}" cy="{sy:.1f}" r="5.5" fill="{ring_color}"/>')
+            lines.append(f'      <circle cx="{sx:.1f}" cy="{sy:.1f}" r="5.5" fill="{ring_color}"/>')
         else:
             lines.append(
-                f'    <circle cx="{sx:.1f}" cy="{sy:.1f}" r="9.5"'
+                f'      <circle cx="{sx:.1f}" cy="{sy:.1f}" r="9.5"'
                 ' fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>'
             )
-            lines.append(f'    <circle cx="{sx:.1f}" cy="{sy:.1f}" r="4.5" fill="{ring_color}"/>')
+            lines.append(f'      <circle cx="{sx:.1f}" cy="{sy:.1f}" r="4.5" fill="{ring_color}"/>')
 
         dx, dy, anchor = label_offsets[cid]
         hub_tag = f" ★ ({n_lines} lines)" if is_hub else ""
         lines.append(
-            "    " + _svg_text(sx + dx, sy + dy, c["name"], size=12, weight="700", anchor=anchor)
+            "      " + _svg_text(sx + dx, sy + dy, c["name"], size=12, weight="700", anchor=anchor)
         )
         lines.append(
-            "    "
+            "      "
             + _svg_text(
                 sx + dx,
                 sy + dy + 14,
@@ -739,6 +830,7 @@ def render_subway_transit_svg(oracle: dict[str, Any], diff: dict[str, Any]) -> s
                 anchor=anchor,
             )
         )
+        lines.append("    </g>")
     lines.append("  </g>")
 
     lines.append(
@@ -775,34 +867,34 @@ def _matrix_cell_svg(
     ry: float,
     cell: int,
     *,
-    in_oracle: bool,
+    cell_kind: str,
     refs: int,
-    rev_refs: int,
 ) -> list[str]:
     cx, cy = rx + cell / 2.0, ry + cell * 0.63
     w = cell - 4
-    if in_oracle and refs > 0:
+    if cell_kind == "verified":
         return [
             f'  <rect x="{rx + 2}" y="{ry + 2}" width="{w}" height="{w}" rx="5"'
             ' fill="#0ea5e9" fill-opacity="0.38" stroke="#38bdf8" stroke-width="1.3"/>',
             "  " + _svg_text(cx, cy, str(refs), fill="#f0f9ff", size=11, font=FONT_MONO, weight="700", anchor="middle"),
         ]
-    if in_oracle and rev_refs > 0:
-        return [
-            f'  <rect x="{rx + 2}" y="{ry + 2}" width="{w}" height="{w}" rx="5"'
-            ' fill="#0ea5e9" fill-opacity="0.11" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1"/>',
-            "  " + _svg_text(cx, cy, "↔", fill="#7dd3fc", size=10, font=FONT_MONO, anchor="middle"),
-        ]
-    if in_oracle:
+    if cell_kind == "missing":
         return [
             f'  <rect x="{rx + 2}" y="{ry + 2}" width="{w}" height="{w}" rx="5"'
             ' fill="#78350f" fill-opacity="0.22" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 3"/>',
             "  " + _svg_text(cx, cy, "○", fill="#fde68a", size=11, font=FONT_MONO, anchor="middle"),
         ]
-    if refs > 0:
+    if cell_kind == "layering_inversion":
         return [
             f'  <rect x="{rx + 2}" y="{ry + 2}" width="{w}" height="{w}" rx="5"'
-            ' fill="#be123c" fill-opacity="0.45" stroke="#fb7185" stroke-width="1.5"/>',
+            ' fill="#86198f" fill-opacity="0.45" stroke="#e879f9" stroke-width="1.5"/>',
+            "  "
+            + _svg_text(cx, cy, f"↺{refs}", fill="#fdf4ff", size=10.5, font=FONT_MONO, weight="700", anchor="middle"),
+        ]
+    if cell_kind == "unexpected_leak":
+        return [
+            f'  <rect x="{rx + 2}" y="{ry + 2}" width="{w}" height="{w}" rx="5"'
+            ' fill="#be123c" fill-opacity="0.48" stroke="#fb7185" stroke-width="1.6"/>',
             "  "
             + _svg_text(cx, cy, f"!{refs}", fill="#fff1f2", size=11, font=FONT_MONO, weight="700", anchor="middle"),
         ]
@@ -813,13 +905,13 @@ def _matrix_cell_svg(
 
 
 def render_differential_matrix_svg(oracle: dict[str, Any], diff: dict[str, Any]) -> str:
-    """Render Paradigm 3: Zero-crossing 12x12 Oracle Delta Code Differential Matrix."""
+    """Render Paradigm 3: Zero-crossing 12x12 Directed Oracle Δ Code Matrix (v1.1)."""
     continents = diff["continents"]
     n = len(continents)
     cids = [c["id"] for c in continents]
 
-    oracle_pairs = {frozenset((b["source"], b["target"])) for b in oracle["oracle_bridges"]}
-    directed_map = {(e["source"], e["target"]): e["total_refs"] for e in diff["directed_code_edges"]}
+    oracle_directed = {(b["source"], b["target"]): b for b in oracle["oracle_bridges"]}
+    directed_map = {(e["source"], e["target"]): e for e in diff["directed_code_edges"]}
 
     left_margin, top_margin, cell = 235, 195, 44
     width = left_margin + n * cell + 50
@@ -830,15 +922,15 @@ def render_differential_matrix_svg(oracle: dict[str, Any], diff: dict[str, Any])
         f' width="{width}" height="{height}">',
         f'  <rect width="{width}" height="{height}" fill="#0b1120"/>',
         "  "
-        + _svg_text(32, 38, "Oracle Δ Code — 12×12 Differential Coupling Matrix", size=20, weight="700"),
+        + _svg_text(32, 38, "Directed Oracle Δ Code — 12×12 Coupling Matrix (v1.1)", size=20, weight="700"),
         "  "
         + _svg_text(
             32,
             59,
-            "Zero-crossing audit: Row continent imports Column continent"
-            " (vs. symmetric normative Oracle bridges)",
+            "Zero-crossing directed audit: Row continent imports Column continent"
+            " (separating Verified, Missing Radar, Layering Inversions & Leaks)",
             fill="#94a3b8",
-            size=12,
+            size=11.5,
         ),
     ]
 
@@ -860,8 +952,9 @@ def render_differential_matrix_svg(oracle: dict[str, Any], diff: dict[str, Any])
 
     for i, rc in enumerate(continents):
         ry = top_margin + i * cell
+        lines.append(f'  <g data-continent-id="{rc["id"]}">')
         lines.append(
-            "  "
+            "    "
             + _svg_text(
                 left_margin - 12,
                 ry + cell * 0.62,
@@ -877,12 +970,12 @@ def render_differential_matrix_svg(oracle: dict[str, Any], diff: dict[str, Any])
             if i == j:
                 fcount = rc["stats"]["files_count"]
                 lines.append(
-                    f'  <rect x="{rx + 2}" y="{ry + 2}" width="{cell - 4}" height="{cell - 4}" rx="5"'
+                    f'    <rect x="{rx + 2}" y="{ry + 2}" width="{cell - 4}" height="{cell - 4}" rx="5"'
                     f' fill="{rc["color"]}" fill-opacity="0.22" stroke="{rc["color"]}"'
                     ' stroke-opacity="0.55" stroke-width="1"/>'
                 )
                 lines.append(
-                    "  "
+                    "    "
                     + _svg_text(
                         rx + cell / 2.0,
                         ry + cell * 0.62,
@@ -895,16 +988,16 @@ def render_differential_matrix_svg(oracle: dict[str, Any], diff: dict[str, Any])
                 )
             else:
                 s_id, t_id = cids[i], cids[j]
-                lines.extend(
-                    _matrix_cell_svg(
-                        rx,
-                        ry,
-                        cell,
-                        in_oracle=frozenset((s_id, t_id)) in oracle_pairs,
-                        refs=directed_map.get((s_id, t_id), 0),
-                        rev_refs=directed_map.get((t_id, s_id), 0),
-                    )
-                )
+                edge = directed_map.get((s_id, t_id))
+                if edge is not None:
+                    kind = "verified" if edge["status"].startswith("verified") else edge["status"]
+                    refs = edge["total_refs"]
+                elif (s_id, t_id) in oracle_directed:
+                    kind, refs = "missing", 0
+                else:
+                    kind, refs = "empty", 0
+                lines.extend(_matrix_cell_svg(rx, ry, cell, cell_kind=kind, refs=refs))
+        lines.append("  </g>")
 
     ly = top_margin + n * cell + 28
     s = diff["summary"]
@@ -912,29 +1005,26 @@ def render_differential_matrix_svg(oracle: dict[str, Any], diff: dict[str, Any])
         [
             f'  <rect x="32" y="{ly}" width="{width - 64}" height="46" rx="8"'
             ' fill="#111827" stroke="#334155" stroke-width="1"/>',
-            f'  <rect x="48" y="{ly + 14}" width="18" height="18" rx="3"'
+            f'  <rect x="46" y="{ly + 14}" width="16" height="16" rx="3"'
             ' fill="#0ea5e9" fill-opacity="0.38" stroke="#38bdf8"/>',
-            "  " + _svg_text(74, ly + 27, f"Verified Oracle ({s['verified_bridges']})", fill="#e2e8f0", size=11),
-            f'  <rect x="235" y="{ly + 14}" width="18" height="18" rx="3"'
+            "  " + _svg_text(68, ly + 26, f"Verified ({s['verified_bridges']})", fill="#e2e8f0", size=10.5),
+            f'  <rect x="172" y="{ly + 14}" width="16" height="16" rx="3"'
             ' fill="#78350f" fill-opacity="0.22" stroke="#fbbf24" stroke-dasharray="3 2"/>',
-            "  " + _svg_text(261, ly + 27, f"Missing Oracle ({s['missing_oracle_bridges']})", fill="#fde68a", size=11),
-            f'  <rect x="425" y="{ly + 14}" width="18" height="18" rx="3"'
-            ' fill="#be123c" fill-opacity="0.45" stroke="#fb7185"/>',
+            "  " + _svg_text(194, ly + 26, f"Missing ({s['missing_oracle_bridges']})", fill="#fde68a", size=10.5),
+            f'  <rect x="304" y="{ly + 14}" width="16" height="16" rx="3"'
+            ' fill="#86198f" fill-opacity="0.45" stroke="#e879f9"/>',
+            "  " + _svg_text(326, ly + 26, f"Inversions ({s['layering_inversions']})", fill="#f5d0fe", size=10.5),
+            f'  <rect x="464" y="{ly + 14}" width="16" height="16" rx="3"'
+            ' fill="#be123c" fill-opacity="0.48" stroke="#fb7185"/>',
+            "  "
+            + _svg_text(486, ly + 26, f"Leaks ({s['unexpected_code_couplings']})", fill="#fda4af", size=10.5),
             "  "
             + _svg_text(
-                451,
-                ly + 27,
-                f"Code-Only Anomaly ({s['unexpected_code_couplings']})",
-                fill="#fda4af",
-                size=11,
-            ),
-            "  "
-            + _svg_text(
-                width - 48,
-                ly + 27,
+                width - 44,
+                ly + 26,
                 "Diagonal = internal file count",
                 fill="#94a3b8",
-                size=10.5,
+                size=10.0,
                 font=FONT_MONO,
                 anchor="end",
             ),
@@ -982,29 +1072,38 @@ def main() -> None:
     DIFF_OUTPUT_PATH.write_text(json.dumps(diff, indent=2) + "\n", encoding="utf-8")
     DIAGRAMS_DIR.mkdir(parents=True, exist_ok=True)
 
-    (DIAGRAMS_DIR / "continent_atlas.svg").write_text(
-        render_continent_atlas_svg(diff), encoding="utf-8"
-    )
-    (DIAGRAMS_DIR / "subway_transit_map.svg").write_text(
-        render_subway_transit_svg(oracle, diff), encoding="utf-8"
-    )
-    (DIAGRAMS_DIR / "oracle_vs_code_matrix.svg").write_text(
-        render_differential_matrix_svg(oracle, diff), encoding="utf-8"
-    )
-    (DIAGRAMS_DIR / "noether_duality_compass.mmd").write_text(
-        render_noether_duality_mermaid(oracle), encoding="utf-8"
+    atlas_svg = render_continent_atlas_svg(diff)
+    transit_svg = render_subway_transit_svg(oracle, diff)
+    matrix_svg = render_differential_matrix_svg(oracle, diff)
+    duality_mmd = render_noether_duality_mermaid(oracle)
+
+    (DIAGRAMS_DIR / "continent_atlas.svg").write_text(atlas_svg, encoding="utf-8")
+    (DIAGRAMS_DIR / "subway_transit_map.svg").write_text(transit_svg, encoding="utf-8")
+    (DIAGRAMS_DIR / "oracle_vs_code_matrix.svg").write_text(matrix_svg, encoding="utf-8")
+    (DIAGRAMS_DIR / "noether_duality_compass.mmd").write_text(duality_mmd, encoding="utf-8")
+
+    OVERWORLD_HTML_PATH.write_text(
+        render_overworld_html(
+            oracle,
+            diff,
+            atlas_svg=atlas_svg,
+            transit_svg=transit_svg,
+            matrix_svg=matrix_svg,
+        ),
+        encoding="utf-8",
     )
 
     s = diff["summary"]
-    print("EXP-0015 Oracle Delta Code Audit Complete")
+    print(f"EXP-0015 Directed Oracle Delta Code Audit Complete (schema v{diff['schema_version']})")
     print(f"  Continents: {s['total_continents']} ({s['continent_states']})")
     print(f"  Mapped files: {s['total_mapped_files']} ({s['total_mapped_loc']:,} LOC)")
     print(
         f"  Oracle bridges: {s['verified_bridges']} verified / {s['missing_oracle_bridges']} missing "
         f"(of {s['total_oracle_bridges']} total)"
     )
-    print(f"  Unexpected code-only couplings: {s['unexpected_code_couplings']}")
-    print(f"  Unmapped infra modules: {list(s['unmapped_infra_modules'].keys())}")
+    print(f"  Layering inversions (Class-A reverse): {s['layering_inversions']}")
+    print(f"  Cross-continent leaks (Class-A unmapped): {s['unexpected_code_couplings']}")
+    print(f"  Interactive Overworld prototype: {OVERWORLD_HTML_PATH.name}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.0",
-  "title": "AlgebraX Normative Mathematical Oracle Ontology",
-  "description": "Code-independent mathematical ground truth anchored in MSC2020, Lean 4 Mathlib, and Bourbaki/nLab dualities, used to audit live src/algebrax/ structure via Oracle Delta Code differential cartography.",
+  "schema_version": "1.1",
+  "title": "AlgebraX Normative Mathematical Oracle Ontology (v1.1 — Directed & Triaged)",
+  "description": "Code-independent mathematical ground truth anchored in MSC2020, Lean 4 Mathlib, and Bourbaki/nLab dualities. v1.1 promotes 9 foundational Class-B bridges from the v1.0 audit, enforces directed layering (symmetric vs. layered bridges), and attaches EP-0120 Overworld-to-Micro-Lab metadata.",
   "continents": [
     {
       "id": "core",
@@ -11,7 +11,12 @@
       "color": "#38bdf8",
       "atlas_pos": [480, 310],
       "modules": ["matrix", "tensor", "trie", "typing", "converters", "metrics"],
-      "target_status": "implemented"
+      "target_status": "implemented",
+      "ep0120_lab": {
+        "title": "Sparse Contraction & Exact Elimination Lab",
+        "mode": "planned_pyodide",
+        "summary": "Step through field-polymorphic RREF/LU/QR/SVD and sparse einsum contractions over arbitrary hashable dict keys."
+      }
     },
     {
       "id": "algebra_base",
@@ -21,7 +26,12 @@
       "color": "#f59e0b",
       "atlas_pos": [300, 210],
       "modules": ["algebra", "galois"],
-      "target_status": "implemented"
+      "target_status": "implemented",
+      "ep0120_lab": {
+        "title": "Galois GF(2^8) MixColumns & Axiom Periodic Table",
+        "mode": "ep0120_phase2",
+        "summary": "Interactive AES GF(2^8) polynomial modulo heatmap, p-adic valuations, and live 41-mixin protocol inspector."
+      }
     },
     {
       "id": "semiring",
@@ -31,7 +41,12 @@
       "color": "#fb923c",
       "atlas_pos": [150, 340],
       "modules": ["semiring", "automata"],
-      "target_status": "partial"
+      "target_status": "partial",
+      "ep0120_lab": {
+        "title": "Polymorphic Semiring Matrix Powers Lab",
+        "mode": "ep0120_phase2",
+        "summary": "Swap Standard, Tropical, Boolean, Viterbi, and Provenance semirings on live graph powers A^k and Kleene closures A*."
+      }
     },
     {
       "id": "order",
@@ -41,7 +56,12 @@
       "color": "#10b981",
       "atlas_pos": [165, 130],
       "modules": ["lattice"],
-      "target_status": "planned_p12"
+      "target_status": "planned_p12",
+      "ep0120_lab": {
+        "title": "Hasse Poset, FCA Concept Lattice & Matroid Explorer",
+        "mode": "planned_pyodide",
+        "summary": "Phase 12 interactive Hasse diagrams, Birkhoff order ideals O(P), Rota Mobius inversion, and Galois concept lattices."
+      }
     },
     {
       "id": "symmetry",
@@ -51,7 +71,12 @@
       "color": "#8b5cf6",
       "atlas_pos": [660, 140],
       "modules": ["group", "lie", "clifford"],
-      "target_status": "implemented"
+      "target_status": "implemented",
+      "ep0120_lab": {
+        "title": "Clifford Cl(3,0) 3D Rotor & Dynkin Root Studio",
+        "mode": "ep0120_phase2",
+        "summary": "Interactive 3D multivector rotor rotations v' = R v R^dagger paired with classical/exceptional Dynkin root systems."
+      }
     },
     {
       "id": "rep",
@@ -61,7 +86,12 @@
       "color": "#a855f7",
       "atlas_pos": [845, 220],
       "modules": ["rep"],
-      "target_status": "implemented"
+      "target_status": "implemented",
+      "ep0120_lab": {
+        "title": "Character Tables, ADE Quivers & Braids Lab",
+        "mode": "planned_pyodide",
+        "summary": "Inspect finite-group character orthogonality, Schur projectors, Clebsch-Gordan tensors, and U_q(sl_2) Yang-Baxter braids."
+      }
     },
     {
       "id": "variety",
@@ -71,7 +101,12 @@
       "color": "#eab308",
       "atlas_pos": [345, 80],
       "modules": ["variety"],
-      "target_status": "implemented"
+      "target_status": "implemented",
+      "ep0120_lab": {
+        "title": "Groebner Ideals, Stickelberger & Tropical Amoeba Lab",
+        "mode": "planned_pyodide",
+        "summary": "Visualize Nullstellensatz ideals, exact companion-matrix root loci, finite-field elliptic curves, and tropical hypersurfaces."
+      }
     },
     {
       "id": "topology",
@@ -81,7 +116,12 @@
       "color": "#06b6d4",
       "atlas_pos": [665, 370],
       "modules": ["topology"],
-      "target_status": "implemented"
+      "target_status": "implemented",
+      "ep0120_lab": {
+        "title": "Simplicial Homology, Betti Barcodes & Sheaf Flow Lab",
+        "mode": "ep0120_phase2",
+        "summary": "Interactive simplicial meshes verifying D_{k-1} o D_k = 0, Betti barcodes, Hodge decompositions, and cellular sheaf diffusion."
+      }
     },
     {
       "id": "category",
@@ -91,7 +131,12 @@
       "color": "#f43f5e",
       "atlas_pos": [485, 455],
       "modules": ["category"],
-      "target_status": "partial"
+      "target_status": "partial",
+      "ep0120_lab": {
+        "title": "Kleisli String Diagrams & Enriched Lawvere Lab",
+        "mode": "ep0120_phase2",
+        "summary": "Interactive monadic Kleisli compositions g o_T f, Cartesian Closed currying, and semiring coeffect grading."
+      }
     },
     {
       "id": "harmonic",
@@ -101,7 +146,12 @@
       "color": "#ec4899",
       "atlas_pos": [845, 390],
       "modules": ["transforms", "analysis"],
-      "target_status": "partial"
+      "target_status": "partial",
+      "ep0120_lab": {
+        "title": "Generalized Spectral & Expander Wavelet Lab",
+        "mode": "planned_pyodide",
+        "summary": "Phase 10 Non-Abelian Group FT, Ramanujan spectral gaps, Fiedler partitioning, and Hodge/sheaf spectral wavelets."
+      }
     },
     {
       "id": "probability",
@@ -111,7 +161,12 @@
       "color": "#14b8a6",
       "atlas_pos": [240, 490],
       "modules": ["probability"],
-      "target_status": "partial"
+      "target_status": "partial",
+      "ep0120_lab": {
+        "title": "Markov Chains, Moments & Free Cumulants Lab",
+        "mode": "planned_pyodide",
+        "summary": "Exact Markov transition spectra, binomial moment semirings, and non-crossing partition cumulants."
+      }
     },
     {
       "id": "differential",
@@ -121,37 +176,51 @@
       "color": "#facc15",
       "atlas_pos": [505, 65],
       "modules": ["differential"],
-      "target_status": "planned_p11"
+      "target_status": "planned_p11",
+      "ep0120_lab": {
+        "title": "Weyl D-Modules, Ore Operators & Taylor Jets Lab",
+        "mode": "planned_pyodide",
+        "summary": "Phase 11 symbolic skew-polynomial elimination, Hermite integration, and characteristic variety visualization."
+      }
     }
   ],
   "oracle_bridges": [
-    {"source": "algebra_base", "target": "core", "kind": "enrichment", "label": "Field-polymorphic sparse RREF/LU"},
-    {"source": "semiring", "target": "core", "kind": "enrichment", "label": "Semiring matrix & trie contraction"},
-    {"source": "variety", "target": "algebra_base", "kind": "duality", "label": "Nullstellensatz: GroebnerIdeal <-> AffineVariety"},
-    {"source": "variety", "target": "core", "kind": "enrichment", "label": "Stickelberger companion solvers"},
-    {"source": "variety", "target": "topology", "kind": "functor", "label": "K0/K1/K2M algebraic K-theory bridge"},
-    {"source": "symmetry", "target": "algebra_base", "kind": "functor", "label": "Group & Clifford monoid algebras"},
-    {"source": "symmetry", "target": "core", "kind": "enrichment", "label": "Sparse structure constants & BCH"},
-    {"source": "rep", "target": "symmetry", "kind": "duality", "label": "Peter-Weyl / Schur character duality"},
-    {"source": "rep", "target": "algebra_base", "kind": "functor", "label": "PathAlgebra & Quantum Hopf U_q(g)"},
-    {"source": "rep", "target": "topology", "kind": "functor", "label": "Quiver <-> CellularSheaf correspondence"},
-    {"source": "topology", "target": "core", "kind": "enrichment", "label": "SparseChainComplex & Hodge Laplacian"},
-    {"source": "topology", "target": "algebra_base", "kind": "duality", "label": "Alexander-Whitney cochain Hopf algebra"},
-    {"source": "topology", "target": "category", "kind": "functor", "label": "Functorial cellular sheaves & Pi_1 groupoids"},
-    {"source": "category", "target": "core", "kind": "enrichment", "label": "MatrixCategory Mat(S) & Lawvere metrics"},
-    {"source": "category", "target": "semiring", "kind": "enrichment", "label": "Semiring coeffects & Kleisli"},
-    {"source": "harmonic", "target": "core", "kind": "enrichment", "label": "Sparse spectral Laplacians & FFT"},
-    {"source": "harmonic", "target": "topology", "kind": "functor", "label": "Hodge & sheaf spectral wavelets (EP-0232)"},
-    {"source": "harmonic", "target": "rep", "kind": "duality", "label": "Non-Abelian Group FT (EP-0230)"},
-    {"source": "harmonic", "target": "order", "kind": "duality", "label": "Rota Poset Zeta/Mobius Transform (EP-0231/0260)"},
-    {"source": "order", "target": "algebra_base", "kind": "functor", "label": "Subspace(Fq^n) & Linear Matroids (EP-0260/0263)"},
-    {"source": "order", "target": "symmetry", "kind": "functor", "label": "Subgroup lattice Sub(G) (EP-0260)"},
-    {"source": "order", "target": "semiring", "kind": "duality", "label": "Lukasiewicz MV & Quantales (EP-0262/0264)"},
-    {"source": "order", "target": "category", "kind": "functor", "label": "Galois adjunctions & Alexandroff Topos (EP-0261/0262)"},
-    {"source": "probability", "target": "semiring", "kind": "functor", "label": "Binomial moment semirings (EP-0149)"},
-    {"source": "probability", "target": "order", "kind": "duality", "label": "Free probability NC(n) cumulants (EXP-0002/0014)"},
-    {"source": "differential", "target": "algebra_base", "kind": "functor", "label": "Weyl & Ore skew-polynomial rings (EP-0240/0241)"},
-    {"source": "differential", "target": "variety", "kind": "duality", "label": "Characteristic varieties & Kahler Omega^1 (EP-0240)"}
+    {"source": "algebra_base", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Field-polymorphic sparse RREF/LU & monoid carriers"},
+    {"source": "semiring", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Semiring matrix, automata & trie contraction"},
+    {"source": "semiring", "target": "algebra_base", "kind": "protocol", "symmetric": false, "label": "Concrete semirings implementing Layer-2 protocols (v1.1 promoted)"},
+    {"source": "order", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Sparse incidence & Hasse adjacency matrices (v1.1 promoted)"},
+    {"source": "variety", "target": "algebra_base", "kind": "duality", "symmetric": false, "label": "Nullstellensatz: GroebnerIdeal <-> AffineVariety"},
+    {"source": "variety", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Stickelberger companion solvers"},
+    {"source": "variety", "target": "topology", "kind": "functor", "symmetric": true, "label": "K0/K1/K2M algebraic K-theory bridge"},
+    {"source": "symmetry", "target": "algebra_base", "kind": "functor", "symmetric": false, "label": "Group & Clifford monoid algebras"},
+    {"source": "symmetry", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Sparse structure constants & BCH"},
+    {"source": "symmetry", "target": "semiring", "kind": "enrichment", "symmetric": false, "label": "Clifford & classical Lie scalar semirings (v1.1 promoted)"},
+    {"source": "rep", "target": "symmetry", "kind": "duality", "symmetric": false, "label": "Peter-Weyl / Schur character duality"},
+    {"source": "rep", "target": "algebra_base", "kind": "functor", "symmetric": false, "label": "PathAlgebra & Quantum Hopf U_q(g)"},
+    {"source": "rep", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Sparse representation matrices & CG tensors (v1.1 promoted)"},
+    {"source": "rep", "target": "topology", "kind": "functor", "symmetric": false, "label": "Quiver <-> CellularSheaf correspondence"},
+    {"source": "topology", "target": "core", "kind": "enrichment", "symmetric": false, "label": "SparseChainComplex & Hodge Laplacian"},
+    {"source": "topology", "target": "algebra_base", "kind": "duality", "symmetric": false, "label": "Alexander-Whitney cochain Hopf algebra"},
+    {"source": "topology", "target": "semiring", "kind": "enrichment", "symmetric": false, "label": "Semiring-coefficient homology, cohomology & sheaves (v1.1 promoted)"},
+    {"source": "topology", "target": "category", "kind": "functor", "symmetric": false, "label": "Functorial cellular sheaves & Pi_1 groupoids"},
+    {"source": "category", "target": "core", "kind": "enrichment", "symmetric": false, "label": "MatrixCategory Mat(S) & Lawvere metrics"},
+    {"source": "category", "target": "algebra_base", "kind": "protocol", "symmetric": false, "label": "Algebraic morphism & matrix-category protocols (v1.1 promoted)"},
+    {"source": "category", "target": "semiring", "kind": "enrichment", "symmetric": false, "label": "Semiring coeffects & Kleisli"},
+    {"source": "harmonic", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Sparse spectral Laplacians & FFT"},
+    {"source": "harmonic", "target": "algebra_base", "kind": "protocol", "symmetric": false, "label": "Normed spaces, Banach contractions & inner products (v1.1 promoted)"},
+    {"source": "harmonic", "target": "semiring", "kind": "enrichment", "symmetric": false, "label": "Semiring Fenchel-Legendre & spectral operators (v1.1 promoted)"},
+    {"source": "harmonic", "target": "topology", "kind": "functor", "symmetric": false, "label": "Hodge & sheaf spectral wavelets (EP-0232)"},
+    {"source": "harmonic", "target": "rep", "kind": "duality", "symmetric": false, "label": "Non-Abelian Group FT (EP-0230)"},
+    {"source": "harmonic", "target": "order", "kind": "duality", "symmetric": false, "label": "Rota Poset Zeta/Mobius Transform (EP-0231/0260)"},
+    {"source": "order", "target": "algebra_base", "kind": "functor", "symmetric": false, "label": "Subspace(Fq^n) & Linear Matroids (EP-0260/0263)"},
+    {"source": "order", "target": "symmetry", "kind": "functor", "symmetric": false, "label": "Subgroup lattice Sub(G) (EP-0260)"},
+    {"source": "order", "target": "semiring", "kind": "duality", "symmetric": false, "label": "Lukasiewicz MV & Quantales (EP-0262/0264)"},
+    {"source": "order", "target": "category", "kind": "functor", "symmetric": false, "label": "Galois adjunctions & Alexandroff Topos (EP-0261/0262)"},
+    {"source": "probability", "target": "core", "kind": "enrichment", "symmetric": false, "label": "Sparse Markov & transition matrices (v1.1 promoted)"},
+    {"source": "probability", "target": "semiring", "kind": "functor", "symmetric": false, "label": "Binomial moment semirings (EP-0149)"},
+    {"source": "probability", "target": "order", "kind": "duality", "symmetric": false, "label": "Free probability NC(n) cumulants (EXP-0002/0014)"},
+    {"source": "differential", "target": "algebra_base", "kind": "functor", "symmetric": false, "label": "Weyl & Ore skew-polynomial rings (EP-0240/0241)"},
+    {"source": "differential", "target": "variety", "kind": "duality", "symmetric": false, "label": "Characteristic varieties & Kahler Omega^1 (EP-0240)"}
   ],
   "transit_lines": [
     {

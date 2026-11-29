@@ -10,6 +10,7 @@
 | **Created**     | 2026-11-29                                                                                                                                                                |
 | **Updated**     | 2026-11-29                                                                                                                                                                |
 | **Related EPs** | [EP-0120](../../../docs/proposals/EP-0120-algebraic-web-explorer.md), [EP-0255](../../../docs/proposals/EP-0255-unified-algebraic-structure-registry-and-cli.md), [EP-0001](../../../docs/proposals/EP-0001-roadmap.md) |
+| **Companion Essay** | [*The Executable Atlas*](../../../docs/essays/the_executable_atlas.md) ([haiku](../../../docs/essays/the_executable_atlas.haiku.md)) |
 
 ---
 
@@ -19,12 +20,14 @@ As documented in [`EXP-0014`](../EXP-0014-uncharted-continents-and-protocol-shel
 
 A linear table of contents or flat module list can no longer convey *how* these mathematical domains inter-relate—which structures enrich which containers, where fundamental dualities live (Nullstellensatz, Peter–Weyl, Alexander–Whitney, Birkhoff, Whitney–Rota), or how computational pipelines cross domain borders.
 
-This exploration stays intentionally in **pure exploration mode** (no new EPs drafted, no `src/algebrax/` code modified) to investigate four coupled architectural questions:
+This exploration anchors AlgebraX's **North Star (`2 + 3 → 1`)** articulated in [*The Executable Atlas*](../../../docs/essays/the_executable_atlas.md): **Living Mathematical Cartography & Pedagogy** (`2`) intertwined with a **Falsifiable, Executable Research Workbench** (`3`), where **Rapid Prototyping & Targeted Production** (`1`) emerge downstream as natural consequences with honest pure-Python performance boundaries and optional NumPy/SciPy/Graphinate Escape Hatches.
+
+Staying intentionally in **pure exploration mode** (no new EPs drafted, no `src/algebrax/` code modified), we investigate four coupled architectural questions:
 
 1. **Academic & Educational Precedents**: What visual metaphors and formal cartographic frameworks already exist in mathematical science mapping and formalized mathematics?
-2. **The Epistemic Trap ("What if the code is wrong?")**: Generating diagrams purely from code imports or introspection suffers from confirmation bias—missing mathematical bridges look invisible, and accidental architectural leaks look intentional. How do we establish a normative mathematical **Oracle** that falsifies and guides the codebase?
-3. **Impact of and upon `EP-0120` (*The Algebraic Web Explorer*) & `EP-0255` (*Structure Registry*)**: How should visual continent cartography reshape `EP-0120`'s static browser studio, and what constraints does `EP-0120` impose back on cartographic tooling?
-4. **Visualization Tooling & `github.com/erivlis/Graphinate`**: Where do static vector/Mermaid diagrams, constraint diagrammers (Penrose, D2), interactive 2D graph canvases (Cytoscape.js, D3), and the author's own **`Graphinate`** library (`LGPL-3.0`, NetworkX + D3 + Mermaid + GraphQL + offline 3D WebGL viewer) fit within AlgebraX's strict MIT / minimal-dependency core?
+2. **The Epistemic Trap ("What if the code is wrong?")**: Generating diagrams purely from code imports or introspection suffers from confirmation bias—missing mathematical bridges look invisible, and accidental architectural leaks look intentional. How do we establish a normative, directed mathematical **Oracle** that falsifies and guides the codebase?
+3. **Impact of and upon `EP-0120` (*The Algebraic Web Explorer*) & `EP-0255` (*Structure Registry*)**: How should visual continent cartography—and pure-Python WebAssembly (`Pyodide`) execution—reshape `EP-0120`'s browser studio, and what constraints does `EP-0120` impose back on cartographic tooling?
+4. **Visualization Tooling & `github.com/erivlis/Graphinate`**: Where do static vector/Mermaid diagrams, constraint diagrammers (Penrose, D2), interactive 2D graph canvases (Cytoscape.js, D3), self-contained HTML5/SVG Overworld prototypes, and the author's own **`Graphinate`** library (`LGPL-3.0`, NetworkX + D3 + Mermaid + GraphQL + offline 3D WebGL viewer) fit within AlgebraX's strict MIT / minimal-dependency core?
 
 ---
 
@@ -68,21 +71,23 @@ Applying **Popper's Falsifiability** and **Lean Blueprint's** dual-layer status 
                      │                                              │
                      └────────────────────┬─────────────────────────┘
                                           ▼
-                             Oracle Δ Code Differential Engine
-                               (sources/atlas_generator.py)
-                                          │
-          ┌───────────────────┬───────────┴───────────┬──────────────────────┐
-          ▼                   ▼                       ▼                      ▼
-   [1] VERIFIED        [2] MISSING ORACLE      [3] CODE-ONLY ANOMALY   [4] FRONTIER
-   In Oracle ∩ Code    In Oracle \ Code        In Code \ Oracle        Off-the-Map
-   (Solid Cyan)        (Dashed Amber Radar)    (Dotted Crimson Alert)  (EXP-0012 / 0014)
+                         Directed Oracle Δ Code Differential Engine
+                                (sources/atlas_generator.py)
+                                             │
+       ┌───────────────────┬─────────────────┴───────────┬──────────────────────────┐
+       ▼                   ▼                             ▼                          ▼
+[1] VERIFIED        [2] MISSING ORACLE         [3A] LAYERING INVERSION    [3B] CROSS-CONTINENT LEAK
+In Oracle ∩ Code    In Oracle \ Code           Reverse of asymmetric      In Code \ Oracle
+(Solid Cyan)        (Dashed Amber Radar)       Oracle bridge (Orange ↺N)  (Dotted Crimson !N)
 ```
 
 ---
 
-### 2.3 Empirical Live Audit (`oracle_vs_code_diff.json`)
+### 2.3 Empirical Live Audit (`oracle_vs_code_diff.json` — Schema v1.1 Directed & Triaged)
 
-To ground this exploration empirically (**Francis Bacon**), we authored a normative 12-continent, 27-bridge Oracle ([`math_oracle_ontology.json`](./sources/math_oracle_ontology.json)) and ran a zero-dependency AST auditor ([`atlas_generator.py`](./sources/atlas_generator.py)) against live `src/algebrax/**/*.py`.
+To ground this exploration empirically (**Francis Bacon**), we authored a normative 12-continent, 36-bridge directed Oracle ([`math_oracle_ontology.json`](./sources/math_oracle_ontology.json), **v1.1**) and ran our zero-dependency AST auditor ([`atlas_generator.py`](./sources/atlas_generator.py)) against live `src/algebrax/**/*.py`.
+
+Upgrading from undirected v1.0 (27 bridges: 18 verified, 9 missing, 12 mixed anomalies) to **directed v1.1** promoted the 9 legitimate foundational Class-B edges (`rep → core`, `semiring → algebra_base`, `topology → semiring`, `category → algebra_base`, `harmonic → algebra_base`, `harmonic → semiring`, `symmetry → semiring`, `probability → core`, `order → core`) and attached explicit `symmetric: true/false` directionality to every bridge. This eliminated all 9 false positives while isolating **exact layering inversions** (`↺N`) from **unmapped cross-continent leaks** (`!N`).
 
 #### Live Continent Census (103 Domain Files · 27,253 Non-Empty LOC)
 
@@ -104,10 +109,10 @@ To ground this exploration empirically (**Francis Bacon**), we authored a normat
 | **Differential Rings & Ore Algebras** (`differential`) | `12H05 · 16S32` | `unimplemented` | 0 | 0 | 0 | 0 | 0 | 0 |
 | **Total Mapped Domain Surface** | — | **6 Live · 4 Partial · 1 Shell · 1 Planned** | **103** | **27,253** | **115** | **11** | **111** | **333** |
 
-#### Differential Bridge Audit (27 Oracle Bridges · 33 Directed Live Import Edges)
+#### Directed Differential Bridge Audit (36 Directed Oracle Bridges · 33 Directed Live Import Edges)
 
-- **18 / 27 Verified Oracle Bridges** (15 aligned, **3 bidirectional**: `algebra_base ↔ core`, `semiring ↔ core`, and `rep ↔ symmetry` where `lie/__init__.py` reverse-imports from `rep`).
-- **9 / 27 Missing Oracle Bridges (Roadmap Radar)**:
+- **27 / 36 Verified Oracle Bridges** (aligned with normative directionality; zero false-positive noise after v1.1 triage).
+- **9 / 36 Missing Oracle Bridges (Roadmap Radar)**:
   1. `variety → topology` (*`K0/K1/K2M` algebraic K-theory bridge* — `variety/k_theory.py` and `topology/k_theory.py` currently exist as disconnected islands!)
   2. `harmonic → rep` (*Non-Abelian Group FT — Phase 10 `EP-0230`*)
   3. `harmonic → order` (*Rota Poset Zeta/Möbius Transform — `EP-0231`/`EP-0260`*)
@@ -117,32 +122,30 @@ To ground this exploration empirically (**Francis Bacon**), we authored a normat
   7. `probability → semiring` (*Binomial moment semirings — `EP-0149`*)
   8. `differential → algebra_base` (*Weyl & Ore skew-polynomial rings — Phase 11 `EP-0240`/`EP-0241`*)
   9. `differential → variety` (*Characteristic varieties & Kähler $\Omega^1$ — Phase 11 `EP-0240`*)
-- **12 Unexpected Code-Only Couplings (Popperian Discovery — The Bidirectional Falsification Loop)**:
-  Running the diff immediately exposed that red anomaly cells split cleanly into **two actionable classes**:
-  - **Class A — True Architectural Drift / Layering Violations (Fix the Code):**
-    - `semiring → symmetry` (3 runtime refs in `semiring/__init__.py`, `semiring/_registry.py`, `semiring/algebraic.py`): **independently rediscovered** the exact cross-continent registry leak targeted by `EP-0255`!
-    - `algebra_base → semiring` (4 runtime refs in `algebra/_non_assoc.py`, `algebra/_path_algebra.py`, `algebra/_semiring.py`): Layer-2 protocol definitions reaching down into Layer-3 concrete `semiring` providers.
-    - Bidirectional `lie/__init__.py → rep` (reverse coupling inside the `rep ↔ symmetry` verified bridge) and `core ↔ algebra_base` / `core ↔ semiring`.
-    - `probability → harmonic` (1 runtime ref in `probability.py`).
-  - **Class B — Oracle Under-Specification (Refine the Oracle):**
-    - `rep → core` (19 runtime refs across 8 files): Representations fundamentally use sparse matrix kernels.
-    - `semiring → algebra_base` (19 runtime refs across 9 files): Concrete semirings implement `algebra` Layer-2 protocols.
-    - `topology → semiring` (5 refs), `category → algebra_base` (3 refs), `harmonic → algebra_base` (3 refs), `harmonic → semiring` (2 refs), `symmetry → semiring` (2 refs), `probability → core` (2 refs), `order → core` (1 ref).
+- **5 Class-A Layering Inversions (`↺N` — Reverse of Asymmetric Oracle Bridges)**:
+  1. `algebra_base → semiring` (**4 runtime refs**: `algebra/_non_assoc.py`, `algebra/_path_algebra.py`, `algebra/_semiring.py`) — Layer-2 protocol definitions reaching down into Layer-3 concrete `semiring` providers (normative: `semiring → algebra_base`).
+  2. `core → algebra_base` (**3 runtime refs**: `matrix/closure.py`, `matrix/decompose.py`, `matrix/eliminate.py`) — sparse linear kernels importing concrete algebra types (normative: `algebra_base → core`).
+  3. `core → semiring` (**3 runtime refs**: `matrix/core.py`, `tensor/core.py`, `trie.py`) — container kernels importing concrete semiring modules directly (normative: `semiring → core`).
+  4. `semiring → symmetry` (**3 runtime refs**: `semiring/__init__.py`, `semiring/_registry.py`, `semiring/algebraic.py`) — **independently rediscovered** the exact cross-continent registry leak targeted by `EP-0255` (normative: `symmetry → semiring`).
+  5. `symmetry → rep` (**2 refs** — 1 runtime, 1 `TYPE_CHECKING`: `lie/__init__.py`) — reverse coupling against Peter–Weyl / Schur character duality (normative: `rep → symmetry`).
+- **1 Class-A Cross-Continent Leak (`!N` — Unmapped Code-Only Coupling)**:
+  1. `probability → harmonic` (**1 runtime ref**: `probability.py`) — unmapped direct import across continents.
 
-> **Key Takeaway**: Neither the Oracle nor the Codebase is infallible on day one. The **Oracle Δ Code** diff turns every visual discrepancy into a forced architectural decision: *either fix a layering leak in `src/algebrax/`, or promote a legitimate mathematical relationship into the normative Oracle.*
+> **Key Takeaway**: Neither the Oracle nor the Codebase is infallible on day one. The directed **Oracle Δ Code v1.1** diff turns every discrepancy into a surgical architectural signal: **0 Class-B noise**, **9 explicit roadmap frontiers**, **5 exact layering inversions**, and **1 unmapped cross-continent leak**.
 
 ---
 
-### 2.4 Four Visual Paradigms (Programmatic Prototypes vs. Editorial Concept Mockups)
+### 2.4 Visual Paradigms & Interactive Overworld Prototype
 
-No single diagram answers every question. Our exploration prototyped **four complementary programmatic lenses** generated deterministically from `math_oracle_ontology.json` + live AST scans (under [`sources/diagrams/`](./sources/diagrams/)), alongside **two generative AI editorial concept mockups** (under [`mockups/`](./mockups/)):
+No single diagram answers every question. Our exploration prototyped **four complementary programmatic lenses** generated deterministically from `math_oracle_ontology.json` + live AST scans (under [`sources/diagrams/`](./sources/diagrams/)), unified inside a **zero-CDN interactive HTML5/SVG Overworld Atlas prototype** ([`sources/overworld_atlas_prototype.html`](./sources/overworld_atlas_prototype.html)), alongside **two generative AI editorial concept mockups** (under [`mockups/`](./mockups/)):
 
 | Lens | Prototype Artifact | Primary Question Answered | Strengths | Limitations |
 |:---|:---|:---|:---|:---|
-| **1. Cartographic Continent Atlas** | [`continent_atlas.svg`](./sources/diagrams/continent_atlas.svg) | *"What is the geography of AlgebraX, where are we mature, and where are the gaps?"* | High spatial memorability; encodes MSC2020, LOC/class size, Lean-Blueprint status rings, and 3 bridge classes simultaneously. | Edge crossings grow dense above ~35 bridges without interactive filtering. |
+| **1. Cartographic Continent Atlas** | [`continent_atlas.svg`](./sources/diagrams/continent_atlas.svg) | *"What is the geography of AlgebraX, where are we mature, and where are the gaps?"* | High spatial memorability; encodes MSC2020, LOC/class size, Lean-Blueprint status rings, and 4 directed bridge classes simultaneously. | Edge crossings grow dense above ~35 bridges without interactive filtering. |
 | **2. Harry Beck Octilinear Transit Map** | [`subway_transit_map.svg`](./sources/diagrams/subway_transit_map.svg) | *"Which computational engines traverse which continents, and where are the Grand Central interchanges?"* | Clarifies 5 orthogonal engine lines (*RREF*, *Semiring Closure*, *Rota/Order*, *Symmetry/Hopf*, *Categorical/Sheaf*) and highlights multi-line hubs (`algebra_base`, `order`, `category`, `variety`, `topology`). | Abstracts away directional import asymmetries and exact coupling weights. |
-| **3. Zero-Crossing 12×12 Differential Matrix** | [`oracle_vs_code_matrix.svg`](./sources/diagrams/oracle_vs_code_matrix.svg) | *"Exactly which continent imports which, and where do Oracle and Code disagree?"* | **Zero edge crossings**; preserves directed asymmetry (`row imports col`), exact import counts, diagonal file counts, and instant crimson `!N` anomaly detection. | Analytical/engineering view—less intuitive for first-time learners than the Atlas. |
+| **3. Zero-Crossing 12×12 Differential Matrix** | [`oracle_vs_code_matrix.svg`](./sources/diagrams/oracle_vs_code_matrix.svg) | *"Exactly which continent imports which, and where do Oracle and Code disagree?"* | **Zero edge crossings**; preserves directed asymmetry (`row imports col`), exact import counts, diagonal file counts, orange `↺N` layering inversions, and crimson `!N` cross-continent leaks. | Analytical/engineering view—less intuitive for first-time learners than the Atlas. |
 | **4. Noether Duality Compass (Mermaid)** | [`noether_duality_compass.mmd`](./sources/diagrams/noether_duality_compass.mmd) | *"What are the fundamental algebra ↔ geometry/spectral dualities?"* | Renders natively in Zensical docs with zero build plugins; pairs 4 live dualities (`<-->`) against 4 roadmap dualities (`<-.->`). | Limited typographic control; Mermaid auto-layout struggles with >20 dense nodes. |
+| **5. Interactive Overworld Atlas (HTML5/SVG)** | [`overworld_atlas_prototype.html`](./sources/overworld_atlas_prototype.html) | *"How does `EP-0120` unify all 4 lenses with click-to-inspect Continent Drawers and Micro-Lab entry points offline?"* | **100% self-contained, zero-CDN single HTML file** built by [`overworld_html_builder.py`](./sources/overworld_html_builder.py); provides 5 interactive views (Atlas, Transit, 12×12 Matrix, Dualities, Audit Table), search filter, Dark/Light toggle, and click-to-inspect Continent Drawer with `EP-0120` Micro-Lab cards. | Prototype uses build-time JSON snapshot; live in-browser Python execution awaits Pyodide/`EP-0120` Standards Track. |
 
 #### The Dennis Point on Generative Raster Concept Art vs. Data-Driven Diagrams
 
@@ -214,14 +217,18 @@ Instead of greeting users with five unrelated tabs that omit Phases 6–12 (Lie,
    Users toggle seamlessly between **Continent Atlas**, **Transit Map**, **12×12 Matrix**, and **Duality Compass** lenses right in the browser, hover any bridge to see its theorem & implementing files, and inspect Lean-Blueprint status badges (`LIVE`, `PARTIAL`, `SHELL`, `PLANNED`).
 2. **Level 1 — Interactive Micro-Laboratories (Continent Drill-Down)**:
    Clicking a continent zooms into its dedicated interactive sandbox—preserving all five original `EP-0120` laboratories (`Semiring` → Matrix Powers, `Topology` → Simplicial Homology & Betti Barcodes, `Symmetry` → Clifford 3D Rotors, `Algebra Base` → $\text{GF}(2^8)$ MixColumns, `Category` → Kleisli String Diagrams) while creating natural, discoverable "slots" for future Phase 9–12 sandboxes (Tropical Curves, Hasse Poset/Galois Concept Lattices, Spectral Wavelets) without cluttering a top tab bar.
+3. **Pure-Python WebAssembly (`Pyodide`) Execution Option (*Zero-Engine-Duplication Escape Hatch*)**:
+   Because `algebrax` is **100% pure Python** with only `mappingtools` as a runtime dependency, `EP-0120` does not have to maintain parallel hand-ported JavaScript re-implementations of Gröbner bases, Clifford rotors, cohomology, or Hopf antipodes across all 12 continents. Instead, `EP-0120` can adopt a **two-speed browser architecture**:
+   - *Instant Zero-Boot Tier (Vanilla ES2024 SVG/Canvas)*: The Overworld Atlas ([`overworld_atlas_prototype.html`](./sources/overworld_atlas_prototype.html)) and lightweight visualizers render immediately from static build-time JSON (`oracle_vs_code_diff.json` + `EP-0255` `catalog.json`) with zero network calls.
+   - *Live Falsifiable Sandbox Tier (Optional Pyodide / WASM Worker)*: Clicking **"Run Live in Python"** inside any Continent Micro-Laboratory can execute the **actual `algebrax` wheel directly in the browser**—eliminating Python-vs-JS numerical drift by construction and unifying our North Star (`2 + 3 → 1`) inside the browser itself.
 
 #### Impact *from* `EP-0120` (Constraints Fed Back into Cartography)
 
 `EP-0120`'s core Council invariants impose three healthy constraints back onto our cartographic pipeline:
 
-1. **100% Offline / Zero-CDN Operation**: Rules out external tile servers (Leaflet/OSM cloud tiles) and external CDN graph libraries—favoring build-time self-contained SVG/JSON + vanilla ES2024 Canvas (and matching Graphinate's zero-CDN offline 3D WebGL philosophy).
+1. **100% Offline / Zero-CDN Operation**: Rules out external tile servers (Leaflet/OSM cloud tiles) and external CDN graph libraries—favoring build-time self-contained SVG/JSON + vanilla ES2024 Canvas (already proven by [`overworld_atlas_prototype.html`](./sources/overworld_atlas_prototype.html) and aligned with Graphinate's zero-CDN offline 3D WebGL philosophy). Any optional Pyodide runtime must remain opt-in or locally vendored so static exploration works completely offline.
 2. **Pure Static Build Artifacts**: Because `site/explorer/` is deployed alongside Zensical static docs (e.g., GitHub Pages), the primary cartographic explorer MUST work from precomputed static JSON without requiring a live Python/GraphQL server—while Graphinate's live GraphQL + 3D WebGL server acts as the *local developer power-tool*.
-3. **Numerical & Structural Ground Truth**: Just as `EP-0120` requires JS computations to match Python core, the Overworld Atlas must never hardcode continent structure counts in JS; it must read them strictly from build-time JSON emitted by `algebrax`.
+3. **Numerical & Structural Ground Truth**: The Overworld Atlas must never hardcode continent structure counts or bridges in JS; it must read them strictly from build-time JSON emitted by `algebrax` (and, where live computation runs via Pyodide, execute `algebrax` directly rather than approximating it).
 
 ---
 
@@ -231,23 +238,24 @@ Because we are intentionally staying in **pure exploration mode**, this compendi
 
 | Tier | Runtime / Footprint | Primary Artifact & Audience | Trigger / Mechanism |
 |:---|:---|:---|:---|
-| **Tier 0: Static Docs & CI Audit** *(Zero external deps)* | Python 3.11+ stdlib (`ast` + `json`) | Deterministic SVGs (`continent_atlas.svg`, `subway_transit_map.svg`, `oracle_vs_code_matrix.svg`) + Mermaid (`noether_duality_compass.mmd`) embedded in Zensical docs (`docs/concepts.md`, `docs/guide/`). | Build-time script reading `math_oracle_ontology.json` + live `src/algebrax/` (+ `EP-0255` once implemented). |
-| **Tier 1: Static Browser Overworld** *(Zero-CDN Web Studio)* | Vanilla HTML5 / ES2024 Canvas / SVG (`EP-0120` evolution) | Interactive **Overworld Atlas → Micro-Lab** landing view in `site/explorer/index.html`, with lens switcher, bridge tooltips, and click-to-lab drill-down. | Consumes precomputed `oracle_vs_code_diff.json` + `EP-0255` `catalog --format json` (or Graphinate `D3Builder` JSON). |
+| **Tier 0: Static Docs & CI Audit** *(Zero external deps)* | Python 3.11+ stdlib (`ast` + `json`) | Deterministic SVGs (`continent_atlas.svg`, `subway_transit_map.svg`, `oracle_vs_code_matrix.svg`) + Mermaid (`noether_duality_compass.mmd`) embedded in Zensical docs (`docs/concepts.md`, `docs/guide/`). | Build-time script reading `math_oracle_ontology.json` (v1.1) + live `src/algebrax/` (+ `EP-0255` once implemented). |
+| **Tier 1: Static Browser Overworld** *(Zero-CDN Web Studio + Optional Pyodide)* | Vanilla HTML5 / ES2024 Canvas / SVG (`EP-0120` evolution; prototyped in `overworld_atlas_prototype.html`) | Interactive **Overworld Atlas → Micro-Lab** landing view in `site/explorer/index.html`, with 5-lens switcher, Continent Inspector Drawer, and click-to-lab drill-down (with optional Pyodide WASM execution for Phase 6–12 continents). | Consumes precomputed `oracle_vs_code_diff.json` + `EP-0255` `catalog --format json` (or Graphinate `D3Builder` JSON). |
 | **Tier 2: Live 3D Topology & GraphQL Workbench** *(Optional Escape Hatch)* | Optional `erivlis/graphinate[server]` (`LGPL-3.0`, external viz env / `recipes/`) | Interactive **3D WebGL force-directed explorer**, live Strawberry GraphQL queries over `oracle_model + code_delta_model`, and NetworkX structural cycle/centrality audits. | Opt-in local dev/architect command (`recipes/atlas_graphinate.py --serve`), completely decoupled from `algebrax`'s MIT runtime. |
 
 ### Open Questions for the Architect Before Promoting Any EP
 
-1. **Oracle Curation & Granularity**: Should the normative Oracle live at the *continent* level (~12–15 nodes, MSC2020-anchored), or extend to a second zoom level of *protocol families & key theorems* (similar to Lean Blueprint's theorem-level DAG)?
-2. **Triaging Our First 12 Code-Only Anomalies**: Of the 12 edges surfaced in `oracle_vs_code_diff.json`, should we promote the foundational Class-B edges (`rep → core`, `semiring → algebra_base`, `topology → semiring`, etc.) into v1.1 of the Oracle while keeping Class-A leaks (`semiring → symmetry`, `algebra_base → semiring`, `lie/__init__.py → rep`) flagged as architectural debt?
-3. **EP-0120 Strategy**: When ready to enter Standards Track, should we **amend `EP-0120`** directly to adopt the Overworld Atlas → Micro-Lab architecture, or create a dedicated **Cartography & Oracle Audit EP** (e.g. build-time `docs` pipeline + CI drift check) that feeds `EP-0120`?
+1. **Oracle Curation & Granularity**: Should the normative Oracle stay at the *continent* level (~12–15 nodes, MSC2020-anchored), or extend to a second zoom level of *protocol families & key theorems* (similar to Lean Blueprint's theorem-level DAG)?
+2. ~~**Triaging Our First 12 Code-Only Anomalies**~~ *(Resolved in v1.1)*: Promoted all 9 foundational Class-B bridges with explicit `symmetric: false` layering rules, isolating **5 exact Class-A layering inversions** (`algebra_base → semiring`, `core → algebra_base`, `core → semiring`, `semiring → symmetry`, `symmetry → rep`) and **1 unmapped cross-continent leak** (`probability → harmonic`).
+3. **EP-0120 Strategy & Pyodide Boundary**: When ready to enter Standards Track, should we **amend `EP-0120`** directly to adopt the Overworld Atlas → Micro-Lab architecture (and specify where zero-boot ES2024 Canvas stops and optional Pyodide/WASM execution begins), or pair it with a dedicated **Cartography & Oracle Audit EP** (build-time `docs` pipeline + CI drift check)?
 4. **Within-Continent Math Diagrams (Penrose vs. D2 vs. Mermaid)**: Beyond the macro continent atlas, is there appetite to explore **Penrose** (`.domain`/`.substance`/`.style`) or **D2** for illustrating deep single-continent mathematics (commuting diagrams, cellular sheaves, Galois connections) inside `docs/concepts.md`?
 
 ---
 
 ## 5. Related Enhancement Proposals & Bundled Artifacts
 
-### Related EPs & Explorations
+### Related EPs, Essays & Explorations
 
+- [*The Executable Atlas*](../../../docs/essays/the_executable_atlas.md) ([haiku](../../../docs/essays/the_executable_atlas.haiku.md)) — Inaugural architectural essay articulating AlgebraX's `2 + 3 → 1` North Star.
 - [`EP-0120`](../../../docs/proposals/EP-0120-algebraic-web-explorer.md) — *The Algebraic Web Explorer & Interactive Visual Studio* (`Draft`, primary downstream consumer & constraint partner).
 - [`EP-0255`](../../../docs/proposals/EP-0255-unified-algebraic-structure-registry-and-cli.md) — *Unified Algebraic Structure Registry, Structure Cards & CLI Overhaul* (`Accepted`, supplies the reified `catalog --format json` manifest).
 - [`EXP-0014`](../EXP-0014-uncharted-continents-and-protocol-shells/README.md) — *Uncharted Continents & Protocol Shells* (`Active`, companion living atlas of missing domains Terra I–VII).
@@ -257,14 +265,16 @@ Because we are intentionally staying in **pure exploration mode**, this compendi
 
 | Artifact | Purpose |
 |:---|:---|
-| [`sources/math_oracle_ontology.json`](./sources/math_oracle_ontology.json) | Code-independent v1.0 normative mathematical Oracle (12 MSC2020 continents, 27 bridges, 5 transit lines, 8 Noether duality pairs). |
-| [`sources/atlas_generator.py`](./sources/atlas_generator.py) | Zero-dependency Python 3.11+ AST auditor & deterministic diagram generator (`ruff` clean). |
-| [`sources/oracle_vs_code_diff.json`](./sources/oracle_vs_code_diff.json) | Live empirical Oracle Δ Code snapshot (103 domain files, 27,253 LOC, 18 verified / 9 missing / 12 unexpected code-only couplings). |
-| [`sources/diagrams/continent_atlas.svg`](./sources/diagrams/continent_atlas.svg) | **Paradigm 1**: Dark cartographic continent atlas with MSC2020 tags, Lean-Blueprint status rings, and Oracle Δ Code bridge overlay. |
+| [`sources/math_oracle_ontology.json`](./sources/math_oracle_ontology.json) | Code-independent **v1.1** directed normative mathematical Oracle (12 MSC2020 continents with `ep0120_lab` metadata, 36 directed `symmetric: true/false` bridges, 5 transit lines, 8 Noether duality pairs). |
+| [`sources/atlas_generator.py`](./sources/atlas_generator.py) | Zero-dependency Python 3.11+ Directed Oracle Δ Code AST auditor & deterministic SVG/Mermaid/HTML generator (`ruff` clean). |
+| [`sources/overworld_html_builder.py`](./sources/overworld_html_builder.py) | Zero-dependency Python stdlib builder emitting the self-contained interactive Overworld Atlas HTML prototype (`ruff` clean). |
+| [`sources/overworld_atlas_prototype.html`](./sources/overworld_atlas_prototype.html) | **Interactive Tier-1 Prototype**: Zero-CDN, offline-first HTML5/SVG Overworld Atlas combining 5 lenses (Atlas, Transit, 12×12 Matrix, Dualities, Audit Table), search filter, Dark/Light toggle, and Continent Inspector Drawer with `EP-0120` Micro-Lab cards. |
+| [`sources/oracle_vs_code_diff.json`](./sources/oracle_vs_code_diff.json) | Live empirical Directed Oracle Δ Code **v1.1** snapshot (103 domain files, 27,253 LOC, 27/36 verified bridges, 9 missing roadmap bridges, 5 Class-A layering inversions, 1 Class-A cross-continent leak). |
+| [`sources/diagrams/continent_atlas.svg`](./sources/diagrams/continent_atlas.svg) | **Paradigm 1**: Dark cartographic continent atlas with MSC2020 tags, Lean-Blueprint status rings, `<g data-continent-id>` interactive hooks, and directed v1.1 bridge overlay. |
 | [`sources/diagrams/subway_transit_map.svg`](./sources/diagrams/subway_transit_map.svg) | **Paradigm 2**: Harry Beck octilinear schematic transit map of the 5 orthogonal computational engine lines & Grand Central hubs. |
-| [`sources/diagrams/oracle_vs_code_matrix.svg`](./sources/diagrams/oracle_vs_code_matrix.svg) | **Paradigm 3**: Zero-crossing 12×12 directed Continent × Continent differential coupling matrix. |
+| [`sources/diagrams/oracle_vs_code_matrix.svg`](./sources/diagrams/oracle_vs_code_matrix.svg) | **Paradigm 3**: Zero-crossing 12×12 directed Continent × Continent differential coupling matrix distinguishing orange `↺N` layering inversions from crimson `!N` cross-continent leaks. |
 | [`sources/diagrams/noether_duality_compass.mmd`](./sources/diagrams/noether_duality_compass.mmd) | **Paradigm 4**: Zensical-ready Mermaid diagram pairing AlgebraX's 8 live & planned Noether dualities. |
-| [`sources/graphinate_adapter_sketch.py`](./sources/graphinate_adapter_sketch.py) | Illustrative optional Escape-Hatch blueprint composing `oracle_model + code_delta_model` via `erivlis/graphinate` (`NetworkxBuilder`, `D3Builder`, `MermaidBuilder`, `GraphQLBuilder` offline 3D WebGL server). |
+| [`sources/graphinate_adapter_sketch.py`](./sources/graphinate_adapter_sketch.py) | Illustrative optional Escape-Hatch blueprint composing `oracle_model + code_delta_model` via `erivlis/graphinate` (`NetworkxBuilder`, `D3Builder`, `MermaidBuilder`, `GraphQLBuilder` offline 3D WebGL server; `ruff` clean). |
 | [`sources/external_references.md`](./sources/external_references.md) | Master annotated bibliography & canonical URL/DOI/arXiv index mapping every external reference to its verbatim local archive. |
 | [`sources/papers/`](./sources/papers/) | 8 verbatim archived academic paper pages & abstracts (OpenMathMap CICM 2013, UCSD Map of Science PLOS ONE 2012, Dagstuhl 21152, Penrose SIGGRAPH 2020, LeanArchitect, KnowTeX, TheoremSearch, TheoremGraph). |
 | [`sources/web/`](./sources/web/) | 14 verbatim archived repository, taxonomy & web portal snapshots (`erivlis/Graphinate`, `leanblueprint`, `plastexdepgraph`, `MathlibExplorer`, `LeanArchitect`, `TheoremSearch`, Penrose, D2, Cytoscape.js, MSC2020, `scimaps.org`, Quanta *Map of Mathematics*). |
