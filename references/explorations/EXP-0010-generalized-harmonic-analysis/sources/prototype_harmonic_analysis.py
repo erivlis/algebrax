@@ -12,7 +12,6 @@ Validates five foundational pillars of Generalized Harmonic Analysis in AlgebraX
 
 from __future__ import annotations
 
-import cmath
 import math
 import time
 from typing import Any
@@ -23,7 +22,6 @@ from algebrax.algebra import (
     ModularField,
     MonoidAlgebra,
     PolynomialAlgebra,
-    PolynomialTruncationIdeal,
     QuotientRing,
     StandardField,
 )

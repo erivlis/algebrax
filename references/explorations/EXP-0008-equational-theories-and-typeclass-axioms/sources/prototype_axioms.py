@@ -9,8 +9,7 @@ Demonstrates:
 
 from __future__ import annotations
 
-import sys
-from typing import ClassVar, Generic, Literal, Protocol, TypeVar, runtime_checkable
+from typing import Literal, Protocol, TypeVar, runtime_checkable
 
 V = TypeVar("V")
 R = TypeVar("R")
