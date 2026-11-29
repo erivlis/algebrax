@@ -84,6 +84,18 @@ nav = [
     { Recipes = [
         "recipes.md"
     ] },
+    { Essays = [
+        "essays/index.md",
+        { "Historical Epochs" = [
+            "essays/epoch_1_the_dictionary_that_became_a_matrix.md",
+            "essays/epoch_2_the_great_continental_drift.md",
+            "essays/epoch_3_the_deductive_turn.md",
+            "essays/epoch_4_higher_symmetry_and_the_mirror.md",
+        ] },
+        { "Architectural Synthesis" = [
+            "essays/the_executable_atlas.md",
+        ] },
+    ] },
     { Proposals = [
         "eps.md"
     ] }
