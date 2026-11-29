@@ -117,3 +117,83 @@ def test_rich_displayable_protocol():
     assert not isinstance(PartialDisplay(), RichDisplayable)
     assert not isinstance(PlainObject(), RichDisplayable)
 
+
+def test_structure_card_registered_and_unregistered():
+    """Verify structure_card renders escaped HTML for instances, StructureEntry, factories, and custom classes."""
+    import algebrax.registry as reg
+    from algebrax.display import structure_card
+    from algebrax.lie import so_n
+
+    # 1. Registered semiring instance — semiring_card delegates directly to structure_card
+    trop = TropicalSemiring()
+    assert semiring_card(trop) == structure_card(trop)
+    trop_html = structure_card(trop)
+    assert 'TropicalSemiring' in trop_html
+    assert 'Identity &oplus;' in trop_html
+    assert 'Identity &otimes;' in trop_html
+    assert 'CommSemiring' in trop_html
+
+    # 2. StructureEntry (including _repr_html_ delegation)
+    gf_entry = reg.get('GaloisField')
+    gf_html = structure_card(gf_entry)
+    assert gf_entry._repr_html_() == gf_html
+    assert 'GaloisField' in gf_html
+    assert 'Field' in gf_html
+    assert '>algebraic<' in gf_html
+    assert '>field<' in gf_html
+
+    # 3. Parameterized StructureEntry shows required parameters
+    poly_entry = reg.get('Polynomial')
+    poly_html = structure_card(poly_entry)
+    assert 'coeff_semiring' in poly_html
+
+    # 4. Factory function directly
+    so_html = structure_card(so_n)
+    assert 'so_n' in so_html
+    assert r'\mathfrak{so}' in so_html
+
+    # 5. Unregistered custom class with AMDS docstring and XSS extra_rows
+    class CustomAlgebra:
+        r"""Custom unregistered algebra.
+
+        Algebraic Signature:
+            $\langle A, +, \cdot \rangle$
+        """
+
+        zero = 0
+
+    payload = '<img src=x onerror=alert(1)>'
+    escaped = '&lt;img src=x onerror=alert(1)&gt;'
+    custom_html = structure_card(CustomAlgebra(), extra_rows={'<b>Dim</b>': payload})
+    assert 'CustomAlgebra' in custom_html
+    assert r'\langle A, +, \cdot \rangle' in custom_html
+    assert payload not in custom_html
+    assert '<b>Dim</b>' not in custom_html
+    assert escaped in custom_html
+    assert '&lt;b&gt;Dim&lt;/b&gt;' in custom_html
+
+    # 6. FiniteGroup renders Identity row; bounded object renders Bottom/Top; callable methods are skipped
+    from algebrax.group import cyclic_group
+
+    grp_html = structure_card(cyclic_group(4))
+    assert 'Identity:' in grp_html
+    assert 'bound method' not in grp_html
+
+    class BoundedWithMethod:
+        r"""Bounded structure with callable identity method.
+
+        Algebraic Signature:
+            $\langle B, \bot, \top \rangle$
+        """
+
+        bottom = 0
+        top = 1
+
+        def identity(self, x: int) -> int:
+            return x
+
+    bounded_html = structure_card(BoundedWithMethod())
+    assert 'Bottom (&perp;):' in bounded_html
+    assert 'Top (&top;):' in bounded_html
+    assert 'Identity:' not in bounded_html
+    assert 'bound method' not in bounded_html

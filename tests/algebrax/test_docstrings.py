@@ -55,10 +55,17 @@ def test_all_catalog_semirings_have_signatures():
 
 
 def test_registry_metadata_extraction():
-    """Verify Semiring.registry() extracts complete AlgebraicMeta objects."""
+    """Verify Semiring.registry() extracts complete AlgebraicMeta objects as an immutable view."""
+    from types import MappingProxyType
+
+    import pytest
+
     reg = Semiring.registry()
-    assert isinstance(reg, dict)
+    assert isinstance(reg, MappingProxyType)
     assert len(reg) == len(Semiring.catalog())
+
+    with pytest.raises(TypeError):
+        reg['Injected'] = None  # type: ignore[index]
 
     tropical_meta = reg.get('Tropical')
     assert isinstance(tropical_meta, AlgebraicMeta)

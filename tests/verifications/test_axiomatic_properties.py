@@ -4,7 +4,7 @@ Implements EP-0180 & EP-0185:
 - Exact rational `StandardSemiring(Fraction)` axioms via Hypothesis.
 - Tropical, Arctic, Boolean, Viterbi, Log, Bottleneck, Lukasiewicz, MinTimes, KCollapsed, Digital, and Modular
   semiring axioms via Hypothesis.
-- Exhaustive parametrized Hypothesis verification across all 34 built-in semirings in `Semiring.catalog()`,
+- Exhaustive parametrized Hypothesis verification across all built-in semirings in `Semiring.catalog()`,
   including Kleene star fixed-point closure laws ($a^* = \mathbb{1} \oplus a \otimes a^*$).
 """
 
@@ -260,13 +260,13 @@ def test_fuzzy_bottleneck_mintimes_kcollapsed_digital_modular_axioms(
 
 
 # ---------------------------------------------------------------------------
-# Full 34-Semiring Catalog Randomized Law & Dioid Closure Audit
+# Full Semiring Catalog Randomized Law & Dioid Closure Audit
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize('semiring_name', sorted(Semiring.catalog().keys()))
-def test_all_34_catalog_semirings_laws_and_nsum_power_consistency(semiring_name: str) -> None:
-    """Verify all 34 catalog semirings satisfy the 9 semiring axioms plus nsum/power consistency."""
+def test_all_catalog_semirings_laws_and_nsum_power_consistency(semiring_name: str) -> None:
+    """Verify all catalog semirings satisfy the 9 semiring axioms plus nsum/power consistency."""
     semiring, samples = get_semiring_samples(semiring_name)
     results = verify_semiring_laws(semiring, samples, tol=1e-7)
 
