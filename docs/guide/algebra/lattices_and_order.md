@@ -80,10 +80,16 @@ assert isinstance(ba, BooleanAlgebra)
 
 ### Sparse Mapping Lattice Functions (`algebrax.lattice`)
 
-- **`lattice.join(a, b)`**: Pointwise supremum $\max(a_k, b_k)$ across union of keys.
-- **`lattice.meet(a, b)`**: Pointwise infimum $\min(a_k, b_k)$ across intersection of keys.
+- **`lattice.join(a, b)`**: Pointwise supremum $\max(a_k, b_k)$ across the union of keys. Missing keys default to
+  $-\infty$ so negative entries are preserved rather than clamped to `0` (`join({'a': -5.0}, {}) == {'a': -5.0}`).
+- **`lattice.meet(a, b)`**: Pointwise infimum $\min(a_k, b_k)$ across the intersection of keys.
 - **`lattice.difference(a, b)`**: Relative complement keeping keys in `a` diminished by `b`.
 - **`lattice.symmetric_difference(a, b)`**: Absolute difference $|a_k - b_k|$ across keys.
+- **`lattice.product(a, b)`**, **`lattice.geometric_mean(a, b)`**, **`lattice.harmonic_mean(a, b)`**:
+  - When `default == 0`, these operations scan only the **key intersection** (`a.keys() & b.keys()`), omitting disjoint
+    zero-annihilated keys in $O(\min(|a|, |b|))$ time.
+  - `geometric_mean` raises `ValueError` on opposite-sign pairs ($a_k b_k < 0$).
+  - `harmonic_mean` raises `ValueError` on cancelling non-zero pairs ($a_k + b_k = 0$, e.g., `1` and `-1`).
 - **`lattice.combine(a, b, op)`**: Generalized pointwise binary operation over sparse dictionaries.
 
 ---

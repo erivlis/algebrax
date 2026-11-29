@@ -99,6 +99,24 @@ for node, rank in sorted_ranks:
 
 ---
 
+## Boundary Preconditions & State Safety
+
+To fail fast on invalid probabilistic inputs and prevent aliased state mutation:
+
+- **Information-Theoretic Functions (`entropy`, `cross_entropy`, `kl_divergence`, `mutual_information`)**:
+  - Require a finite logarithm base `base > 0` with `base != 1` (booleans, `NaN`, and `±inf` raise `ValueError`).
+  - Reject negative, boolean, `NaN`, or non-finite probability entries with `ValueError`.
+- **Bayesian Updates (`bayes_update`)**:
+  - When `evidence` is supplied explicitly, it must be finite and strictly positive (`evidence <= 0`, `NaN`, or `bool`
+    raises `ValueError` even if `prior` and `likelihood` have disjoint support).
+  - When `evidence=None` and `prior` and `likelihood` have disjoint support, returns `{}`.
+- **Markov Transitions (`markov_step`)**:
+  - `steps` must be a non-negative integer (negative integers and booleans raise `ValueError`).
+  - `steps=0` returns a fresh non-aliased shallow copy `dict(state)` so mutating the result never mutates the caller's
+    state dictionary.
+
+---
+
 ## Related Recipes & Applications
 
 * [Post-Quantum Cryptography](../../recipes.md) — Zero leakage verification via `mutual_information`.

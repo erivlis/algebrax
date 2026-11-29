@@ -84,10 +84,18 @@ Laplacian smoothing filters spatial high-frequency noise from node signals while
 # Signal with localized noise
 noisy_signal = {0: 10.0, 1: 0.0, 2: 0.0, 3: 10.0, 4: 0.0, 5: 0.0}
 
-# 10 Euler diffusion steps with rate tau=0.1
+# 10 Euler diffusion steps with rate tau=0.1 (pass adjacency graph by default)
 smoothed_signal = ax.analysis.laplacian_smoothing(noisy_signal, graph, steps=10, tau=0.1)
 print('Smoothed Field:', smoothed_signal)
+
+# Or pass a precomputed Laplacian explicitly with is_laplacian=True
+smoothed_from_L = ax.analysis.laplacian_smoothing(noisy_signal, L, steps=10, tau=0.1, is_laplacian=True)
 ```
+
+!!! note "Explicit `is_laplacian` Flag"
+    `laplacian_smoothing(signal, graph, ..., is_laplacian=False)` treats `graph` as an adjacency matrix by default and
+    computes $L = D - W$ internally. Pass `is_laplacian=True` when supplying a precomputed combinatorial or normalized
+    Laplacian (this avoids fragile sign heuristics on signed adjacency matrices).
 
 ### 4. Principal Eigenvector Centrality
 

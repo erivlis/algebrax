@@ -114,6 +114,18 @@ print(f'Convex Conjugate at slope 2: {val}')
 
 ---
 
+## Boundary Preconditions
+
+- **`dft`, `idft`, `hilbert`, `deconvolve`**:
+  - Explicit transform sizes `n` must be strictly positive integers (`n <= 0` or `bool` raises `ValueError`).
+  - Input signal/spectrum keys must be non-negative integers (`< 0`, `bool`, or non-`int` keys raise `ValueError`).
+- **`lorentz_boost(vector, beta, axis=1)`**:
+  - Index `0` represents time ($t$), so the spatial boost `axis` must be an integer $\ge 1$ (`axis=0`, negative axes, or
+    `bool` raise `ValueError`). Higher-dimensional spatial axes (e.g., `axis=4` in 5D spacetime) are fully supported.
+  - Velocity ratio `beta` must satisfy $|\beta| < 1$ (and be finite/non-`bool`), else `ValueError` is raised.
+
+---
+
 ## Related Recipes & Applications
 
 * [Optical Holography Simulation](../../recipes.md) — Diffraction via `dft` & `idft`.

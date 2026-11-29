@@ -82,3 +82,34 @@ L = ax.matrix.laplacian_matrix(graph)
 print('Laplacian Matrix:', L)
 # -> {'node_A': {'node_A': 2.0, 'node_B': -2.0}, 'node_B': {'node_A': -2.0, 'node_B': 2.0}}
 ```
+
+---
+
+## Ecosystem Bridges (`algebrax.converters`)
+
+`algebrax.converters` provides lossless bridges between sparse dictionary matrices and **NumPy** / **SciPy** without
+introducing required runtime dependencies:
+
+- **`to_numpy(matrix, shape=..., return_keys=False)`** and **`to_scipy(matrix, format='csr', shape=..., return_keys=False)`**:
+  - When `return_keys=False` (default), row and column keys must be **non-negative integers** (negative integers,
+    booleans, and non-integer keys raise `ValueError` rather than silently wrapping or dropping entries).
+  - Pass `return_keys=True` to export sparse matrices with **arbitrary hashable keys** (strings, tuples, sheaf stalk
+    coordinates); returns `(array_or_spmatrix, row_keys, col_keys)` in canonical sorted order.
+  - Empty matrices with `to_scipy({}, format=...)` honor the requested SciPy sparse format (`'csr'`, `'csc'`, `'coo'`,
+    `'dok'`, `'lil'`).
+- **`from_numpy(arr)`** and **`from_scipy(sp_matrix)`**:
+  - Raise `TypeError` when given non-`numpy.ndarray` / non-`scipy.sparse` inputs, and `from_numpy` raises `ValueError`
+    when given an array whose dimensionality is not 2D.
+- **`prune_sparse(matrix, tol=1e-12)`**, **`prune_sparse_vector(vector, tol=1e-12)`**, and
+  **`sparse_matrices_equal(a, b, tol=1e-12)`**:
+  - Canonical Layer-1 sparse zero-pruning and `NaN`-strict matrix equality helpers shared across the library.
+
+```python
+from algebrax.converters import to_numpy, to_scipy
+
+# Arbitrary hashable keys -> dense NumPy or SciPy sparse matrix with key maps
+labeled = {'node_A': {'node_B': 2.0}, 'node_B': {'node_A': 2.0}}
+arr, row_keys, col_keys = to_numpy(labeled, return_keys=True)
+sp_csc, _, _ = to_scipy(labeled, format='csc', return_keys=True)
+```
+
