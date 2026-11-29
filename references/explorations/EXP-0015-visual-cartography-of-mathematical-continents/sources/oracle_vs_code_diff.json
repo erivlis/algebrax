@@ -1,0 +1,1396 @@
+{
+  "schema_version": "1.0",
+  "oracle_title": "AlgebraX Normative Mathematical Oracle Ontology",
+  "summary": {
+    "total_continents": 12,
+    "continent_states": {
+      "implemented": 6,
+      "partial": 4,
+      "protocol_shell": 1,
+      "unimplemented": 1
+    },
+    "total_oracle_bridges": 27,
+    "verified_bridges": 18,
+    "missing_oracle_bridges": 9,
+    "unexpected_code_couplings": 12,
+    "total_directed_code_edges": 33,
+    "total_mapped_files": 103,
+    "total_mapped_loc": 27253,
+    "unmapped_infra_modules": {
+      "__init__": [
+        "__init__.py"
+      ],
+      "__main__": [
+        "__main__.py"
+      ],
+      "display": [
+        "display.py"
+      ],
+      "verification": [
+        "verification/__init__.py",
+        "verification/_algebra.py",
+        "verification/_common.py",
+        "verification/_rep.py",
+        "verification/_semiring.py",
+        "verification/_topology.py",
+        "verification/_variety.py"
+      ]
+    }
+  },
+  "continents": [
+    {
+      "id": "core",
+      "name": "Core Storage & Sparse Linear",
+      "msc2020": [
+        "15A",
+        "65F"
+      ],
+      "tier": 1,
+      "color": "#38bdf8",
+      "atlas_pos": [
+        480,
+        310
+      ],
+      "target_status": "implemented",
+      "empirical_state": "implemented",
+      "stats": {
+        "files_count": 13,
+        "files": [
+          "converters.py",
+          "matrix/__init__.py",
+          "matrix/academic.py",
+          "matrix/closure.py",
+          "matrix/core.py",
+          "matrix/decompose.py",
+          "matrix/eliminate.py",
+          "metrics.py",
+          "tensor/__init__.py",
+          "tensor/core.py",
+          "tensor/coupling.py",
+          "trie.py",
+          "typing.py"
+        ],
+        "loc": 4180,
+        "protocols": 0,
+        "law_mixins": 0,
+        "concrete_classes": 3,
+        "functions": 85
+      }
+    },
+    {
+      "id": "algebra_base",
+      "name": "Rings, Fields & Polynomials",
+      "msc2020": [
+        "12E",
+        "13A",
+        "16Y"
+      ],
+      "tier": 2,
+      "color": "#f59e0b",
+      "atlas_pos": [
+        300,
+        210
+      ],
+      "target_status": "implemented",
+      "empirical_state": "implemented",
+      "stats": {
+        "files_count": 26,
+        "files": [
+          "algebra/__init__.py",
+          "algebra/_action.py",
+          "algebra/_dual.py",
+          "algebra/_field.py",
+          "algebra/_groebner.py",
+          "algebra/_grothendieck.py",
+          "algebra/_group.py",
+          "algebra/_helpers.py",
+          "algebra/_homomorphisms.py",
+          "algebra/_hopf.py",
+          "algebra/_ideals.py",
+          "algebra/_lattice.py",
+          "algebra/_magma.py",
+          "algebra/_mixins.py",
+          "algebra/_module.py",
+          "algebra/_monoid.py",
+          "algebra/_monoid_algebra.py",
+          "algebra/_non_assoc.py",
+          "algebra/_normed.py",
+          "algebra/_padic.py",
+          "algebra/_path_algebra.py",
+          "algebra/_polynomial.py",
+          "algebra/_quotient.py",
+          "algebra/_ring.py",
+          "algebra/_semiring.py",
+          "galois.py"
+        ],
+        "loc": 4966,
+        "protocols": 90,
+        "law_mixins": 10,
+        "concrete_classes": 33,
+        "functions": 17
+      }
+    },
+    {
+      "id": "semiring",
+      "name": "Semirings, Kleene & Automata",
+      "msc2020": [
+        "16Y60",
+        "68Q45"
+      ],
+      "tier": 2,
+      "color": "#fb923c",
+      "atlas_pos": [
+        150,
+        340
+      ],
+      "target_status": "partial",
+      "empirical_state": "partial",
+      "stats": {
+        "files_count": 9,
+        "files": [
+          "automata.py",
+          "semiring/__init__.py",
+          "semiring/_registry.py",
+          "semiring/algebraic.py",
+          "semiring/arithmetic.py",
+          "semiring/logic.py",
+          "semiring/optimization.py",
+          "semiring/statistical.py",
+          "semiring/structures.py"
+        ],
+        "loc": 1503,
+        "protocols": 0,
+        "law_mixins": 0,
+        "concrete_classes": 25,
+        "functions": 6
+      }
+    },
+    {
+      "id": "order",
+      "name": "Order, Lattices & Matroids",
+      "msc2020": [
+        "06A",
+        "06D",
+        "05B35"
+      ],
+      "tier": 2,
+      "color": "#10b981",
+      "atlas_pos": [
+        165,
+        130
+      ],
+      "target_status": "planned_p12",
+      "empirical_state": "protocol_shell",
+      "stats": {
+        "files_count": 1,
+        "files": [
+          "lattice.py"
+        ],
+        "loc": 369,
+        "protocols": 0,
+        "law_mixins": 0,
+        "concrete_classes": 0,
+        "functions": 13
+      }
+    },
+    {
+      "id": "symmetry",
+      "name": "Groups, Lie & Clifford",
+      "msc2020": [
+        "20B",
+        "17B",
+        "15A66"
+      ],
+      "tier": 3,
+      "color": "#8b5cf6",
+      "atlas_pos": [
+        660,
+        140
+      ],
+      "target_status": "implemented",
+      "empirical_state": "implemented",
+      "stats": {
+        "files_count": 11,
+        "files": [
+          "clifford.py",
+          "group/__init__.py",
+          "group/canonical.py",
+          "group/finite.py",
+          "group/permutation.py",
+          "lie/__init__.py",
+          "lie/classical.py",
+          "lie/core.py",
+          "lie/exceptional.py",
+          "lie/langlands.py",
+          "lie/roots.py"
+        ],
+        "loc": 3196,
+        "protocols": 0,
+        "law_mixins": 0,
+        "concrete_classes": 10,
+        "functions": 40
+      }
+    },
+    {
+      "id": "rep",
+      "name": "Representations, Quivers & Quantum",
+      "msc2020": [
+        "20C",
+        "16G20",
+        "17B37"
+      ],
+      "tier": 3,
+      "color": "#a855f7",
+      "atlas_pos": [
+        845,
+        220
+      ],
+      "target_status": "implemented",
+      "empirical_state": "implemented",
+      "stats": {
+        "files_count": 9,
+        "files": [
+          "rep/__init__.py",
+          "rep/canonical.py",
+          "rep/character.py",
+          "rep/group.py",
+          "rep/induction.py",
+          "rep/invariant.py",
+          "rep/lie.py",
+          "rep/quantum.py",
+          "rep/quiver.py"
+        ],
+        "loc": 4013,
+        "protocols": 2,
+        "law_mixins": 0,
+        "concrete_classes": 8,
+        "functions": 68
+      }
+    },
+    {
+      "id": "variety",
+      "name": "Algebraic & Tropical Varieties",
+      "msc2020": [
+        "14A",
+        "14T"
+      ],
+      "tier": 3,
+      "color": "#eab308",
+      "atlas_pos": [
+        345,
+        80
+      ],
+      "target_status": "implemented",
+      "empirical_state": "implemented",
+      "stats": {
+        "files_count": 7,
+        "files": [
+          "variety/__init__.py",
+          "variety/_mixins.py",
+          "variety/affine.py",
+          "variety/finite.py",
+          "variety/k_theory.py",
+          "variety/morphism.py",
+          "variety/stickelberger.py"
+        ],
+        "loc": 2437,
+        "protocols": 6,
+        "law_mixins": 0,
+        "concrete_classes": 3,
+        "functions": 14
+      }
+    },
+    {
+      "id": "topology",
+      "name": "Topology, DEC, Sheaves & K-Theory",
+      "msc2020": [
+        "55N",
+        "58A",
+        "19L"
+      ],
+      "tier": 3,
+      "color": "#06b6d4",
+      "atlas_pos": [
+        665,
+        370
+      ],
+      "target_status": "implemented",
+      "empirical_state": "implemented",
+      "stats": {
+        "files_count": 11,
+        "files": [
+          "topology/__init__.py",
+          "topology/_core.py",
+          "topology/bundle.py",
+          "topology/coalgebra.py",
+          "topology/cohomology.py",
+          "topology/dec.py",
+          "topology/groupoid.py",
+          "topology/homology.py",
+          "topology/k_theory.py",
+          "topology/persistence.py",
+          "topology/sheaf.py"
+        ],
+        "loc": 3332,
+        "protocols": 2,
+        "law_mixins": 0,
+        "concrete_classes": 14,
+        "functions": 35
+      }
+    },
+    {
+      "id": "category",
+      "name": "Categories, Enriched & Topos",
+      "msc2020": [
+        "18A",
+        "18B25",
+        "18D"
+      ],
+      "tier": 3,
+      "color": "#f43f5e",
+      "atlas_pos": [
+        485,
+        455
+      ],
+      "target_status": "partial",
+      "empirical_state": "partial",
+      "stats": {
+        "files_count": 8,
+        "files": [
+          "category/__init__.py",
+          "category/_mixins.py",
+          "category/ccc.py",
+          "category/coeffect.py",
+          "category/core.py",
+          "category/enriched.py",
+          "category/matrix.py",
+          "category/poset.py"
+        ],
+        "loc": 925,
+        "protocols": 15,
+        "law_mixins": 1,
+        "concrete_classes": 10,
+        "functions": 2
+      }
+    },
+    {
+      "id": "harmonic",
+      "name": "Harmonic Analysis & Spectral",
+      "msc2020": [
+        "42A",
+        "43A",
+        "05C50"
+      ],
+      "tier": 3,
+      "color": "#ec4899",
+      "atlas_pos": [
+        845,
+        390
+      ],
+      "target_status": "partial",
+      "empirical_state": "partial",
+      "stats": {
+        "files_count": 7,
+        "files": [
+          "analysis/__init__.py",
+          "analysis/calculus.py",
+          "analysis/contraction.py",
+          "analysis/normed.py",
+          "analysis/rkhs.py",
+          "analysis/spectral.py",
+          "transforms.py"
+        ],
+        "loc": 2020,
+        "protocols": 0,
+        "law_mixins": 0,
+        "concrete_classes": 3,
+        "functions": 39
+      }
+    },
+    {
+      "id": "probability",
+      "name": "Probability, Moments & Free Prob",
+      "msc2020": [
+        "60B",
+        "46L54"
+      ],
+      "tier": 3,
+      "color": "#14b8a6",
+      "atlas_pos": [
+        240,
+        490
+      ],
+      "target_status": "partial",
+      "empirical_state": "partial",
+      "stats": {
+        "files_count": 1,
+        "files": [
+          "probability.py"
+        ],
+        "loc": 312,
+        "protocols": 0,
+        "law_mixins": 0,
+        "concrete_classes": 0,
+        "functions": 14
+      }
+    },
+    {
+      "id": "differential",
+      "name": "Differential Rings & Ore Algebras",
+      "msc2020": [
+        "12H05",
+        "16S32"
+      ],
+      "tier": 3,
+      "color": "#facc15",
+      "atlas_pos": [
+        505,
+        65
+      ],
+      "target_status": "planned_p11",
+      "empirical_state": "unimplemented",
+      "stats": {
+        "files_count": 0,
+        "files": [],
+        "loc": 0,
+        "protocols": 0,
+        "law_mixins": 0,
+        "concrete_classes": 0,
+        "functions": 0
+      }
+    }
+  ],
+  "verified_bridges": [
+    {
+      "source": "algebra_base",
+      "target": "core",
+      "kind": "enrichment",
+      "label": "Field-polymorphic sparse RREF/LU",
+      "flow": "bidirectional",
+      "forward_refs": 11,
+      "reverse_refs": 3,
+      "forward_files": [
+        "algebra/_hopf.py",
+        "algebra/_monoid_algebra.py",
+        "algebra/_non_assoc.py",
+        "algebra/_path_algebra.py",
+        "galois.py"
+      ],
+      "reverse_files": [
+        "matrix/closure.py",
+        "matrix/decompose.py",
+        "matrix/eliminate.py"
+      ]
+    },
+    {
+      "source": "semiring",
+      "target": "core",
+      "kind": "enrichment",
+      "label": "Semiring matrix & trie contraction",
+      "flow": "bidirectional",
+      "forward_refs": 4,
+      "reverse_refs": 3,
+      "forward_files": [
+        "automata.py",
+        "semiring/algebraic.py"
+      ],
+      "reverse_files": [
+        "matrix/core.py",
+        "tensor/core.py",
+        "trie.py"
+      ]
+    },
+    {
+      "source": "variety",
+      "target": "algebra_base",
+      "kind": "duality",
+      "label": "Nullstellensatz: GroebnerIdeal <-> AffineVariety",
+      "flow": "aligned",
+      "forward_refs": 6,
+      "reverse_refs": 0,
+      "forward_files": [
+        "variety/_mixins.py",
+        "variety/affine.py",
+        "variety/finite.py",
+        "variety/k_theory.py",
+        "variety/morphism.py",
+        "variety/stickelberger.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "variety",
+      "target": "core",
+      "kind": "enrichment",
+      "label": "Stickelberger companion solvers",
+      "flow": "aligned",
+      "forward_refs": 7,
+      "reverse_refs": 0,
+      "forward_files": [
+        "variety/_mixins.py",
+        "variety/affine.py",
+        "variety/k_theory.py",
+        "variety/stickelberger.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "symmetry",
+      "target": "algebra_base",
+      "kind": "functor",
+      "label": "Group & Clifford monoid algebras",
+      "flow": "aligned",
+      "forward_refs": 6,
+      "reverse_refs": 0,
+      "forward_files": [
+        "clifford.py",
+        "group/__init__.py",
+        "group/finite.py",
+        "lie/core.py",
+        "lie/langlands.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "symmetry",
+      "target": "core",
+      "kind": "enrichment",
+      "label": "Sparse structure constants & BCH",
+      "flow": "aligned",
+      "forward_refs": 8,
+      "reverse_refs": 0,
+      "forward_files": [
+        "clifford.py",
+        "group/finite.py",
+        "group/permutation.py",
+        "lie/classical.py",
+        "lie/core.py",
+        "lie/exceptional.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "rep",
+      "target": "symmetry",
+      "kind": "duality",
+      "label": "Peter-Weyl / Schur character duality",
+      "flow": "bidirectional",
+      "forward_refs": 11,
+      "reverse_refs": 2,
+      "forward_files": [
+        "rep/canonical.py",
+        "rep/character.py",
+        "rep/group.py",
+        "rep/induction.py",
+        "rep/invariant.py",
+        "rep/lie.py",
+        "rep/quiver.py"
+      ],
+      "reverse_files": [
+        "lie/__init__.py"
+      ]
+    },
+    {
+      "source": "rep",
+      "target": "algebra_base",
+      "kind": "functor",
+      "label": "PathAlgebra & Quantum Hopf U_q(g)",
+      "flow": "aligned",
+      "forward_refs": 1,
+      "reverse_refs": 0,
+      "forward_files": [
+        "rep/quantum.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "rep",
+      "target": "topology",
+      "kind": "functor",
+      "label": "Quiver <-> CellularSheaf correspondence",
+      "flow": "aligned",
+      "forward_refs": 1,
+      "reverse_refs": 0,
+      "forward_files": [
+        "rep/quiver.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "topology",
+      "target": "core",
+      "kind": "enrichment",
+      "label": "SparseChainComplex & Hodge Laplacian",
+      "flow": "aligned",
+      "forward_refs": 26,
+      "reverse_refs": 0,
+      "forward_files": [
+        "topology/_core.py",
+        "topology/bundle.py",
+        "topology/coalgebra.py",
+        "topology/cohomology.py",
+        "topology/dec.py",
+        "topology/homology.py",
+        "topology/k_theory.py",
+        "topology/persistence.py",
+        "topology/sheaf.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "topology",
+      "target": "algebra_base",
+      "kind": "duality",
+      "label": "Alexander-Whitney cochain Hopf algebra",
+      "flow": "aligned",
+      "forward_refs": 6,
+      "reverse_refs": 0,
+      "forward_files": [
+        "topology/coalgebra.py",
+        "topology/cohomology.py",
+        "topology/homology.py",
+        "topology/k_theory.py",
+        "topology/sheaf.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "topology",
+      "target": "category",
+      "kind": "functor",
+      "label": "Functorial cellular sheaves & Pi_1 groupoids",
+      "flow": "aligned",
+      "forward_refs": 3,
+      "reverse_refs": 0,
+      "forward_files": [
+        "topology/groupoid.py",
+        "topology/sheaf.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "category",
+      "target": "core",
+      "kind": "enrichment",
+      "label": "MatrixCategory Mat(S) & Lawvere metrics",
+      "flow": "aligned",
+      "forward_refs": 6,
+      "reverse_refs": 0,
+      "forward_files": [
+        "category/__init__.py",
+        "category/enriched.py",
+        "category/matrix.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "category",
+      "target": "semiring",
+      "kind": "enrichment",
+      "label": "Semiring coeffects & Kleisli",
+      "flow": "aligned",
+      "forward_refs": 2,
+      "reverse_refs": 0,
+      "forward_files": [
+        "category/__init__.py",
+        "category/enriched.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "harmonic",
+      "target": "core",
+      "kind": "enrichment",
+      "label": "Sparse spectral Laplacians & FFT",
+      "flow": "aligned",
+      "forward_refs": 13,
+      "reverse_refs": 0,
+      "forward_files": [
+        "analysis/calculus.py",
+        "analysis/normed.py",
+        "analysis/rkhs.py",
+        "analysis/spectral.py",
+        "transforms.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "harmonic",
+      "target": "topology",
+      "kind": "functor",
+      "label": "Hodge & sheaf spectral wavelets (EP-0232)",
+      "flow": "aligned",
+      "forward_refs": 1,
+      "reverse_refs": 0,
+      "forward_files": [
+        "analysis/calculus.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "order",
+      "target": "algebra_base",
+      "kind": "functor",
+      "label": "Subspace(Fq^n) & Linear Matroids (EP-0260/0263)",
+      "flow": "aligned",
+      "forward_refs": 1,
+      "reverse_refs": 0,
+      "forward_files": [
+        "lattice.py"
+      ],
+      "reverse_files": []
+    },
+    {
+      "source": "probability",
+      "target": "order",
+      "kind": "duality",
+      "label": "Free probability NC(n) cumulants (EXP-0002/0014)",
+      "flow": "aligned",
+      "forward_refs": 1,
+      "reverse_refs": 0,
+      "forward_files": [
+        "probability.py"
+      ],
+      "reverse_files": []
+    }
+  ],
+  "missing_oracle_bridges": [
+    {
+      "source": "variety",
+      "target": "topology",
+      "kind": "functor",
+      "label": "K0/K1/K2M algebraic K-theory bridge"
+    },
+    {
+      "source": "harmonic",
+      "target": "rep",
+      "kind": "duality",
+      "label": "Non-Abelian Group FT (EP-0230)"
+    },
+    {
+      "source": "harmonic",
+      "target": "order",
+      "kind": "duality",
+      "label": "Rota Poset Zeta/Mobius Transform (EP-0231/0260)"
+    },
+    {
+      "source": "order",
+      "target": "symmetry",
+      "kind": "functor",
+      "label": "Subgroup lattice Sub(G) (EP-0260)"
+    },
+    {
+      "source": "order",
+      "target": "semiring",
+      "kind": "duality",
+      "label": "Lukasiewicz MV & Quantales (EP-0262/0264)"
+    },
+    {
+      "source": "order",
+      "target": "category",
+      "kind": "functor",
+      "label": "Galois adjunctions & Alexandroff Topos (EP-0261/0262)"
+    },
+    {
+      "source": "probability",
+      "target": "semiring",
+      "kind": "functor",
+      "label": "Binomial moment semirings (EP-0149)"
+    },
+    {
+      "source": "differential",
+      "target": "algebra_base",
+      "kind": "functor",
+      "label": "Weyl & Ore skew-polynomial rings (EP-0240/0241)"
+    },
+    {
+      "source": "differential",
+      "target": "variety",
+      "kind": "duality",
+      "label": "Characteristic varieties & Kahler Omega^1 (EP-0240)"
+    }
+  ],
+  "unexpected_code_couplings": [
+    {
+      "source": "algebra_base",
+      "target": "semiring",
+      "runtime_refs": 4,
+      "type_checking_refs": 0,
+      "files": [
+        "algebra/_non_assoc.py",
+        "algebra/_path_algebra.py",
+        "algebra/_semiring.py"
+      ]
+    },
+    {
+      "source": "category",
+      "target": "algebra_base",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "files": [
+        "category/coeffect.py",
+        "category/matrix.py"
+      ]
+    },
+    {
+      "source": "harmonic",
+      "target": "algebra_base",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "files": [
+        "analysis/__init__.py",
+        "analysis/contraction.py",
+        "analysis/normed.py"
+      ]
+    },
+    {
+      "source": "harmonic",
+      "target": "semiring",
+      "runtime_refs": 2,
+      "type_checking_refs": 0,
+      "files": [
+        "analysis/calculus.py",
+        "transforms.py"
+      ]
+    },
+    {
+      "source": "order",
+      "target": "core",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "files": [
+        "lattice.py"
+      ]
+    },
+    {
+      "source": "probability",
+      "target": "core",
+      "runtime_refs": 2,
+      "type_checking_refs": 0,
+      "files": [
+        "probability.py"
+      ]
+    },
+    {
+      "source": "probability",
+      "target": "harmonic",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "files": [
+        "probability.py"
+      ]
+    },
+    {
+      "source": "rep",
+      "target": "core",
+      "runtime_refs": 19,
+      "type_checking_refs": 0,
+      "files": [
+        "rep/canonical.py",
+        "rep/character.py",
+        "rep/group.py",
+        "rep/induction.py",
+        "rep/invariant.py",
+        "rep/lie.py",
+        "rep/quantum.py",
+        "rep/quiver.py"
+      ]
+    },
+    {
+      "source": "semiring",
+      "target": "algebra_base",
+      "runtime_refs": 19,
+      "type_checking_refs": 0,
+      "files": [
+        "automata.py",
+        "semiring/__init__.py",
+        "semiring/_registry.py",
+        "semiring/algebraic.py",
+        "semiring/arithmetic.py",
+        "semiring/logic.py",
+        "semiring/optimization.py",
+        "semiring/statistical.py",
+        "semiring/structures.py"
+      ]
+    },
+    {
+      "source": "semiring",
+      "target": "symmetry",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "files": [
+        "semiring/__init__.py",
+        "semiring/_registry.py",
+        "semiring/algebraic.py"
+      ]
+    },
+    {
+      "source": "symmetry",
+      "target": "semiring",
+      "runtime_refs": 2,
+      "type_checking_refs": 0,
+      "files": [
+        "clifford.py",
+        "lie/classical.py"
+      ]
+    },
+    {
+      "source": "topology",
+      "target": "semiring",
+      "runtime_refs": 5,
+      "type_checking_refs": 0,
+      "files": [
+        "topology/bundle.py",
+        "topology/cohomology.py",
+        "topology/dec.py",
+        "topology/homology.py",
+        "topology/sheaf.py"
+      ]
+    }
+  ],
+  "directed_code_edges": [
+    {
+      "source": "algebra_base",
+      "target": "core",
+      "runtime_refs": 11,
+      "type_checking_refs": 0,
+      "total_refs": 11,
+      "files": [
+        "algebra/_hopf.py",
+        "algebra/_monoid_algebra.py",
+        "algebra/_non_assoc.py",
+        "algebra/_path_algebra.py",
+        "galois.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "algebra_base",
+      "target": "semiring",
+      "runtime_refs": 4,
+      "type_checking_refs": 0,
+      "total_refs": 4,
+      "files": [
+        "algebra/_non_assoc.py",
+        "algebra/_path_algebra.py",
+        "algebra/_semiring.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "category",
+      "target": "algebra_base",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "total_refs": 3,
+      "files": [
+        "category/coeffect.py",
+        "category/matrix.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "category",
+      "target": "core",
+      "runtime_refs": 6,
+      "type_checking_refs": 0,
+      "total_refs": 6,
+      "files": [
+        "category/__init__.py",
+        "category/enriched.py",
+        "category/matrix.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "category",
+      "target": "semiring",
+      "runtime_refs": 2,
+      "type_checking_refs": 0,
+      "total_refs": 2,
+      "files": [
+        "category/__init__.py",
+        "category/enriched.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "core",
+      "target": "algebra_base",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "total_refs": 3,
+      "files": [
+        "matrix/closure.py",
+        "matrix/decompose.py",
+        "matrix/eliminate.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "core",
+      "target": "semiring",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "total_refs": 3,
+      "files": [
+        "matrix/core.py",
+        "tensor/core.py",
+        "trie.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "harmonic",
+      "target": "algebra_base",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "total_refs": 3,
+      "files": [
+        "analysis/__init__.py",
+        "analysis/contraction.py",
+        "analysis/normed.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "harmonic",
+      "target": "core",
+      "runtime_refs": 13,
+      "type_checking_refs": 0,
+      "total_refs": 13,
+      "files": [
+        "analysis/calculus.py",
+        "analysis/normed.py",
+        "analysis/rkhs.py",
+        "analysis/spectral.py",
+        "transforms.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "harmonic",
+      "target": "semiring",
+      "runtime_refs": 2,
+      "type_checking_refs": 0,
+      "total_refs": 2,
+      "files": [
+        "analysis/calculus.py",
+        "transforms.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "harmonic",
+      "target": "topology",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "total_refs": 1,
+      "files": [
+        "analysis/calculus.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "order",
+      "target": "algebra_base",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "total_refs": 1,
+      "files": [
+        "lattice.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "order",
+      "target": "core",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "total_refs": 1,
+      "files": [
+        "lattice.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "probability",
+      "target": "core",
+      "runtime_refs": 2,
+      "type_checking_refs": 0,
+      "total_refs": 2,
+      "files": [
+        "probability.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "probability",
+      "target": "harmonic",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "total_refs": 1,
+      "files": [
+        "probability.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "probability",
+      "target": "order",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "total_refs": 1,
+      "files": [
+        "probability.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "rep",
+      "target": "algebra_base",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "total_refs": 1,
+      "files": [
+        "rep/quantum.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "rep",
+      "target": "core",
+      "runtime_refs": 19,
+      "type_checking_refs": 0,
+      "total_refs": 19,
+      "files": [
+        "rep/canonical.py",
+        "rep/character.py",
+        "rep/group.py",
+        "rep/induction.py",
+        "rep/invariant.py",
+        "rep/lie.py",
+        "rep/quantum.py",
+        "rep/quiver.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "rep",
+      "target": "symmetry",
+      "runtime_refs": 11,
+      "type_checking_refs": 0,
+      "total_refs": 11,
+      "files": [
+        "rep/canonical.py",
+        "rep/character.py",
+        "rep/group.py",
+        "rep/induction.py",
+        "rep/invariant.py",
+        "rep/lie.py",
+        "rep/quiver.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "rep",
+      "target": "topology",
+      "runtime_refs": 1,
+      "type_checking_refs": 0,
+      "total_refs": 1,
+      "files": [
+        "rep/quiver.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "semiring",
+      "target": "algebra_base",
+      "runtime_refs": 19,
+      "type_checking_refs": 0,
+      "total_refs": 19,
+      "files": [
+        "automata.py",
+        "semiring/__init__.py",
+        "semiring/_registry.py",
+        "semiring/algebraic.py",
+        "semiring/arithmetic.py",
+        "semiring/logic.py",
+        "semiring/optimization.py",
+        "semiring/statistical.py",
+        "semiring/structures.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "semiring",
+      "target": "core",
+      "runtime_refs": 4,
+      "type_checking_refs": 0,
+      "total_refs": 4,
+      "files": [
+        "automata.py",
+        "semiring/algebraic.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "semiring",
+      "target": "symmetry",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "total_refs": 3,
+      "files": [
+        "semiring/__init__.py",
+        "semiring/_registry.py",
+        "semiring/algebraic.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "symmetry",
+      "target": "algebra_base",
+      "runtime_refs": 6,
+      "type_checking_refs": 0,
+      "total_refs": 6,
+      "files": [
+        "clifford.py",
+        "group/__init__.py",
+        "group/finite.py",
+        "lie/core.py",
+        "lie/langlands.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "symmetry",
+      "target": "core",
+      "runtime_refs": 8,
+      "type_checking_refs": 0,
+      "total_refs": 8,
+      "files": [
+        "clifford.py",
+        "group/finite.py",
+        "group/permutation.py",
+        "lie/classical.py",
+        "lie/core.py",
+        "lie/exceptional.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "symmetry",
+      "target": "rep",
+      "runtime_refs": 1,
+      "type_checking_refs": 1,
+      "total_refs": 2,
+      "files": [
+        "lie/__init__.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "symmetry",
+      "target": "semiring",
+      "runtime_refs": 2,
+      "type_checking_refs": 0,
+      "total_refs": 2,
+      "files": [
+        "clifford.py",
+        "lie/classical.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "topology",
+      "target": "algebra_base",
+      "runtime_refs": 6,
+      "type_checking_refs": 0,
+      "total_refs": 6,
+      "files": [
+        "topology/coalgebra.py",
+        "topology/cohomology.py",
+        "topology/homology.py",
+        "topology/k_theory.py",
+        "topology/sheaf.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "topology",
+      "target": "category",
+      "runtime_refs": 3,
+      "type_checking_refs": 0,
+      "total_refs": 3,
+      "files": [
+        "topology/groupoid.py",
+        "topology/sheaf.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "topology",
+      "target": "core",
+      "runtime_refs": 26,
+      "type_checking_refs": 0,
+      "total_refs": 26,
+      "files": [
+        "topology/_core.py",
+        "topology/bundle.py",
+        "topology/coalgebra.py",
+        "topology/cohomology.py",
+        "topology/dec.py",
+        "topology/homology.py",
+        "topology/k_theory.py",
+        "topology/persistence.py",
+        "topology/sheaf.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "topology",
+      "target": "semiring",
+      "runtime_refs": 5,
+      "type_checking_refs": 0,
+      "total_refs": 5,
+      "files": [
+        "topology/bundle.py",
+        "topology/cohomology.py",
+        "topology/dec.py",
+        "topology/homology.py",
+        "topology/sheaf.py"
+      ],
+      "in_oracle": false
+    },
+    {
+      "source": "variety",
+      "target": "algebra_base",
+      "runtime_refs": 6,
+      "type_checking_refs": 0,
+      "total_refs": 6,
+      "files": [
+        "variety/_mixins.py",
+        "variety/affine.py",
+        "variety/finite.py",
+        "variety/k_theory.py",
+        "variety/morphism.py",
+        "variety/stickelberger.py"
+      ],
+      "in_oracle": true
+    },
+    {
+      "source": "variety",
+      "target": "core",
+      "runtime_refs": 7,
+      "type_checking_refs": 0,
+      "total_refs": 7,
+      "files": [
+        "variety/_mixins.py",
+        "variety/affine.py",
+        "variety/k_theory.py",
+        "variety/stickelberger.py"
+      ],
+      "in_oracle": true
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "schema_version": "1.0",
+  "title": "AlgebraX Normative Mathematical Oracle Ontology",
+  "description": "Code-independent mathematical ground truth anchored in MSC2020, Lean 4 Mathlib, and Bourbaki/nLab dualities, used to audit live src/algebrax/ structure via Oracle Delta Code differential cartography.",
+  "continents": [
+    {
+      "id": "core",
+      "name": "Core Storage & Sparse Linear",
+      "msc2020": ["15A", "65F"],
+      "tier": 1,
+      "color": "#38bdf8",
+      "atlas_pos": [480, 310],
+      "modules": ["matrix", "tensor", "trie", "typing", "converters", "metrics"],
+      "target_status": "implemented"
+    },
+    {
+      "id": "algebra_base",
+      "name": "Rings, Fields & Polynomials",
+      "msc2020": ["12E", "13A", "16Y"],
+      "tier": 2,
+      "color": "#f59e0b",
+      "atlas_pos": [300, 210],
+      "modules": ["algebra", "galois"],
+      "target_status": "implemented"
+    },
+    {
+      "id": "semiring",
+      "name": "Semirings, Kleene & Automata",
+      "msc2020": ["16Y60", "68Q45"],
+      "tier": 2,
+      "color": "#fb923c",
+      "atlas_pos": [150, 340],
+      "modules": ["semiring", "automata"],
+      "target_status": "partial"
+    },
+    {
+      "id": "order",
+      "name": "Order, Lattices & Matroids",
+      "msc2020": ["06A", "06D", "05B35"],
+      "tier": 2,
+      "color": "#10b981",
+      "atlas_pos": [165, 130],
+      "modules": ["lattice"],
+      "target_status": "planned_p12"
+    },
+    {
+      "id": "symmetry",
+      "name": "Groups, Lie & Clifford",
+      "msc2020": ["20B", "17B", "15A66"],
+      "tier": 3,
+      "color": "#8b5cf6",
+      "atlas_pos": [660, 140],
+      "modules": ["group", "lie", "clifford"],
+      "target_status": "implemented"
+    },
+    {
+      "id": "rep",
+      "name": "Representations, Quivers & Quantum",
+      "msc2020": ["20C", "16G20", "17B37"],
+      "tier": 3,
+      "color": "#a855f7",
+      "atlas_pos": [845, 220],
+      "modules": ["rep"],
+      "target_status": "implemented"
+    },
+    {
+      "id": "variety",
+      "name": "Algebraic & Tropical Varieties",
+      "msc2020": ["14A", "14T"],
+      "tier": 3,
+      "color": "#eab308",
+      "atlas_pos": [345, 80],
+      "modules": ["variety"],
+      "target_status": "implemented"
+    },
+    {
+      "id": "topology",
+      "name": "Topology, DEC, Sheaves & K-Theory",
+      "msc2020": ["55N", "58A", "19L"],
+      "tier": 3,
+      "color": "#06b6d4",
+      "atlas_pos": [665, 370],
+      "modules": ["topology"],
+      "target_status": "implemented"
+    },
+    {
+      "id": "category",
+      "name": "Categories, Enriched & Topos",
+      "msc2020": ["18A", "18B25", "18D"],
+      "tier": 3,
+      "color": "#f43f5e",
+      "atlas_pos": [485, 455],
+      "modules": ["category"],
+      "target_status": "partial"
+    },
+    {
+      "id": "harmonic",
+      "name": "Harmonic Analysis & Spectral",
+      "msc2020": ["42A", "43A", "05C50"],
+      "tier": 3,
+      "color": "#ec4899",
+      "atlas_pos": [845, 390],
+      "modules": ["transforms", "analysis"],
+      "target_status": "partial"
+    },
+    {
+      "id": "probability",
+      "name": "Probability, Moments & Free Prob",
+      "msc2020": ["60B", "46L54"],
+      "tier": 3,
+      "color": "#14b8a6",
+      "atlas_pos": [240, 490],
+      "modules": ["probability"],
+      "target_status": "partial"
+    },
+    {
+      "id": "differential",
+      "name": "Differential Rings & Ore Algebras",
+      "msc2020": ["12H05", "16S32"],
+      "tier": 3,
+      "color": "#facc15",
+      "atlas_pos": [505, 65],
+      "modules": ["differential"],
+      "target_status": "planned_p11"
+    }
+  ],
+  "oracle_bridges": [
+    {"source": "algebra_base", "target": "core", "kind": "enrichment", "label": "Field-polymorphic sparse RREF/LU"},
+    {"source": "semiring", "target": "core", "kind": "enrichment", "label": "Semiring matrix & trie contraction"},
+    {"source": "variety", "target": "algebra_base", "kind": "duality", "label": "Nullstellensatz: GroebnerIdeal <-> AffineVariety"},
+    {"source": "variety", "target": "core", "kind": "enrichment", "label": "Stickelberger companion solvers"},
+    {"source": "variety", "target": "topology", "kind": "functor", "label": "K0/K1/K2M algebraic K-theory bridge"},
+    {"source": "symmetry", "target": "algebra_base", "kind": "functor", "label": "Group & Clifford monoid algebras"},
+    {"source": "symmetry", "target": "core", "kind": "enrichment", "label": "Sparse structure constants & BCH"},
+    {"source": "rep", "target": "symmetry", "kind": "duality", "label": "Peter-Weyl / Schur character duality"},
+    {"source": "rep", "target": "algebra_base", "kind": "functor", "label": "PathAlgebra & Quantum Hopf U_q(g)"},
+    {"source": "rep", "target": "topology", "kind": "functor", "label": "Quiver <-> CellularSheaf correspondence"},
+    {"source": "topology", "target": "core", "kind": "enrichment", "label": "SparseChainComplex & Hodge Laplacian"},
+    {"source": "topology", "target": "algebra_base", "kind": "duality", "label": "Alexander-Whitney cochain Hopf algebra"},
+    {"source": "topology", "target": "category", "kind": "functor", "label": "Functorial cellular sheaves & Pi_1 groupoids"},
+    {"source": "category", "target": "core", "kind": "enrichment", "label": "MatrixCategory Mat(S) & Lawvere metrics"},
+    {"source": "category", "target": "semiring", "kind": "enrichment", "label": "Semiring coeffects & Kleisli"},
+    {"source": "harmonic", "target": "core", "kind": "enrichment", "label": "Sparse spectral Laplacians & FFT"},
+    {"source": "harmonic", "target": "topology", "kind": "functor", "label": "Hodge & sheaf spectral wavelets (EP-0232)"},
+    {"source": "harmonic", "target": "rep", "kind": "duality", "label": "Non-Abelian Group FT (EP-0230)"},
+    {"source": "harmonic", "target": "order", "kind": "duality", "label": "Rota Poset Zeta/Mobius Transform (EP-0231/0260)"},
+    {"source": "order", "target": "algebra_base", "kind": "functor", "label": "Subspace(Fq^n) & Linear Matroids (EP-0260/0263)"},
+    {"source": "order", "target": "symmetry", "kind": "functor", "label": "Subgroup lattice Sub(G) (EP-0260)"},
+    {"source": "order", "target": "semiring", "kind": "duality", "label": "Lukasiewicz MV & Quantales (EP-0262/0264)"},
+    {"source": "order", "target": "category", "kind": "functor", "label": "Galois adjunctions & Alexandroff Topos (EP-0261/0262)"},
+    {"source": "probability", "target": "semiring", "kind": "functor", "label": "Binomial moment semirings (EP-0149)"},
+    {"source": "probability", "target": "order", "kind": "duality", "label": "Free probability NC(n) cumulants (EXP-0002/0014)"},
+    {"source": "differential", "target": "algebra_base", "kind": "functor", "label": "Weyl & Ore skew-polynomial rings (EP-0240/0241)"},
+    {"source": "differential", "target": "variety", "kind": "duality", "label": "Characteristic varieties & Kahler Omega^1 (EP-0240)"}
+  ],
+  "transit_lines": [
+    {
+      "id": "rref",
+      "name": "Exact Elimination & RREF Line",
+      "color": "#38bdf8",
+      "stations": ["core", "algebra_base", "variety", "differential", "topology"]
+    },
+    {
+      "id": "semiring",
+      "name": "Semiring & Idempotent Closure Line",
+      "color": "#fb923c",
+      "stations": ["semiring", "core", "probability", "category", "order"]
+    },
+    {
+      "id": "order",
+      "name": "Order, Rota Mobius & Logic Line",
+      "color": "#10b981",
+      "stations": ["order", "algebra_base", "harmonic", "probability", "category"]
+    },
+    {
+      "id": "symmetry",
+      "name": "Symmetry, Representation & Hopf Line",
+      "color": "#a855f7",
+      "stations": ["algebra_base", "symmetry", "rep", "harmonic", "topology"]
+    },
+    {
+      "id": "categorical",
+      "name": "Categorical & Sheaf Spine Line",
+      "color": "#f43f5e",
+      "stations": ["category", "topology", "rep", "variety", "order"]
+    }
+  ],
+  "duality_pairs": [
+    {"left": "GroebnerIdeal (k[X])", "right": "AffineVariety (V(I))", "bridge": "Hilbert Nullstellensatz", "status": "verified"},
+    {"left": "FiniteGroup (G)", "right": "Irrep Characters (Rep(G))", "bridge": "Peter-Weyl / Tannaka-Krein", "status": "verified"},
+    {"left": "Algebra (mu, eta)", "right": "Coalgebra (Delta, eps)", "bridge": "Hopf / Alexander-Whitney", "status": "verified"},
+    {"left": "Simplicial Homology (H_k)", "right": "Cohomology Ring (H^k)", "bridge": "Poincare / Universal Coeff", "status": "verified"},
+    {"left": "FinitePoset (P)", "right": "DistributiveLattice O(P)", "bridge": "Birkhoff Representation", "status": "planned_p12"},
+    {"left": "Simple Matroid (M)", "right": "Geometric Flat Lattice L(M)", "bridge": "Whitney-Rota Cryptomorphism", "status": "planned_p12"},
+    {"left": "Signal Space (P or G)", "right": "Spectral Dual (Mobius / GFT)", "bridge": "Rota / Non-Abelian FT", "status": "planned_p10"},
+    {"left": "D-Module (Weyl A_n)", "right": "Characteristic Variety Ch(M)", "bridge": "Bernstein / Kahler Duality", "status": "planned_p11"}
+  ]
+}

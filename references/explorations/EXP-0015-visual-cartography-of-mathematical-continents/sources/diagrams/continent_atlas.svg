@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 700" width="1140" height="700">
+  <defs>
+    <radialGradient id="ocean" cx="50%" cy="48%" r="65%">
+      <stop offset="0%" stop-color="#132038"/>
+      <stop offset="100%" stop-color="#090f1d"/>
+    </radialGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrow-verified" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7dd3fc" fill-opacity="0.85"/>
+    </marker>
+    <marker id="arrow-anomaly" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fb7185"/>
+    </marker>
+  </defs>
+  <rect width="1140" height="700" fill="url(#ocean)"/>
+  <g stroke="#1e293b" stroke-width="0.8" stroke-dasharray="3 6">
+    <line x1="80" y1="78" x2="80" y2="625"/>
+    <line x1="200" y1="78" x2="200" y2="625"/>
+    <line x1="320" y1="78" x2="320" y2="625"/>
+    <line x1="440" y1="78" x2="440" y2="625"/>
+    <line x1="560" y1="78" x2="560" y2="625"/>
+    <line x1="680" y1="78" x2="680" y2="625"/>
+    <line x1="800" y1="78" x2="800" y2="625"/>
+    <line x1="920" y1="78" x2="920" y2="625"/>
+    <line x1="1040" y1="78" x2="1040" y2="625"/>
+    <line x1="40" y1="110" x2="1100" y2="110"/>
+    <line x1="40" y1="205" x2="1100" y2="205"/>
+    <line x1="40" y1="300" x2="1100" y2="300"/>
+    <line x1="40" y1="395" x2="1100" y2="395"/>
+    <line x1="40" y1="490" x2="1100" y2="490"/>
+    <line x1="40" y1="585" x2="1100" y2="585"/>
+  </g>
+  <text x="42.0" y="40.0" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="700">AlgebraX Cartographic Atlas — Oracle Δ Code Live Projection</text>
+  <text x="42.0" y="62.0" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5">Normative MSC2020 / Mathlib Oracle diffed against live AST imports in src/algebrax/ (Lean-Blueprint status rings)</text>
+  <g id="missing-oracle-bridges" fill="none">
+    <path d="M 446.4 146.6 Q 584.2 344.7 804.8 442.4" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 1006.4 462.8 Q 982.1 376.1 1006.4 289.4" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 1006.4 462.8 Q 662.7 223.6 244.8 197.6" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 244.8 197.6 Q 523.4 125.1 799.2 207.8" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 244.8 197.6 Q 206.4 302.3 228.0 411.8" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 244.8 197.6 Q 470.4 313.2 603.2 529.1" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 328.8 564.8 Q 299.8 474.2 228.0 411.8" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 625.6 131.3 Q 531.5 237.4 396.0 279.2" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path d="M 625.6 131.3 Q 533.9 113.9 446.4 146.6" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 5"/>
+  </g>
+  <g id="unexpected-couplings" fill="none">
+    <path d="M 396.0 279.2 Q 282.8 308.5 228.0 411.8" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 603.2 529.1 Q 444.6 449.7 396.0 279.2" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 1006.4 462.8 Q 741.6 236.7 396.0 279.2" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 1006.4 462.8 Q 606.0 608.5 228.0 411.8" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 244.8 197.6 Q 380.8 367.0 597.6 381.2" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 328.8 564.8 Q 422.8 413.9 597.6 381.2" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 328.8 564.8 Q 690.0 662.9 1006.4 462.8" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 1006.4 289.4 Q 822.2 425.2 597.6 381.2" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 228.0 411.8 Q 341.2 382.5 396.0 279.2" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 228.0 411.8 Q 468.7 184.1 799.2 207.8" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 799.2 207.8 Q 468.7 184.1 228.0 411.8" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+    <path d="M 804.8 442.4 Q 509.7 554.0 228.0 411.8" stroke="#fb7185" stroke-opacity="0.88" stroke-width="2.0" stroke-dasharray="2 4" marker-end="url(#arrow-anomaly)"/>
+  </g>
+  <g id="verified-bridges" fill="none">
+    <path d="M 396.0 279.2 Q 484.6 354.4 597.6 381.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.28" marker-end="url(#arrow-verified)"/>
+    <path d="M 228.0 411.8 Q 409.1 352.1 597.6 381.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.12" marker-end="url(#arrow-verified)"/>
+    <path d="M 446.4 146.6 Q 405.3 206.9 396.0 279.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.09" marker-end="url(#arrow-verified)"/>
+    <path d="M 446.4 146.6 Q 550.2 245.8 597.6 381.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.12" marker-end="url(#arrow-verified)"/>
+    <path d="M 799.2 207.8 Q 589.0 195.1 396.0 279.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.09" marker-end="url(#arrow-verified)"/>
+    <path d="M 799.2 207.8 Q 719.2 318.7 597.6 381.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.15" marker-end="url(#arrow-verified)"/>
+    <path d="M 1006.4 289.4 Q 912.6 223.7 799.2 207.8" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.26" marker-end="url(#arrow-verified)"/>
+    <path d="M 1006.4 289.4 Q 700.0 357.5 396.0 279.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.77" marker-end="url(#arrow-verified)"/>
+    <path d="M 1006.4 289.4 Q 887.2 341.7 804.8 442.4" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.77" marker-end="url(#arrow-verified)"/>
+    <path d="M 804.8 442.4 Q 693.9 436.7 597.6 381.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.42" marker-end="url(#arrow-verified)"/>
+    <path d="M 804.8 442.4 Q 620.0 311.7 396.0 279.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.09" marker-end="url(#arrow-verified)"/>
+    <path d="M 804.8 442.4 Q 714.4 509.9 603.2 529.1" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.95" marker-end="url(#arrow-verified)"/>
+    <path d="M 603.2 529.1 Q 618.1 454.5 597.6 381.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.09" marker-end="url(#arrow-verified)"/>
+    <path d="M 603.2 529.1 Q 401.5 515.5 228.0 411.8" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.87" marker-end="url(#arrow-verified)"/>
+    <path d="M 1006.4 462.8 Q 811.8 372.9 597.6 381.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="2.26" marker-end="url(#arrow-verified)"/>
+    <path d="M 1006.4 462.8 Q 903.2 476.8 804.8 442.4" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.77" marker-end="url(#arrow-verified)"/>
+    <path d="M 244.8 197.6 Q 310.6 256.5 396.0 279.2" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.77" marker-end="url(#arrow-verified)"/>
+    <path d="M 328.8 564.8 Q 242.7 391.3 244.8 197.6" stroke="#38bdf8" stroke-opacity="0.72" stroke-width="1.77" marker-end="url(#arrow-verified)"/>
+  </g>
+  <g id="continents">
+    <path d="M 676.0 372.5 Q 683.7 381.2 682.5 391.5 Q 681.2 401.8 666.7 407.7 Q 652.3 413.7 638.9 417.4 Q 625.5 421.2 611.5 425.5 Q 597.6 429.8 581.6 428.5 Q 565.5 427.3 551.7 422.0 Q 538.0 416.7 528.1 408.7 Q 518.3 400.7 519.8 391.0 Q 521.3 381.2 526.2 373.0 Q 531.1 364.8 534.3 355.1 Q 537.5 345.4 550.4 338.7 Q 563.3 332.0 580.5 332.6 Q 597.6 333.2 612.6 335.6 Q 627.7 338.1 640.2 343.2 Q 652.8 348.4 660.6 356.1 Q 668.3 363.8 676.0 372.5 Z" fill="#38bdf8" fill-opacity="0.24" stroke="#38bdf8" stroke-width="2.4" filter="url(#glow)"/>
+    <rect x="565.6" y="321.9" width="64" height="16" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.1"/>
+    <text x="597.6" y="333.4" fill="#10b981" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">LIVE</text>
+    <text x="597.6" y="372.2" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Core Storage</text>
+    <text x="597.6" y="387.2" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Sparse Linear</text>
+    <text x="597.6" y="402.2" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 15A · 65F</text>
+    <text x="597.6" y="415.2" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">4,180 LOC · 3 cls</text>
+    <path d="M 478.8 269.1 Q 479.5 279.2 475.6 288.5 Q 471.6 297.8 461.7 305.1 Q 451.8 312.4 438.0 316.1 Q 424.3 319.8 410.1 324.2 Q 396.0 328.7 378.4 329.2 Q 360.8 329.8 349.5 321.7 Q 338.2 313.6 332.8 304.8 Q 327.4 296.1 321.9 287.7 Q 316.5 279.2 318.7 270.0 Q 321.0 260.7 328.7 252.3 Q 336.5 243.8 349.2 237.0 Q 361.9 230.2 378.9 231.0 Q 396.0 231.7 409.6 236.0 Q 423.2 240.2 438.3 242.6 Q 453.5 245.0 465.8 252.0 Q 478.0 259.0 478.8 269.1 Z" fill="#f59e0b" fill-opacity="0.24" stroke="#f59e0b" stroke-width="2.4" filter="url(#glow)"/>
+    <rect x="364.0" y="219.7" width="64" height="16" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.1"/>
+    <text x="396.0" y="231.2" fill="#10b981" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">LIVE</text>
+    <text x="396.0" y="270.2" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Rings, Fields</text>
+    <text x="396.0" y="285.2" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Polynomials</text>
+    <text x="396.0" y="300.2" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 12E · 13A</text>
+    <text x="396.0" y="313.2" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">4,966 LOC · 33 cls</text>
+    <path d="M 309.5 401.8 Q 309.6 411.8 301.1 419.7 Q 292.5 427.7 287.0 435.7 Q 281.5 443.6 270.8 450.7 Q 260.0 457.7 244.0 459.1 Q 228.0 460.5 212.2 458.8 Q 196.4 457.1 184.3 451.1 Q 172.1 445.0 167.6 436.4 Q 163.1 427.8 157.1 419.8 Q 151.2 411.8 148.6 401.7 Q 146.1 391.6 157.8 384.3 Q 169.5 377.0 184.4 373.8 Q 199.4 370.7 213.7 368.5 Q 228.0 366.2 242.5 368.2 Q 257.1 370.1 270.6 374.2 Q 284.1 378.4 296.8 385.1 Q 309.5 391.7 309.5 401.8 Z" fill="#fb923c" fill-opacity="0.17" stroke="#fb923c" stroke-width="2.0" stroke-dasharray="8 4" filter="url(#glow)"/>
+    <rect x="196.0" y="353.7" width="64" height="16" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1"/>
+    <text x="228.0" y="365.2" fill="#38bdf8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">PARTIAL</text>
+    <text x="228.0" y="402.8" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Semirings, Kleene</text>
+    <text x="228.0" y="417.8" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Automata</text>
+    <text x="228.0" y="432.8" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 16Y60 · 68Q45</text>
+    <text x="228.0" y="445.8" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">1,503 LOC · 25 cls</text>
+    <path d="M 317.2 189.0 Q 320.0 197.6 315.4 205.7 Q 310.9 213.9 303.7 221.1 Q 296.6 228.4 286.9 236.3 Q 277.2 244.1 261.0 245.4 Q 244.8 246.6 231.4 241.3 Q 218.0 236.0 206.2 231.8 Q 194.3 227.6 183.7 221.4 Q 173.1 215.3 170.0 206.4 Q 167.0 197.6 168.2 188.3 Q 169.5 179.1 178.9 171.6 Q 188.4 164.1 203.5 162.1 Q 218.6 160.0 231.7 157.8 Q 244.8 155.6 260.7 153.8 Q 276.6 152.0 289.5 157.6 Q 302.5 163.3 308.5 171.9 Q 314.5 180.4 317.2 189.0 Z" fill="#10b981" fill-opacity="0.11" stroke="#10b981" stroke-width="2.0" stroke-dasharray="3 4" filter="url(#glow)"/>
+    <rect x="212.8" y="141.1" width="64" height="16" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.1"/>
+    <text x="244.8" y="152.6" fill="#f59e0b" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">SHELL</text>
+    <text x="244.8" y="188.6" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Order, Lattices</text>
+    <text x="244.8" y="203.6" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Matroids</text>
+    <text x="244.8" y="218.6" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 06A · 06D</text>
+    <text x="244.8" y="231.6" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">369 LOC · 0 cls</text>
+    <path d="M 869.7 199.3 Q 871.3 207.8 874.0 217.3 Q 876.7 226.9 868.3 235.4 Q 859.9 243.9 845.3 248.4 Q 830.7 253.0 814.9 254.8 Q 799.2 256.6 784.8 252.9 Q 770.4 249.1 758.8 243.9 Q 747.2 238.7 733.1 233.1 Q 719.0 227.5 714.5 217.7 Q 709.9 207.8 718.8 199.0 Q 727.6 190.2 736.7 183.1 Q 745.8 176.0 757.3 170.2 Q 768.9 164.3 784.1 162.5 Q 799.2 160.7 815.7 160.6 Q 832.1 160.5 846.7 165.7 Q 861.3 170.9 864.7 180.9 Q 868.1 190.8 869.7 199.3 Z" fill="#8b5cf6" fill-opacity="0.24" stroke="#8b5cf6" stroke-width="2.4" filter="url(#glow)"/>
+    <rect x="767.2" y="148.8" width="64" height="16" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.1"/>
+    <text x="799.2" y="160.3" fill="#10b981" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">LIVE</text>
+    <text x="799.2" y="198.8" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Groups, Lie</text>
+    <text x="799.2" y="213.8" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Clifford</text>
+    <text x="799.2" y="228.8" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 20B · 17B</text>
+    <text x="799.2" y="241.8" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">3,196 LOC · 10 cls</text>
+    <path d="M 1080.8 280.5 Q 1082.8 289.4 1083.7 299.0 Q 1084.6 308.7 1077.6 318.1 Q 1070.7 327.6 1053.6 330.2 Q 1036.6 332.7 1021.5 332.5 Q 1006.4 332.2 990.9 333.0 Q 975.5 333.8 961.2 329.3 Q 946.9 324.8 937.9 316.6 Q 928.9 308.5 924.8 298.9 Q 920.6 289.4 927.7 280.6 Q 934.7 271.7 945.3 265.6 Q 955.9 259.4 965.2 251.5 Q 974.5 243.6 990.4 239.7 Q 1006.4 235.8 1022.0 240.2 Q 1037.6 244.7 1049.6 250.6 Q 1061.6 256.6 1070.2 264.1 Q 1078.8 271.6 1080.8 280.5 Z" fill="#a855f7" fill-opacity="0.24" stroke="#a855f7" stroke-width="2.4" filter="url(#glow)"/>
+    <rect x="974.4" y="230.2" width="64" height="16" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.1"/>
+    <text x="1006.4" y="241.7" fill="#10b981" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">LIVE</text>
+    <text x="1006.4" y="280.4" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Representations, Quivers</text>
+    <text x="1006.4" y="295.4" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Quantum</text>
+    <text x="1006.4" y="310.4" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 20C · 16G20</text>
+    <text x="1006.4" y="323.4" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">4,013 LOC · 8 cls</text>
+    <path d="M 526.4 137.7 Q 533.9 146.6 528.4 156.0 Q 522.8 165.4 512.9 172.9 Q 503.1 180.3 489.7 184.9 Q 476.4 189.6 461.4 189.8 Q 446.4 189.9 431.0 190.3 Q 415.7 190.7 399.0 187.7 Q 382.4 184.7 376.5 175.0 Q 370.7 165.2 372.2 155.9 Q 373.6 146.6 374.2 137.8 Q 374.7 128.9 382.2 120.9 Q 389.7 112.9 402.3 107.2 Q 415.0 101.5 430.7 98.1 Q 446.4 94.6 461.7 98.6 Q 477.0 102.6 486.4 109.9 Q 495.7 117.3 507.3 123.0 Q 518.8 128.8 526.4 137.7 Z" fill="#eab308" fill-opacity="0.24" stroke="#eab308" stroke-width="2.4" filter="url(#glow)"/>
+    <rect x="414.4" y="87.9" width="64" height="16" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.1"/>
+    <text x="446.4" y="99.4" fill="#10b981" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">LIVE</text>
+    <text x="446.4" y="137.6" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Algebraic</text>
+    <text x="446.4" y="152.6" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Tropical Varieties</text>
+    <text x="446.4" y="167.6" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 14A · 14T</text>
+    <text x="446.4" y="180.6" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">2,437 LOC · 3 cls</text>
+    <path d="M 886.4 433.3 Q 894.0 442.4 888.6 452.0 Q 883.1 461.7 869.3 467.1 Q 855.5 472.5 844.6 478.3 Q 833.8 484.0 819.3 488.5 Q 804.8 493.0 788.8 490.7 Q 772.7 488.4 759.2 483.0 Q 745.7 477.6 737.6 469.2 Q 729.6 460.9 731.0 451.7 Q 732.5 442.4 733.2 433.7 Q 733.9 424.9 737.6 414.8 Q 741.3 404.6 756.6 400.0 Q 772.0 395.3 788.4 396.2 Q 804.8 397.0 819.7 398.4 Q 834.5 399.7 847.2 404.7 Q 859.9 409.6 869.3 416.9 Q 878.8 424.2 886.4 433.3 Z" fill="#06b6d4" fill-opacity="0.24" stroke="#06b6d4" stroke-width="2.4" filter="url(#glow)"/>
+    <rect x="772.8" y="383.4" width="64" height="16" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.1"/>
+    <text x="804.8" y="394.9" fill="#10b981" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">LIVE</text>
+    <text x="804.8" y="433.4" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Topology, DEC, Sheaves</text>
+    <text x="804.8" y="448.4" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; K-Theory</text>
+    <text x="804.8" y="463.4" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 55N · 58A</text>
+    <text x="804.8" y="476.4" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">3,332 LOC · 14 cls</text>
+    <path d="M 680.9 519.5 Q 680.5 529.1 677.3 537.8 Q 674.2 546.6 664.8 553.4 Q 655.4 560.2 643.5 565.0 Q 631.6 569.8 617.4 574.9 Q 603.2 580.0 586.8 578.0 Q 570.4 576.1 561.2 567.8 Q 552.0 559.6 544.3 552.5 Q 536.6 545.5 530.2 537.3 Q 523.9 529.1 526.7 520.0 Q 529.5 511.0 537.1 502.6 Q 544.7 494.3 558.2 489.1 Q 571.7 483.8 587.4 485.3 Q 603.2 486.9 616.8 488.5 Q 630.4 490.1 646.5 491.9 Q 662.7 493.7 672.0 501.8 Q 681.3 509.9 680.9 519.5 Z" fill="#f43f5e" fill-opacity="0.17" stroke="#f43f5e" stroke-width="2.0" stroke-dasharray="8 4" filter="url(#glow)"/>
+    <rect x="571.2" y="471.5" width="64" height="16" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1"/>
+    <text x="603.2" y="483.0" fill="#38bdf8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">PARTIAL</text>
+    <text x="603.2" y="520.1" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Categories, Enriched</text>
+    <text x="603.2" y="535.1" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Topos</text>
+    <text x="603.2" y="550.1" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 18A · 18B25</text>
+    <text x="603.2" y="563.1" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">925 LOC · 10 cls</text>
+    <path d="M 1084.4 452.9 Q 1081.6 462.8 1076.5 470.8 Q 1071.4 478.8 1067.9 488.0 Q 1064.3 497.3 1051.7 503.5 Q 1039.1 509.8 1022.8 510.5 Q 1006.4 511.2 990.9 509.3 Q 975.4 507.4 964.2 501.0 Q 953.0 494.5 946.4 486.9 Q 939.7 479.2 930.9 471.0 Q 922.0 462.8 923.0 452.7 Q 924.0 442.5 937.7 436.3 Q 951.5 430.2 964.8 426.1 Q 978.0 422.1 992.2 419.2 Q 1006.4 416.3 1021.4 418.0 Q 1036.4 419.7 1051.1 423.6 Q 1065.9 427.4 1076.5 435.2 Q 1087.1 442.9 1084.4 452.9 Z" fill="#ec4899" fill-opacity="0.17" stroke="#ec4899" stroke-width="2.0" stroke-dasharray="8 4" filter="url(#glow)"/>
+    <rect x="974.4" y="404.4" width="64" height="16" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1"/>
+    <text x="1006.4" y="415.9" fill="#38bdf8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">PARTIAL</text>
+    <text x="1006.4" y="453.8" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Harmonic Analysis</text>
+    <text x="1006.4" y="468.8" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Spectral</text>
+    <text x="1006.4" y="483.8" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 42A · 43A</text>
+    <text x="1006.4" y="496.8" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">2,020 LOC · 3 cls</text>
+    <path d="M 399.4 556.5 Q 402.7 564.8 399.0 573.0 Q 395.2 581.2 389.7 589.4 Q 384.1 597.7 372.8 604.7 Q 361.5 611.8 345.2 610.8 Q 328.8 609.8 315.9 605.8 Q 303.0 601.8 289.4 599.0 Q 275.8 596.3 265.6 589.6 Q 255.4 582.9 252.8 573.8 Q 250.3 564.8 252.4 555.6 Q 254.5 546.5 265.4 540.1 Q 276.4 533.6 289.8 530.8 Q 303.2 528.1 316.0 523.6 Q 328.8 519.1 345.1 518.6 Q 361.4 518.1 372.5 525.2 Q 383.5 532.2 389.9 540.2 Q 396.2 548.2 399.4 556.5 Z" fill="#14b8a6" fill-opacity="0.17" stroke="#14b8a6" stroke-width="2.0" stroke-dasharray="8 4" filter="url(#glow)"/>
+    <rect x="296.8" y="508.5" width="64" height="16" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1"/>
+    <text x="328.8" y="520.0" fill="#38bdf8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">PARTIAL</text>
+    <text x="328.8" y="555.8" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Probability, Moments</text>
+    <text x="328.8" y="570.8" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Free Prob</text>
+    <text x="328.8" y="585.8" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 60B · 46L54</text>
+    <text x="328.8" y="598.8" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">312 LOC · 0 cls</text>
+    <path d="M 690.9 123.9 Q 696.5 131.3 698.4 140.5 Q 700.2 149.7 690.2 156.7 Q 680.1 163.7 667.0 167.7 Q 653.8 171.8 639.7 173.2 Q 625.6 174.5 612.7 171.5 Q 599.7 168.5 586.9 165.2 Q 574.2 161.9 561.4 156.1 Q 548.7 150.2 548.6 140.8 Q 548.5 131.3 556.0 123.7 Q 563.5 116.0 569.5 108.8 Q 575.5 101.5 586.3 96.0 Q 597.2 90.5 611.4 88.5 Q 625.6 86.5 641.0 86.9 Q 656.3 87.2 667.6 93.4 Q 678.8 99.7 682.1 108.1 Q 685.4 116.6 690.9 123.9 Z" fill="#facc15" fill-opacity="0.06" stroke="#facc15" stroke-width="1.8" stroke-dasharray="2 5" filter="url(#glow)"/>
+    <rect x="593.6" y="76.3" width="64" height="16" rx="8" fill="#0f172a" stroke="#94a3b8" stroke-width="1.1"/>
+    <text x="625.6" y="87.8" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="8.5" font-weight="700" text-anchor="middle" letter-spacing="0.6">PLANNED</text>
+    <text x="625.6" y="122.3" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">Differential Rings</text>
+    <text x="625.6" y="137.3" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.8" font-weight="600" text-anchor="middle">&amp; Ore Algebras</text>
+    <text x="625.6" y="152.3" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" text-anchor="middle">MSC 12H05 · 16S32</text>
+    <text x="625.6" y="165.3" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="9.0" text-anchor="middle">0 LOC (Roadmap)</text>
+  </g>
+  <rect x="36" y="636" width="1068" height="46" rx="10" fill="#0f172a" fill-opacity="0.92" stroke="#334155" stroke-width="1"/>
+  <line x1="56" y1="659" x2="88" y2="659" stroke="#38bdf8" stroke-width="2.4"/>
+  <text x="96.0" y="663.0" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5">Verified Oracle Bridges (18/27)</text>
+  <line x1="312" y1="659" x2="344" y2="659" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <text x="352.0" y="663.0" fill="#fde68a" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5">Missing Oracle Bridges (9)</text>
+  <line x1="560" y1="659" x2="592" y2="659" stroke="#fb7185" stroke-width="2.2" stroke-dasharray="2 4"/>
+  <text x="600.0" y="663.0" fill="#fda4af" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11.5">Code-Only Anomalies (12)</text>
+  <text x="1084.0" y="663.0" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11" text-anchor="end">103 files · 27,253 LOC audited</text>
+</svg>
