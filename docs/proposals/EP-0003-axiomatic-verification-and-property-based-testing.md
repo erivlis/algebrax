@@ -72,7 +72,7 @@ Standard software unit tests check only known "happy paths" against hardcoded ex
 
 ### 1. The Public Verification Engine (`algebrax.verification`)
 
-The public engine `src/algebrax/verification/` (modularized by domain into `_common.py`, `_semiring.py`, `_algebra.py`, `_rep.py`, `_topology.py`, `_variety.py`, and `__main__.py`, and re-exported from `algebrax.verification`) exports standardized, deterministic verifiers for every algebraic variety in AlgebraX:
+The public engine `src/algebrax/verification/` (modularized by domain into `_common.py`, `_semiring.py`, `_magma_group.py`, `_ring_field.py`, `_groebner.py`, `_hopf_normed.py`, `_rep_group_lie.py`, `_rep_quantum_quiver.py`, `_topology.py`, `_variety.py`, and `__main__.py`, and re-exported from `algebrax.verification`) exports standardized, deterministic verifiers for every algebraic variety in AlgebraX:
 
 ```python
 def verify_semiring_laws(semiring: Semiring[T], samples: Iterable[T], tol: float = 1e-7) -> dict[str, bool]: ...
@@ -100,7 +100,7 @@ Every verifier in `algebrax.verification` enforces a strict two-outcome contract
 | :--- | :---: | :--- |
 | Semiring / Star / Kleene / Action (`_semiring.py`) & standalone unary coalgebra/Hopf axioms | `1` | Supports valid 1-element (`KCollapsedSemiring(0)`, `ModularSemiring(1)`) and 2-element (`BooleanSemiring`) structures while rejecting empty inputs. |
 | Fields, division rings, Boolean algebras, contractions | `2` | Supports minimal 2-element domains ($\mathbb{F}_2 = \{0, 1\}$, $\mathbb{B} = \{\text{False}, \text{True}\}$). Fields, division rings, and normed spaces additionally require $\ge 1$ non-zero sample so inverse and positive-definiteness checks are never skipped. |
-| Binary / ternary algebraic hierarchy (`_algebra.py`) | `3` *(configurable kwarg)* | Preserves non-trivial 3-element witness coverage by default while forwarding `min_count` down the call hierarchy so callers may explicitly pass `min_count=1` or `2` for tiny finite domains (e.g., the trivial group or $\mathbb{Z}_2$). |
+| Binary / ternary algebraic hierarchy (`_magma_group.py`, `_ring_field.py`, `_groebner.py`, `_hopf_normed.py`) | `3` *(configurable kwarg)* | Preserves non-trivial 3-element witness coverage by default while forwarding `min_count` down the call hierarchy so callers may explicitly pass `min_count=1` or `2` for tiny finite domains (e.g., the trivial group or $\mathbb{Z}_2$). |
 
 #### 1.3 Four-Layer `NaN` & Non-Finite Invariance
 Because IEEE 754 evaluates every comparison involving `NaN` to `False`, all verification primitives enforce four mandatory layers of `NaN` safety:
@@ -122,30 +122,40 @@ When a verifier evaluates multiple sibling axioms within a shared loop (e.g., `l
 
 ### 2. The 8-Layer Multi-Tier Test Suite (`tests/verifications/`)
 
-The multi-layered verification harness is organized into three distinct tiers:
+The multi-layered verification harness is organized into three distinct tiers, with domain-focused subpackages under `differential/` and `mms/` and module-level `pytest.importorskip(...)` guards:
 
 ```text
 tests/
-├── algebrax/                                    # Core fast regression tests (< 2s, zero heavy deps)
-│   └── test_verification.py                     # In-tree smoke & adversarial falsification suite for algebrax.verification
-└── verifications/                               # The 8-Layer Verification Test Suite
-    ├── conftest.py                              # Pytest markers and dynamic skip-guards
+├── algebrax/                                             # Core fast regression tests (< 2s, zero heavy deps)
+│   └── test_verification.py                              # In-tree smoke & adversarial falsification suite for algebrax.verification
+└── verifications/                                        # The 8-Layer Verification Test Suite
+    ├── conftest.py                                       # Pytest markers and dynamic skip-guards
     │
-    │   ── TIER 1: EMPIRICAL & METAMORPHIC ──
-    ├── test_axiomatic_properties.py             # Hypothesis randomized property fuzzing (EP-0185)
-    ├── test_metamorphic_invariants.py           # Invariant relation tests (Stokes, dualities)
-    ├── test_differential_numpy.py               # Sparse matrix vs NumPy / SciPy (EP-0181)
-    ├── test_differential_graphs.py              # PageRank, Laplacians vs NetworkX (EP-0182)
-    ├── test_differential_sympy.py               # Exact Lie, Galois, Clifford vs SymPy (EP-0183)
-    ├── test_differential_topology_prob.py       # Simplicial complexes vs GUDHI / SciPy (EP-0184)
-    ├── test_mms_sheaves_and_categories.py       # Manufactured solutions on complex sheaves
+    │   ── TIER 1: EMPIRICAL, DIFFERENTIAL & MMS ──
+    ├── test_axiomatic_properties.py                      # Hypothesis randomized property fuzzing (EP-0185)
+    ├── test_metamorphic_invariants.py                    # Invariant relation tests (Stokes, dualities)
+    ├── differential/                                     # Comparative oracle suites (EP-0181–EP-0184, split in EP-0254)
+    │   ├── _helpers.py                                   # Shared lazy NumPy/SymPy sparse conversion adapters
+    │   ├── test_linalg_and_tensors.py                    # Matrix core, decompositions, tensors, norms, RKHS vs NumPy/SciPy
+    │   ├── test_transforms.py                            # DFT/IDFT, Hilbert, WHT, Z-transform, Lorentz, Gelfand/Fenchel
+    │   ├── test_path_semirings.py                        # Tropical, Boolean, Arctic, Bottleneck, Viterbi, Log vs CSGraph/NX
+    │   ├── test_spectral_graphs.py                       # Laplacians, Fiedler, PageRank, calculus, Forman-Ricci vs NX/SciPy
+    │   ├── test_statistical_semirings.py                 # Streaming moments, expectation, covariance vs NumPy/SciPy
+    │   ├── test_lie_galois_and_clifford.py               # Exact Q matrices, Lie, Galois, Clifford, octonions, groups vs SymPy
+    │   ├── test_representations.py                       # Character tables, CG, Molien, U_q(sl_2), quivers vs SymPy/SciPy
+    │   ├── test_polynomials_and_varieties.py             # Polynomials, autodiff, Gröbner, varieties vs SymPy
+    │   ├── test_topology.py                              # Homology, Hodge, Stokes, Helmholtz-Hodge, persistence, cohomology
+    │   └── test_probability_and_discrete.py              # Information theory, moments, Bayes/Markov, automata, metrics
+    ├── mms/                                              # Method of Manufactured Solutions & categorical laws
+    │   ├── test_sheaves_and_geometry.py                  # Sheaf harmonic extension, connections, K-theory, Langlands/p-adic
+    │   └── test_categories_and_algebra.py                # Kleisli/Kan, lattices, tries, MatrixCategory, Lawvere, quotients
     │
     │   ── TIER 2: EXACT & SEMI-FORMAL ──
-    ├── test_pit_symbolic.py                     # Schwartz–Zippel Randomized PIT (EP-0186)
+    ├── test_pit_symbolic.py                              # Schwartz–Zippel Randomized PIT (EP-0186)
     │
     │   ── TIER 3: DEDUCTIVE & CERTIFIED ──
-    ├── test_smt_z3_proofs.py                    # Two-tier grounded formal proofs via Z3 SMT solver
-    └── test_certificates.py                     # O(nnz) proof-carrying solver witnesses
+    ├── test_smt_z3_proofs.py                             # Two-tier grounded formal proofs via Z3 SMT solver
+    └── test_certificates.py                              # O(nnz) proof-carrying solver witnesses
 ```
 
 #### 2.1 Two-Tier Grounded Formal Verification & Meta-Falsification (SMT / `Z3`)
@@ -192,6 +202,7 @@ All verification tests use dedicated markers defined in `tests/verifications/con
   - [`docs/proposals/EP-0131-algebraic-law-verification.md`](EP-0131-algebraic-law-verification.md)
   - [`docs/proposals/EP-0180-multi-layered-verification-suite.md`](EP-0180-multi-layered-verification-suite.md)
   - [`docs/proposals/EP-0253-verification-engine-hardening-and-grounded-proofs.md`](EP-0253-verification-engine-hardening-and-grounded-proofs.md) (Phase 8.5 hardening)
+  - [`docs/proposals/EP-0254-ergonomics-state-safety-ecosystem-bridges-and-hygiene.md`](EP-0254-ergonomics-state-safety-ecosystem-bridges-and-hygiene.md) (Phase 8.5 module & test-suite decomposition)
 
 ---
 
@@ -223,4 +234,5 @@ None. The verification engine and test suite are actively running in CI across a
 - **2026-11-12**: Unified and elevated to single-digit foundational canon as EP-0003.
 - **2026-11-26**: Updated stale `src/algebrax/verification.py` paths to modular `src/algebrax/verification/` package, linked Phase 8.5 hardening (`EP-0253`), and promoted to `Active` status as living foundational canon.
 - **2026-11-29**: Elevated Phase 8.5 (`EP-0253`) verification invariants into living canon: added §1.1 (Precondition vs. Falsification Contract), §1.2 (Single-Use `Iterable` Safety & Finite-Domain-Safe `min_count` Tiering), §1.3 (Four-Layer `NaN` & Non-Finite Invariance), §1.4 (Independent Sibling Axiom Reporting), and §2.1 (Two-Tier Grounded Formal Verification & Meta-Falsification); updated module inventory, public verifier signatures, and Rejected Ideas.
+- **2026-11-29**: Synchronized §1 module inventory (`_magma_group.py`, `_ring_field.py`, `_groebner.py`, `_hopf_normed.py`, `_rep_group_lie.py`, `_rep_quantum_quiver.py`) and §2 `tests/verifications/` layout (`differential/` and `mms/` domain subpackages with module-level `pytest.importorskip` guards) per [EP-0254](EP-0254-ergonomics-state-safety-ecosystem-bridges-and-hygiene.md).
 

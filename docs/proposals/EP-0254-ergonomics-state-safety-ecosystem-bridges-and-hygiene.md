@@ -2,7 +2,7 @@
 title: "EP-0254: Ergonomics, State Safety, Ecosystem Bridges & Codebase Hygiene"
 description: "Fix defensive boundary and state-aliasing bugs across display, converters, probability, transforms, lattice, and group, and refactor god modules, public exports, and lint hygiene."
 icon: lucide/sparkles
-status: accepted
+status: final
 ---
 
 # EP-0254: Ergonomics, State Safety, Ecosystem Bridges & Codebase Hygiene
@@ -14,7 +14,7 @@ status: accepted
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                |
 | **Sponsor**       | Core Maintainers                                                           |
 | **Delegate**      | 💡 Feynman (Clarity), 🌿 Steward (Harmony) & 🛡️ Golem (Safety)              |
-| **Status**        | Accepted                                                                   |
+| **Status**        | Final                                                                      |
 | **Type**          | Standards Track                                                            |
 | **Created**       | 2026-11-26                                                                 |
 | **Updated**       | 2026-11-29                                                                 |
@@ -166,13 +166,13 @@ While AlgebraX's mathematical breadth has grown to 111 modules and 36.6k LOC, pe
 
 ## Reference Implementation
 
-Target files verified in the Second Grand Council Audit & Review:
+Implemented across the codebase:
 - `src/algebrax/{display.py,converters.py,lattice.py,transforms.py,probability.py}`
-- `src/algebrax/group/permutation.py`, `src/algebrax/rep/{group.py,lie.py,quiver.py}`
+- `src/algebrax/group/permutation.py`, `src/algebrax/rep/{group.py,lie.py,quantum.py,quiver.py}`
 - `src/algebrax/analysis/{__init__.py,calculus.py}`, `src/algebrax/matrix/{__init__.py,core.py}`
-- `src/algebrax/verification/{_common.py,_algebra.py,_rep.py,_topology.py,__init__.py}`
-- `tests/verifications/` (`differential/`, `mms/`, `conftest.py`), `docs/verification.md`, and `docs/proposals/EP-0003-axiomatic-verification-and-property-based-testing.md`
-- `pyproject.toml` and the 13 `src/` files containing `EP-\d{4}` references.
+- `src/algebrax/verification/{_common.py,_magma_group.py,_ring_field.py,_groebner.py,_hopf_normed.py,_rep_group_lie.py,_rep_quantum_quiver.py,_topology.py,__init__.py}`
+- `tests/algebrax/test_hygiene.py`, `tests/verifications/` (`differential/`, `mms/`, `conftest.py`), `docs/verification.md`, and `docs/proposals/EP-0003-axiomatic-verification-and-property-based-testing.md`
+- `pyproject.toml` (`F401` globally enabled) and all 13 `src/` files cleaned of `EP-\d{4}` references.
 
 ---
 
@@ -207,4 +207,5 @@ None. All Council review items (`bayes_update`, `Semiring.normalize`, `RichDispl
   * Cleanly handed off `src/algebrax/__main__.py` CLI hardening and `_registry` consumption to [`EP-0255`](EP-0255-unified-algebraic-structure-registry-and-cli.md) per Grand Council review, sequencing `EP-0254` → `EP-0255`.
 * **2026-11-29:**
   * Documented the shared `_carrier_basis` sparse-dict carrier lifting convention (`_tensor_mul_generic`, coalgebra, and Hopf verifiers from `EP-0253`) under `§3`'s `verification/_algebra.py` → `_hopf_normed.py` split specification.
+  * Completed full implementation across `display`, `converters`, `probability`, `transforms`, `lattice`, `group`, `rep`, `analysis`, `matrix`, `verification/`, and `tests/verifications/` (`differential/` + `mms/`), added `tests/algebrax/test_hygiene.py`, enabled Ruff `F401` globally, purged all `EP-\d{4}` leaks from `src/`, updated all five User Guides and verification traceability docs, verified all tests and site build, and promoted status to `Final`.
 
