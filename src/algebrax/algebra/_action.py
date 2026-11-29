@@ -76,6 +76,9 @@ class ActionAlgebra(
 class RelationActionAlgebra(ActionAlgebra[frozenset[tuple[T, T]]], Generic[T]):
     r"""Concrete Action Algebra of binary relations over a finite domain $T$.
 
+    Algebraic Signature:
+        $\langle \mathcal{P}(T \times T), \emptyset, \cup, \mathrm{Id}_T, \circ, ^*, \backslash, / \rangle$
+
     Elements are binary relations represented as `frozenset[tuple[T, T]]`.
     Operations:
         - $R + S = R \cup S$

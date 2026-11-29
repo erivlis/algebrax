@@ -505,7 +505,10 @@ def chevalley_lie_algebra(
     rank: int | None = None,
     names: Sequence[str] | None = None,
 ) -> LieAlgebra:
-    """Construct a finite-dimensional simple Lie algebra in the Chevalley basis.
+    r"""Construct a finite-dimensional simple Lie algebra in the Chevalley basis.
+
+    Algebraic Signature:
+        $\langle \mathfrak{g}(\Phi), +, [\cdot, \cdot] \rangle$
 
     Supports all Dynkin types:
     - Classical: A_n (su(n+1)), B_n (so(2n+1)), C_n (sp(2n)), D_n (so(2n)).

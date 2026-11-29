@@ -4,7 +4,7 @@ Probability, expectation, and moment semirings.
 
 import math
 
-from algebrax.algebra import DualNumberAlgebra, Semiring, StarSemiring
+from algebrax.algebra import CommSemiring, DualNumberAlgebra, Semiring, StarSemiring
 from algebrax.semiring.algebraic import (
     BinomialConvolutionSemiring,
     MultivariateBinomialConvolutionSemiring,
@@ -14,7 +14,7 @@ _INF = float('inf')
 _NEG_INF = float('-inf')
 
 
-class LogSemiring(Semiring[float], StarSemiring[float]):
+class LogSemiring(Semiring[float], CommSemiring[float], StarSemiring[float]):
     r"""The Log-Sum-Exp semiring over the extended real numbers.
 
     Algebraic Signature:
@@ -103,7 +103,10 @@ class ExpectationSemiring(DualNumberAlgebra):
     """
 
 
-class BivariateVarianceSemiring(Semiring[tuple[float, float, float, float]]):
+class BivariateVarianceSemiring(
+    Semiring[tuple[float, float, float, float]],
+    CommSemiring[tuple[float, float, float, float]],
+):
     r"""The Bivariate Second-Order Expectation and Covariance Semiring (Li & Eisner, 2009).
 
     Algebraic Signature:

@@ -5,6 +5,7 @@ Jupyter Notebook Rich Display utilities for algebrax structures.
 import html
 import inspect
 import re
+from collections.abc import Mapping
 from typing import Any, NamedTuple, Protocol, runtime_checkable
 
 from algebrax.converters import canonical_sort_keys
@@ -19,6 +20,7 @@ __all__ = [
     'extract_algebraic_signature',
     'get_algebraic_metadata',
     'semiring_card',
+    'structure_card',
 ]
 
 _MISSING = object()
@@ -145,13 +147,33 @@ _SIG_RE = re.compile(r'Algebraic Signature:\s*\$([^$]+)\$')
 
 
 class AlgebraicMeta(NamedTuple):
-    """Structured algebraic metadata extracted from a mathematical class docstring."""
+    """Structured algebraic metadata extracted from a mathematical class or factory docstring."""
 
     name: str
-    target_class: type
+    target_class: Any
     signature: str
     summary: str
     docstring: str
+
+
+def _is_entry_like(obj: Any) -> bool:
+    """Duck-type check for StructureEntry-like records without importing algebrax.registry."""
+    return (
+        not isinstance(obj, type)
+        and hasattr(obj, 'key')
+        and hasattr(obj, 'target')
+        and hasattr(obj, 'product_type')
+        and hasattr(obj, 'protocols')
+    )
+
+
+def _resolve_doc_target(cls_or_inst: Any) -> Any:
+    """Resolve an entry duck, class, routine, or instance to the docstring-bearing symbol."""
+    if _is_entry_like(cls_or_inst):
+        return cls_or_inst.target
+    if isinstance(cls_or_inst, type) or inspect.isroutine(cls_or_inst):
+        return cls_or_inst
+    return type(cls_or_inst)
 
 
 def extract_algebraic_signature(cls_or_inst: Any) -> str | None:
@@ -159,54 +181,193 @@ def extract_algebraic_signature(cls_or_inst: Any) -> str | None:
     Extract raw LaTeX algebraic signature from an object's docstring.
 
     Args:
-        cls_or_inst: A class or instance following the AMDS docstring standard.
+        cls_or_inst: A class, factory function, instance, or StructureEntry following AMDS.
 
     Returns:
         The raw LaTeX formula string (without enclosing $), or None if not found.
     """
-    doc = inspect.getdoc(cls_or_inst) or ''
+    target = _resolve_doc_target(cls_or_inst)
+    doc = inspect.getdoc(target) or ''
     match = _SIG_RE.search(doc)
-    return match.group(1).strip() if match else None
+    if match:
+        return match.group(1).strip()
+    if _is_entry_like(cls_or_inst) and cls_or_inst.product_type is not target:
+        prod_doc = inspect.getdoc(cls_or_inst.product_type) or ''
+        prod_match = _SIG_RE.search(prod_doc)
+        if prod_match:
+            return prod_match.group(1).strip()
+    return None
 
 
 def get_algebraic_metadata(cls_or_inst: Any) -> AlgebraicMeta:
     """
-    Return structured metadata extracted directly from class docstring.
+    Return structured metadata extracted directly from a class or factory docstring.
 
     Args:
-        cls_or_inst: A class or instance following the AMDS docstring standard.
+        cls_or_inst: A class, factory function, instance, or StructureEntry following AMDS.
 
     Returns:
         An AlgebraicMeta namedtuple.
     """
-    cls = cls_or_inst if isinstance(cls_or_inst, type) else type(cls_or_inst)
-    doc = inspect.getdoc(cls) or ''
-    sig = extract_algebraic_signature(cls) or r'\text{N/A}'
-    summary = doc.split('\n')[0].strip() if doc else cls.__name__
+    target = _resolve_doc_target(cls_or_inst)
+    doc = inspect.getdoc(target) or ''
+    sig = extract_algebraic_signature(cls_or_inst) or r'\text{N/A}'
+    name = getattr(target, '__name__', type(target).__name__)
+    summary = doc.split('\n')[0].strip() if doc else name
     return AlgebraicMeta(
-        name=cls.__name__,
-        target_class=cls,
+        name=name,
+        target_class=target,
         signature=sig,
         summary=summary,
         docstring=doc,
     )
 
 
-def semiring_card(semiring: Any) -> str:
+def _extract_required_params(callable_obj: Any) -> tuple[str, ...]:
+    """Derive mandatory parameter names from a class or factory signature."""
+    try:
+        sig = inspect.signature(callable_obj)
+    except (TypeError, ValueError):
+        return ()
+    required: list[str] = []
+    for param in sig.parameters.values():
+        if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+            continue
+        if param.default is inspect.Parameter.empty:
+            required.append(param.name)
+    return tuple(required)
+
+
+def _collect_mro_badges(cls: type[Any]) -> tuple[list[str], list[str]]:
+    """Collect runtime-checkable protocol and Law* badge names from a class MRO."""
+    protocols: list[str] = []
+    laws: list[str] = []
+    seen: set[str] = set()
+    for base in cls.__mro__:
+        if (
+            base is cls
+            or base is object
+            or not getattr(base, '_is_protocol', False)
+            or not getattr(base, '_is_runtime_protocol', False)
+        ):
+            continue
+        bname = base.__name__
+        if bname in seen or bname.startswith('Has'):
+            continue
+        seen.add(bname)
+        if bname.startswith('Law'):
+            laws.append(bname)
+        else:
+            protocols.append(bname)
+    return protocols, laws
+
+
+def _render_badge(text: str, bg: str, fg: str) -> str:
+    return (
+        f"<span style='display: inline-block; padding: 1px 7px; margin: 2px 4px 2px 0; "
+        f'border-radius: 999px; font-size: 11px; font-weight: 600; '
+        f"background: {bg}; color: {fg};'>{html.escape(text)}</span>"
+    )
+
+
+def _append_mro_badges(cls: type[Any], badge_parts: list[str]) -> None:
+    """Append protocol and Law* HTML badges collected from a class MRO."""
+    proto_names, law_names = _collect_mro_badges(cls)
+    for pname in proto_names:
+        badge_parts.append(_render_badge(pname, '#dcfce7', '#166534'))
+    for lname in law_names:
+        badge_parts.append(_render_badge(lname, '#fef3c7', '#92400e'))
+
+
+def _collect_entry_card_data(obj: Any) -> tuple[list[str], list[tuple[str, str, str]]]:
+    """Collect HTML badges and table rows for a duck-typed StructureEntry."""
+    badge_parts: list[str] = []
+    rows: list[tuple[str, str, str]] = []
+    domain = getattr(obj, 'domain', '')
+    kind = getattr(obj, 'kind', '')
+    if domain:
+        badge_parts.append(_render_badge(str(domain), '#dbeafe', '#1e40af'))
+    if kind:
+        badge_parts.append(_render_badge(str(kind), '#ede9fe', '#5b21b6'))
+    for proto in getattr(obj, 'protocols', ()):
+        badge_parts.append(_render_badge(getattr(proto, '__name__', str(proto)), '#dcfce7', '#166534'))
+    for law in getattr(obj, 'laws', ()):
+        badge_parts.append(_render_badge(getattr(law, '__name__', str(law)), '#fef3c7', '#92400e'))
+    req_params = tuple(getattr(obj, 'required_params', ()))
+    if req_params:
+        rows.append(('Required params:', html.escape(', '.join(req_params)), '#7c2d12'))
+    else:
+        rows.append(('Constructor:', 'zero-arg', '#15803d'))
+    return badge_parts, rows
+
+
+def _noncallable_attr(obj: Any, attr: str) -> tuple[bool, Any]:
+    """Return (True, value) if obj has a non-callable attribute named attr, else (False, None)."""
+    val = getattr(obj, attr, _MISSING)
+    if val is _MISSING or callable(val):
+        return False, None
+    return True, val
+
+
+def _collect_instance_card_data(obj: Any) -> tuple[list[str], list[tuple[str, str, str]]]:
+    """Collect HTML badges and identity rows for a concrete structure instance."""
+    badge_parts: list[str] = []
+    rows: list[tuple[str, str, str]] = []
+    _append_mro_badges(type(obj), badge_parts)
+
+    has_zero, zero_val = _noncallable_attr(obj, 'zero')
+    if has_zero:
+        rows.append(('Identity &oplus; (zero):', html.escape(str(zero_val)), '#0369a1'))
+    has_one, one_val = _noncallable_attr(obj, 'one')
+    if has_one:
+        rows.append(('Identity &otimes; (one):', html.escape(str(one_val)), '#15803d'))
+    has_id, id_val = _noncallable_attr(obj, 'identity')
+    if has_id and not has_zero:
+        rows.append(('Identity:', html.escape(str(id_val)), '#0369a1'))
+    has_bot, bot_val = _noncallable_attr(obj, 'bottom')
+    if has_bot:
+        rows.append(('Bottom (&perp;):', html.escape(str(bot_val)), '#475569'))
+    has_top, top_val = _noncallable_attr(obj, 'top')
+    if has_top:
+        rows.append(('Top (&top;):', html.escape(str(top_val)), '#475569'))
+    return badge_parts, rows
+
+
+def structure_card(obj: Any, *, extra_rows: Mapping[str, Any] | None = None) -> str:
     """
-    Return HTML card summarizing a semiring's properties for Jupyter Notebooks.
+    Return an HTML summary card for any algebraic structure instance, class, factory, or entry.
+
+    Uses pure AMDS docstring reflection and lightweight attribute/MRO inspection without
+    importing `algebrax.registry` or domain-specific modules.
 
     Args:
-        semiring: An instance of a Semiring.
+        obj: A structure instance, class, factory callable, or `StructureEntry`.
+        extra_rows: Optional mapping of additional `label -> value` rows to append.
 
     Returns:
-        HTML string representation of the semiring card.
+        HTML string representation of the structure card (all user values HTML-escaped).
     """
-    meta = get_algebraic_metadata(semiring)
-    zero_val = html.escape(str(getattr(semiring, 'zero', 'N/A')))
-    one_val = html.escape(str(getattr(semiring, 'one', 'N/A')))
+    meta = get_algebraic_metadata(obj)
     safe_name = html.escape(meta.name)
     safe_summary = html.escape(meta.summary)
+
+    if _is_entry_like(obj):
+        badge_parts, rows = _collect_entry_card_data(obj)
+    elif isinstance(obj, type) or inspect.isroutine(obj):
+        badge_parts, rows = [], []
+        if isinstance(obj, type):
+            _append_mro_badges(obj, badge_parts)
+        req_params = _extract_required_params(obj)
+        if req_params:
+            rows.append(('Required params:', html.escape(', '.join(req_params)), '#7c2d12'))
+    else:
+        badge_parts, rows = _collect_instance_card_data(obj)
+
+    if extra_rows:
+        for label, value in extra_rows.items():
+            rows.append((f'{html.escape(str(label))}:', html.escape(str(value)), '#0f172a'))
+
+    badges_block = f"<div style='margin-top: 6px;'>{''.join(badge_parts)}</div>" if badge_parts else ''
 
     math_block = ''
     if meta.signature != r'\text{N/A}':
@@ -219,19 +380,42 @@ def semiring_card(semiring: Any) -> str:
             f'</div>'
         )
 
-    card = (
+    rows_html = ''
+    if rows:
+        row_items = ''.join(
+            f"<tr><td style='color: #64748b; padding: 3px 8px 3px 0;'>{lbl}</td>"
+            f"<td style='font-weight: bold; color: {color};'><code>{val}</code></td></tr>"
+            for lbl, val, color in rows
+        )
+        rows_html = (
+            f"<table style='width: 100%; border-collapse: collapse; font-family: monospace; font-size: 13px;'>"
+            f'{row_items}'
+            f'</table>'
+        )
+
+    return (
         f"<div style='border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; "
-        f'font-family: system-ui, -apple-system, sans-serif; max-width: 520px; '
+        f'font-family: system-ui, -apple-system, sans-serif; max-width: 560px; '
         f"background-color: #f8fafc; box-shadow: 0 1px 3px rgba(0,0,0,0.1);'>"
         f"<div style='font-size: 16px; font-weight: bold; color: #0f172a;'>{safe_name}</div>"
         f"<div style='font-size: 13px; color: #475569; margin-top: 2px;'>{safe_summary}</div>"
+        f'{badges_block}'
         f'{math_block}'
-        f"<table style='width: 100%; border-collapse: collapse; font-family: monospace; font-size: 13px;'>"
-        f"<tr><td style='color: #64748b; padding: 3px 0;'>Identity &oplus; (zero):</td>"
-        f"<td style='font-weight: bold; color: #0369a1;'><code>{zero_val}</code></td></tr>"
-        f"<tr><td style='color: #64748b; padding: 3px 0;'>Identity &otimes; (one):</td>"
-        f"<td style='font-weight: bold; color: #15803d;'><code>{one_val}</code></td></tr>"
-        f'</table>'
+        f'{rows_html}'
         f'</div>'
     )
-    return card
+
+
+def semiring_card(semiring: Any) -> str:
+    """
+    Return HTML card summarizing a semiring's properties for Jupyter Notebooks.
+
+    Delegates directly to `structure_card(semiring)`.
+
+    Args:
+        semiring: An instance of a Semiring.
+
+    Returns:
+        HTML string representation of the semiring card.
+    """
+    return structure_card(semiring)

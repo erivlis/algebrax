@@ -6,12 +6,12 @@ import operator
 from numbers import Number
 from typing import TypeVar
 
-from algebrax.algebra import Semiring
+from algebrax.algebra import CommSemiring, Semiring
 
 T_num = TypeVar('T_num', bound=float | int | complex | Number)
 
 
-class StandardSemiring(Semiring[T_num]):
+class StandardSemiring(Semiring[T_num], CommSemiring[T_num]):
     r"""The standard arithmetic semiring (unital ring) over numbers.
 
     Algebraic Signature:
@@ -74,7 +74,7 @@ class StandardSemiring(Semiring[T_num]):
         return self.one / (self.one - a)
 
 
-class ModularSemiring(Semiring[int]):
+class ModularSemiring(Semiring[int], CommSemiring[int]):
     r"""The modular integer ring $\mathbb{Z}/p\mathbb{Z}$.
 
     Algebraic Signature:

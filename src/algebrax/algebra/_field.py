@@ -82,6 +82,9 @@ class Field(
 class StandardField(Field[V]):
     r"""Typeclass implementation of `Field` for standard numeric types.
 
+    Algebraic Signature:
+        $\langle \mathbb{K}, 0, \operatorname{is\_zero}, +, -, 1, \cdot, ^{-1} \rangle$
+
     Supports `float`, `Fraction`, `complex`, and arbitrary floating-point/exact types.
     """
 
@@ -155,6 +158,9 @@ def _is_prime(n: int) -> bool:
 
 class ModularField(Field[int]):
     r"""Finite Galois field $\mathbb{F}_p = \mathbb{Z}/p\mathbb{Z}$ for prime $p$.
+
+    Algebraic Signature:
+        $\langle \mathbb{F}_p, 0, \operatorname{is\_zero}, + \pmod p, -, 1, \cdot \pmod p, ^{-1} \rangle$
 
     Carriers are unboxed native Python integers $0 \le k < p$.
     Arithmetic is performed strictly modulo $p$ with zero object allocation.

@@ -7,7 +7,7 @@ import math
 from typing import Any, TypeVar
 
 from algebrax.algebra._monoid_algebra import MonoidAlgebraSemiring
-from algebrax.algebra._semiring import Semiring
+from algebrax.algebra._semiring import CommSemiring, Semiring
 from algebrax.semiring.arithmetic import StandardSemiring
 
 T = TypeVar('T', bound=float | int | complex)
@@ -95,7 +95,10 @@ def _get_pascal_table(order: int) -> tuple[tuple[int, ...], ...]:
     return tuple(tuple(math.comb(n, k) for k in range(n + 1)) for n in range(order + 1))
 
 
-class BinomialConvolutionSemiring(Semiring[tuple[float, ...]]):
+class BinomialConvolutionSemiring(
+    Semiring[tuple[float, ...]],
+    CommSemiring[tuple[float, ...]],
+):
     r"""Universal 1D Binomial Convolution Semiring over $\mathbb{R}[\varepsilon]/(\varepsilon^{K+1})$.
 
     Algebraic Signature:
@@ -203,7 +206,10 @@ def _multivariate_transition(
     return gamma, coeff
 
 
-class MultivariateBinomialConvolutionSemiring(Semiring[dict[tuple[int, ...], float]]):
+class MultivariateBinomialConvolutionSemiring(
+    Semiring[dict[tuple[int, ...], float]],
+    CommSemiring[dict[tuple[int, ...], float]],
+):
     r"""Multivariate Binomial Convolution Semiring over truncated polynomials.
 
     Algebraic Signature:

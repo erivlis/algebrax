@@ -2,7 +2,7 @@
 Bounded structures semirings.
 """
 
-from algebrax.algebra import Semiring, StarSemiring
+from algebrax.algebra import CommSemiring, Semiring, StarSemiring
 
 
 class StringSemiring(Semiring[set[str]]):
@@ -53,7 +53,7 @@ class StringSemiring(Semiring[set[str]]):
         return a
 
 
-class KCollapsedSemiring(Semiring[int], StarSemiring[int]):
+class KCollapsedSemiring(Semiring[int], CommSemiring[int], StarSemiring[int]):
     r"""The $K$-Collapsed Bounded Counting Semiring.
 
     Algebraic Signature:

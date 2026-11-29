@@ -690,6 +690,9 @@ def cap_product(
 class CochainAlgebra(Algebra[V, Cochain[K, V]]):
     r"""Associative differential graded algebra of simplicial cochains under the
     Alexander-Whitney cup product $\smile$.
+
+    Algebraic Signature:
+        $\langle R, C^*(K; R), \cdot_s, \mathbf{0}, +, -, \mathbf{1}_{K_0}, \smile \rangle$
     """
 
     def __init__(self, complex: SimplicialComplex, coefficient_ring: Ring[V]):

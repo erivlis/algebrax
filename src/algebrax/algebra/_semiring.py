@@ -7,7 +7,10 @@ Algebraic Signatures:
     KleeneAlgebra: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^* \rangle$ with $a \oplus a = a$
 """
 
+import inspect
+from collections.abc import Mapping
 from functools import cache
+from types import MappingProxyType
 from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
 
 from algebrax.algebra._helpers import nsum as _nsum
@@ -24,6 +27,20 @@ from algebrax.algebra._mixins import (
 )
 
 V = TypeVar('V')
+
+
+def _required_init_params(target_cls: type[Any]) -> tuple[str, ...]:
+    """Return mandatory constructor parameter names for target_cls."""
+    try:
+        sig = inspect.signature(target_cls)
+    except (TypeError, ValueError):
+        return ()
+    return tuple(
+        p.name
+        for p in sig.parameters.values()
+        if p.kind not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
+        and p.default is inspect.Parameter.empty
+    )
 
 
 @runtime_checkable
@@ -76,20 +93,20 @@ class Semiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], Protocol):
 
     @staticmethod
     @cache
-    def registry() -> dict[str, Any]:
-        """Return a registry of all built-in semirings with parsed AMDS metadata."""
+    def registry() -> Mapping[str, Any]:
+        """Return a read-only registry of all built-in semirings with parsed AMDS metadata."""
         from algebrax.display import get_algebraic_metadata
 
         cat = Semiring.catalog()
-        return {name: get_algebraic_metadata(cls) for name, cls in cat.items()}
+        return MappingProxyType({name: get_algebraic_metadata(cls) for name, cls in cat.items()})
 
     @staticmethod
     @cache
-    def catalog() -> dict[str, type['Semiring']]:
-        """Return a discoverable registry of all built-in semiring types.
+    def catalog() -> Mapping[str, type['Semiring']]:
+        """Return a read-only discoverable registry of all built-in semiring types.
 
         Returns:
-            A dictionary mapping human-readable semiring names to their class types.
+            A read-only mapping from human-readable semiring names to their class types.
         """
         from algebrax.semiring._registry import semiring_catalog
 
@@ -111,6 +128,7 @@ class Semiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], Protocol):
 
         Handles None (returns default), class types (instantiates),
         string catalog keys (e.g. 'Tropical', 'boolean'), or existing instances.
+        Raises a descriptive TypeError if a parameterized semiring class is passed by name or class.
         """
         if s is None:
             return cls.default()  # type: ignore[return-value]
@@ -121,9 +139,28 @@ class Semiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], Protocol):
             key = s.lower().removesuffix('semiring')
             if key not in lookup:
                 raise KeyError(f"Unknown semiring '{s}'. Available: {list(cat.keys())}")
-            return lookup[key]()  # type: ignore[return-value]
+            target_cls = lookup[key]
+            req = _required_init_params(target_cls)
+            if req:
+                params = ', '.join(req)
+                raise TypeError(
+                    f"Semiring '{s}' ({target_cls.__name__}) requires constructor parameters "
+                    f'({params}) and cannot be instantiated by name alone. '
+                    f'Instantiate {target_cls.__name__}({params}) directly instead.'
+                )
+            return target_cls()  # type: ignore[return-value]
 
-        return s() if isinstance(s, type) else s
+        if isinstance(s, type):
+            req = _required_init_params(s)
+            if req:
+                params = ', '.join(req)
+                raise TypeError(
+                    f'Semiring class {s.__name__} requires constructor parameters ({params}) '
+                    f'and cannot be instantiated with zero arguments.'
+                )
+            return s()
+
+        return s
 
     create = normalize
 

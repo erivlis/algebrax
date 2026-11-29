@@ -711,6 +711,9 @@ def dynkin_quiver(
 ) -> FiniteQuiver[int, str]:
     r"""Build a canonical simply-laced ADE Dynkin quiver ($A_n, D_n, E_6, E_7, E_8$)
     matching the vertex ordering of `algebrax.lie.RootSystem`.
+
+    Algebraic Signature:
+        $Q_{\mathrm{ADE}} = \langle V_Q, E_Q, s, t \rangle$
     """
     fam = family.upper().strip()
     if fam not in ('A', 'D', 'E6', 'E7', 'E8'):
@@ -756,6 +759,9 @@ def dynkin_quiver(
 def kronecker_quiver(num_arrows: int = 2) -> FiniteQuiver[int, str]:
     r"""Build the $m$-arrow Kronecker quiver $0 \rightrightarrows 1$.
 
+    Algebraic Signature:
+        $K_m = \langle \{0, 1\}, \{a_0, \dots, a_{m-1}\}, s, t \rangle$
+
     `m=1` is $A_2$ (finite), `m=2` is $\widetilde{A}_1$ (tame), and `m>=3` is wild.
     """
     if num_arrows < 1:
@@ -764,7 +770,11 @@ def kronecker_quiver(num_arrows: int = 2) -> FiniteQuiver[int, str]:
 
 
 def cycle_quiver(n: int) -> FiniteQuiver[int, str]:
-    r"""Build the oriented $n$-cycle quiver $\widetilde{A}_{n-1}$ ($n \ge 1$; $n=1$ is the Jordan self-loop quiver)."""
+    r"""Build the oriented $n$-cycle quiver $\widetilde{A}_{n-1}$ ($n \ge 1$; $n=1$ is the Jordan self-loop quiver).
+
+    Algebraic Signature:
+        $\widetilde{A}_{n-1} = \langle \mathbb{Z}_n, \{e_0, \dots, e_{n-1}\}, s, t \rangle$
+    """
     if n < 1:
         raise ValueError(f'cycle_quiver requires n >= 1, got {n}.')
     return FiniteQuiver.from_edges(tuple(range(n)), [(f'e{i}', i, (i + 1) % n) for i in range(n)])

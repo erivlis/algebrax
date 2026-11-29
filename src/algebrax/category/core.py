@@ -92,6 +92,9 @@ class Functor(
 class OppositeCategory(Category[Obj, Mor], Generic[Obj, Mor]):
     r"""The categorical dual (opposite category) $\mathcal{C}^{\mathrm{op}}$ of a category $\mathcal{C}$.
 
+    Algebraic Signature:
+        $\mathcal{C}^{\text{op}} = \langle \text{Obj}, \text{Hom}^{\text{op}}, \text{id}, \circ^{\text{op}} \rangle$
+
     Reverses the direction of all morphisms without boxing carrier elements:
         - $\mathrm{source}_{\mathcal{C}^{\mathrm{op}}}(f) = \mathrm{target}_{\mathcal{C}}(f)$
         - $\mathrm{target}_{\mathcal{C}^{\mathrm{op}}}(f) = \mathrm{source}_{\mathcal{C}}(f)$

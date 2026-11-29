@@ -82,6 +82,9 @@ def _path_target(quiver: FiniteQuiverProtocol[V, E], path_key: tuple[V, tuple[E,
 class PathAlgebra(QuotientMonoidAlgebra[tuple[V, tuple[E, ...]], T], Generic[V, E, T]):
     r"""Associative path algebra $K Q$ of a finite quiver $Q = (V_Q, E_Q, s, t)$.
 
+    Algebraic Signature:
+        $\langle K, K Q, \cdot_s, \mathbf{0}, +, -, \mathbf{1}_{KQ}, \cdot \rangle$
+
     Carrier:
         Unboxed sparse dictionaries `dict[tuple[V, tuple[E, ...]], T]` mapping canonical path keys
         `(start_vertex, (e_1, ..., e_k))` to scalar coefficients in $K$.

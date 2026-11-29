@@ -15,6 +15,9 @@ from algebrax.typing import SparseVector
 class SimplicialChainCoalgebra(Coalgebra[float, SparseVector[tuple[int, ...], float]]):
     r"""Simplicial chain complex $C_*(K)$ equipped with the Alexander-Whitney coproduct.
 
+    Algebraic Signature:
+        $\langle \mathbb{R}, C_*(K), \cdot_s, \mathbf{0}, +, -, \Delta_{\mathrm{AW}}, \epsilon \rangle$
+
     - Carrier: `dict[tuple[int, ...], float]` (Sparse linear combination of oriented simplices).
     - Coproduct: Alexander-Whitney diagonal approximation $\Delta: C_*(K) \to C_*(K) \otimes C_*(K)$.
     - Counit: $\epsilon([v_0]) = 1$, $\epsilon(\sigma) = 0$ for $\dim(\sigma) \ge 1$.

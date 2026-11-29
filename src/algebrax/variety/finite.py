@@ -179,6 +179,9 @@ def boolean_variety(
 ) -> AffineVariety[int]:
     r"""Construct a Boolean variety in $\mathbb{F}_2[x_1, \dots, x_n] / \langle x_i^2 + x_i \rangle$.
 
+    Algebraic Signature:
+        $V(I) \subseteq \mathbb{F}_2^n,\; \mathbb{F}_2[V] = \mathbb{F}_2[x_1,\dots,x_n]/(I + \langle x_i^2+x_i \rangle)$
+
     Automatically adjoins the field equations $x_i^2 + x_i = 0$ over `ModularField(2)` so the
     coordinate ring encodes exact Boolean functions on $\{0, 1\}^n$.
 

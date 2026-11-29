@@ -15,8 +15,14 @@ V = TypeVar('V')
 
 
 def _is_divergent_inf(value: Any, semiring: Semiring[Any]) -> bool:
-    """Return True when value is a divergent float infinity distinct from semiring zero and one."""
-    return isinstance(value, float) and math.isinf(value) and value != semiring.one and value != semiring.zero
+    """Return True when value is a divergent float infinity (or tuple containing one) distinct from zero and one."""
+    if value == semiring.one or value == semiring.zero:
+        return False
+    if isinstance(value, float):
+        return math.isinf(value)
+    if isinstance(value, tuple):
+        return any(isinstance(x, float) and math.isinf(x) for x in value)
+    return False
 
 
 def _check_identities_and_annihilation(
@@ -498,112 +504,14 @@ def get_semiring_samples(semiring_name: str) -> tuple[Semiring, list[Any]]:
     Helper to instantiate a semiring by name and return a set of valid sample elements
     for property-based law testing.
     """
-    from algebrax.semiring import (
-        ArcticSemiring,
-        BinomialConvolutionSemiring,
-        BivariateVarianceSemiring,
-        BooleanSemiring,
-        BottleneckSemiring,
-        CliffordAlgebra,
-        DigitalSemiring,
-        DualNumberAlgebra,
-        ExpectationSemiring,
-        GaloisField,
-        GeneralizedCliffordAlgebra,
-        KCollapsedSemiring,
-        KnotSemiring,
-        KurtosisSemiring,
-        LogSemiring,
-        LukasiewiczSemiring,
-        MinTimesSemiring,
-        ModularSemiring,
-        MonoidAlgebraSemiring,
-        MultivariateBinomialConvolutionSemiring,
-        MultivariateMomentSemiring,
-        PolynomialAlgebra,
-        ProvenanceSemiring,
-        QuantumCliffordAlgebra,
-        QuotientMonoidAlgebraSemiring,
-        ReliabilitySemiring,
-        SkewnessSemiring,
-        StandardSemiring,
-        StatisticalMomentSemiring,
-        StringSemiring,
-        TropicalSemiring,
-        VarianceSemiring,
-        ViterbiSemiring,
-    )
+    from algebrax.semiring import Semiring as SemiringProtocol
+    from algebrax.semiring._registry import _LEGACY_TO_REGISTRY_KEYS
+    from algebrax.verification._registry_bridge import get_structure_fixture
 
-    catalog_map = {
-        'Standard': (StandardSemiring[float](), [0.0, 1.0, 2.5, -3.0, 0.5]),
-        'Modular': (ModularSemiring(5), [0, 1, 2, 3, 4]),
-        'Tropical': (TropicalSemiring(), [float('inf'), 0.0, 1.5, 4.0, 10.0]),
-        'Arctic': (ArcticSemiring(), [float('-inf'), 0.0, 2.0, 5.5, 12.0]),
-        'Viterbi': (ViterbiSemiring(), [0.0, 1.0, 0.5, 0.8, 0.2]),
-        'Reliability': (ReliabilitySemiring(), [0.0, 1.0, 0.5, 0.8, 0.2]),
-        'Bottleneck': (BottleneckSemiring(), [float('-inf'), float('inf'), 0.0, 3.5, 10.0]),
-        'MinTimes': (MinTimesSemiring(), [float('inf'), 1.0, 0.5, 2.0, 3.0]),
-        'Boolean': (BooleanSemiring(), [False, True]),
-        'Lukasiewicz': (LukasiewiczSemiring(), [0.0, 1.0, 0.3, 0.7, 0.5]),
-        'Log': (LogSemiring(), [float('-inf'), 0.0, -1.2, -0.5, -3.0]),
-        'Expectation': (ExpectationSemiring(), [(0.0, 0.0), (1.0, 0.0), (0.5, 1.5), (0.8, 2.0)]),
-        'Variance': (
-            VarianceSemiring(),
-            [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.5, 1.0, 2.0), (0.8, 0.5, 1.5)],
-        ),
-        'BivariateVariance': (
-            BivariateVarianceSemiring(),
-            [(0.0, 0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0), (0.5, 1.0, 1.0, 2.0)],
-        ),
-        'Skewness': (
-            SkewnessSemiring(),
-            [(0.0, 0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0), (0.5, 1.0, 2.0, 3.0), (0.8, 0.5, 1.5, 2.5)],
-        ),
-        'Kurtosis': (
-            KurtosisSemiring(),
-            [(0.0, 0.0, 0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0, 0.0), (0.5, 1.0, 2.0, 3.0, 4.0)],
-        ),
-        'StatisticalMoment': (
-            StatisticalMomentSemiring(order=2),
-            [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.5, 1.0, 2.0), (0.8, 0.5, 1.5)],
-        ),
-        'BinomialConvolution': (
-            BinomialConvolutionSemiring(order=2),
-            [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.5, 1.0, 2.0), (0.8, 0.5, 1.5)],
-        ),
-        'MultivariateBinomialConvolution': (
-            MultivariateBinomialConvolutionSemiring(num_vars=2, order=2),
-            [{}, {(0, 0): 1.0}, {(1, 0): 0.5, (0, 1): 1.0}, {(0, 0): 0.5, (1, 1): 0.2}],
-        ),
-        'MultivariateMoment': (
-            MultivariateMomentSemiring(num_vars=2, order=2),
-            [{}, {(0, 0): 1.0}, {(1, 0): 0.5, (0, 1): 1.0}, {(0, 0): 0.5, (1, 1): 0.2}],
-        ),
-        'DualNumber': (DualNumberAlgebra(), [(0.0, 0.0), (1.0, 0.0), (2.0, 1.0), (3.5, 0.5)]),
-        'String': (StringSemiring(), [set(), {''}, {'a'}, {'b'}, {'a', 'b'}]),
-        'KCollapsed': (KCollapsedSemiring(k=5), [0, 1, 2, 5]),
-        'Digital': (DigitalSemiring(), [0, float('inf'), 12, 34, 105]),
-        'MonoidAlgebra': (MonoidAlgebraSemiring(StandardSemiring[int]()), [{}, {0: 1}, {0: 2, 1: 3}, {1: 4}]),
-        'Knot': (KnotSemiring(), [{}, {'U': 1}, {'3_1': 2}, {'U': 1, '3_1': 1}]),
-        'Polynomial': (PolynomialAlgebra(StandardSemiring[int]()), [{}, {0: 1}, {0: 2, 1: 3, 2: 1}]),
-        'Provenance': (ProvenanceSemiring(), [{}, {(): 1}, {('x',): 2}, {('x', 'y'): 1}]),
-        'QuotientMonoidAlgebra': (
-            QuotientMonoidAlgebraSemiring(StandardSemiring[int]()),
-            [{}, {0: 1}, {1: 2}],
-        ),
-        'Clifford': (CliffordAlgebra(3, 0, 0), [{}, {(): 1.0}, {(1,): 2.0}, {(1, 2): 3.0}]),
-        'GaloisField': (GaloisField(2), [{}, {0: 1}, {0: 1, 1: 1}]),
-        'GeneralizedClifford': (
-            GeneralizedCliffordAlgebra(n_order=3, num_generators=2),
-            [{}, {(0, 0): 1.0 + 0j}, {(1, 0): 1.0 + 0j}, {(0, 1): 2.0 + 0j}, {(1, 1): 1.0 + 0.5j}],
-        ),
-        'QuantumClifford': (
-            QuantumCliffordAlgebra(q=0.5, num_generators=2, signatures=(0.0, 0.0)),
-            [{}, {(0, 0): 1.0 + 0j}, {(1, 0): 1.0 + 0j}, {(0, 1): 2.0 + 0j}, {(1, 1): 1.0 + 0.5j}],
-        ),
-    }
+    available = SemiringProtocol.catalog()
+    if semiring_name not in available:
+        raise ValueError(f"Unknown semiring name '{semiring_name}'. Available: {list(available.keys())}")
 
-    if semiring_name not in catalog_map:
-        raise ValueError(f"Unknown semiring name '{semiring_name}'. Available: {list(catalog_map.keys())}")
-
-    return catalog_map[semiring_name]
+    registry_key = _LEGACY_TO_REGISTRY_KEYS.get(semiring_name, semiring_name)
+    fixture = get_structure_fixture(registry_key)
+    return fixture.instance, list(fixture.samples)

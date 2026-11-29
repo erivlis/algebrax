@@ -74,6 +74,9 @@ class CartesianClosedCategory(
 class FiniteSetCCC(CartesianClosedCategory[FiniteObj, FiniteMor]):
     r"""Concrete Cartesian Closed Category $\mathbf{FinSet}$ of finite sets and total functions.
 
+    Algebraic Signature:
+        $\mathbf{FinSet} = \langle \mathrm{Obj}, \mathrm{Hom}, \mathrm{id}, \circ, \mathbf{1}, \times, C^B \rangle$
+
     Carrier Conventions (Unboxed):
         - Objects (`FiniteObj`): `frozenset` of hashable elements.
         - Morphisms (`FiniteMor`): Triples `(dom, cod, mapping_dict)` representing $f: \mathrm{dom} \to \mathrm{cod}$.

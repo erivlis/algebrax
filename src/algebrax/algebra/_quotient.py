@@ -24,6 +24,9 @@ R = TypeVar('R')
 class QuotientSemiring(Semiring[V], Generic[V]):
     r"""Canonical quotient semiring $S / I$ reduced modulo an ideal or congruence reducer $I$.
 
+    Algebraic Signature:
+        $\langle S / I, \mathbf{0}_{S/I}, +_{S/I}, \mathbf{1}_{S/I}, \cdot_{S/I} \rangle$
+
     All operations are evaluated in the ambient `base_semiring` and immediately projected
     to canonical normal form via `ideal.reduce(x)` with zero wrapper allocation.
     """

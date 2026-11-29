@@ -27,6 +27,9 @@ PathMor = tuple[Any, ...]
 class SimplicialPathGroupoid(Groupoid[Any, PathMor]):
     r"""Fundamental path groupoid $\Pi_1(K)$ over a simplicial complex $K$.
 
+    Algebraic Signature:
+        $\Pi_1(K) = \langle K_0, \mathrm{Paths}(K)/{\sim}, \mathrm{id}, \circ, ^{-1} \rangle$
+
     Algebraic Laws (Up to Homotopy $\sim$, Diagrammatic Order `compose(f, g)` = $f ; g$):
         - Identity: $\mathrm{id}_v = (v,)$ with
           $\mathrm{compose}(\mathrm{id}_a, p) = p = \mathrm{compose}(p, \mathrm{id}_b)$.

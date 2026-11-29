@@ -127,6 +127,9 @@ class HopfAlgebra(
 class GroupHopfAlgebra(MonoidAlgebra[Any, T], HopfAlgebra[T, SparseVector[Any, T]], Generic[T]):
     r"""Group Hopf algebra $R[G]$ over unboxed sparse group linear combinations `dict[G, T]`.
 
+    Algebraic Signature:
+        $\langle R, R[G], \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot, \Delta, \epsilon, S \rangle$
+
     - Multiplication: Group convolution $g \cdot h$ (inherited from `MonoidAlgebra`).
     - Coproduct: $\Delta(\sum c_g g) = \sum c_g (g \otimes g)$ (all group elements are group-like).
     - Counit: $\epsilon(\sum c_g g) = \sum c_g$.
@@ -180,6 +183,9 @@ class GroupHopfAlgebra(MonoidAlgebra[Any, T], HopfAlgebra[T, SparseVector[Any, T
 
 class DividedPowerCoalgebra(Coalgebra[float, SparseVector[int, float]]):
     r"""Divided power coalgebra $\Gamma(x) = \bigoplus_{n \ge 0} R \cdot x^{[n]}$.
+
+    Algebraic Signature:
+        $\langle \mathbb{R}, \Gamma(x), \cdot_s, \mathbf{0}, +, -, \Delta, \epsilon \rangle$
 
     Coproduct:
         $$\Delta(x^{[n]}) = \sum_{k=0}^n x^{[k]} \otimes x^{[n-k]}$$

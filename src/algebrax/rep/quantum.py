@@ -171,6 +171,9 @@ def _embed_r13_operator(
 class QuantumSL2(HopfAlgebra[complex, QuantumElement]):
     r"""Drinfeld-Jimbo quantum enveloping algebra $U_q(\mathfrak{sl}_2)$ as a `HopfAlgebra`.
 
+    Algebraic Signature:
+        $\langle \mathbb{C}, U_q(\mathfrak{sl}_2), \cdot_s, 0, +, -, 1, \cdot, \Delta, \epsilon, S \rangle$
+
     Elements are represented over the Poincare-Birkhoff-Witt (PBW) ordered basis
     $\{E^a K^b F^c \mid a, c \in \mathbb{Z}_{\ge 0},\; b \in \mathbb{Z}\}$ as unboxed sparse
     dictionaries `dict[tuple[int, int, int], complex]` mapping `(a, b, c) -> coeff`.

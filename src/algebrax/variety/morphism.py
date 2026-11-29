@@ -247,6 +247,9 @@ def syzygy_variety(
 ) -> AffineVariety[V]:
     r"""Compute the GIT quotient / syzygy variety $V // G \subseteq k^m$ of invariant polynomials.
 
+    Algebraic Signature:
+        $V // G = V(I_{\mathrm{syz}}) \subseteq k^m, \quad k[V // G] = k[y_1, \dots, y_m] / I_{\mathrm{syz}}$
+
     Constructs the tag-variable ideal
     $\langle y_1 - \pi_1(x), \dots, y_m - \pi_m(x) \rangle \triangleleft k[x_1, \dots, x_n, y_1, \dots, y_m]$
     and eliminates $x_1, \dots, x_n$ via a `lex` Gröbner basis to return the variety of
@@ -287,6 +290,9 @@ def plucker_grassmannian_variety(
     n_ambient: int,
 ) -> AffineVariety[V]:
     r"""Construct the affine cone over the Grassmannian $\operatorname{Gr}(k, n)$ cut out by Plücker relations.
+
+    Algebraic Signature:
+        $\widehat{\operatorname{Gr}}(k, n) = V(I_{\mathrm{Pl\ddot{u}cker}}) \subseteq k^{\binom{n}{k}}$
 
     Ambient coordinates correspond to the $\binom{n}{k}$ sorted $k$-subsets
     $I \subset \{0, \dots, n-1\}$ in lexicographic order. For every $(k-1)$-subset $I$

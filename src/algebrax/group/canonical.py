@@ -23,7 +23,11 @@ G2 = TypeVar('G2', bound=Hashable)
 
 
 def cyclic_group(n: int) -> FiniteCommGroup[int]:
-    r"""Construct the cyclic group $C_n = \langle \{0, \dots, n-1\}, 0, + \bmod n \rangle$."""
+    r"""Construct the cyclic group $C_n = \langle \{0, \dots, n-1\}, 0, + \bmod n \rangle$.
+
+    Algebraic Signature:
+        $\langle \mathbb{Z}/n\mathbb{Z}, 0, + \bmod n, - \rangle$
+    """
     if n < 1:
         raise ValueError(f'Cyclic group order n must be >= 1, got {n}.')
     return FiniteCommGroup(
@@ -77,7 +81,11 @@ def dihedral_inv(n: int) -> Callable[[str], str]:
 
 
 def dihedral_group(n: int) -> FiniteGroup[str]:
-    r"""Construct the dihedral group $D_{2n}$ of order $2n$ (`FiniteCommGroup` for $n \le 2$)."""
+    r"""Construct the dihedral group $D_{2n}$ of order $2n$ (`FiniteCommGroup` for $n \le 2$).
+
+    Algebraic Signature:
+        $\langle D_{2n}, r_0, \cdot, ^{-1} \rangle$
+    """
     elems = tuple(dihedral_elements(n))
     mul_fn = dihedral_mul(n)
     inv_fn = dihedral_inv(n)
@@ -144,7 +152,11 @@ def quaternion_inv(a: str) -> str:
 
 
 def quaternion_group() -> FiniteGroup[str]:
-    """Construct the quaternion group $Q_8$ of order 8 as a `FiniteGroup`."""
+    r"""Construct the quaternion group $Q_8$ of order 8 as a `FiniteGroup`.
+
+    Algebraic Signature:
+        $\langle Q_8, 1, \cdot, ^{-1} \rangle$
+    """
     return FiniteGroup(
         elements=tuple(quaternion_elements()),
         identity='1',
@@ -184,7 +196,11 @@ def symmetric_inv(p: tuple[int, ...]) -> tuple[int, ...]:
 
 
 def symmetric_group(n: int) -> FiniteGroup[tuple[int, ...]]:
-    """Construct the symmetric group $S_n$ of order $n!$ (`FiniteCommGroup` for $n \\le 2$)."""
+    r"""Construct the symmetric group $S_n$ of order $n!$ (`FiniteCommGroup` for $n \le 2$).
+
+    Algebraic Signature:
+        $\langle S_n, \mathrm{id}, \circ, ^{-1} \rangle$
+    """
     elems = tuple(symmetric_elements(n))
     if n <= 2:
         return FiniteCommGroup(
@@ -205,7 +221,11 @@ def symmetric_group(n: int) -> FiniteGroup[tuple[int, ...]]:
 
 
 def alternating_group(n: int) -> FiniteGroup[tuple[int, ...]]:
-    """Construct the alternating group $A_n$ of order $n!/2$ ($n \\ge 2$) or $1$ ($n=1$)."""
+    r"""Construct the alternating group $A_n$ of order $n!/2$ ($n \ge 2$) or $1$ ($n=1$).
+
+    Algebraic Signature:
+        $\langle A_n, \mathrm{id}, \circ, ^{-1} \rangle$
+    """
     elems = tuple(alternating_elements(n))
     if n <= 3:
         return FiniteCommGroup(
@@ -230,7 +250,11 @@ def direct_product(
     g2: FiniteGroup[G2],
     name: str = '',
 ) -> FiniteGroup[tuple[G1, G2]]:
-    r"""Construct the direct product group $G_1 \times G_2$ (`FiniteCommGroup` when both factors are abelian)."""
+    r"""Construct the direct product group $G_1 \times G_2$ (`FiniteCommGroup` when both factors are abelian).
+
+    Algebraic Signature:
+        $\langle G_1 \times G_2, (e_1, e_2), \cdot, ^{-1} \rangle$
+    """
     elems = tuple((a, b) for a in g1.elements for b in g2.elements)
     label = name or (f'{g1.name} x {g2.name}' if g1.name and g2.name else '')
     if g1.is_abelian() and g2.is_abelian():

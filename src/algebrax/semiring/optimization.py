@@ -2,13 +2,13 @@
 Optimization and path problems semirings.
 """
 
-from algebrax.algebra import KleeneAlgebra, Semiring
+from algebrax.algebra import CommSemiring, KleeneAlgebra, Semiring
 
 _INF = float('inf')
 _NEG_INF = float('-inf')
 
 
-class TropicalSemiring(Semiring[float], KleeneAlgebra[float]):
+class TropicalSemiring(Semiring[float], CommSemiring[float], KleeneAlgebra[float]):
     r"""The Min-Plus semiring for shortest path problems.
 
     Algebraic Signature:
@@ -66,7 +66,7 @@ class TropicalSemiring(Semiring[float], KleeneAlgebra[float]):
         return 0.0
 
 
-class ArcticSemiring(Semiring[float], KleeneAlgebra[float]):
+class ArcticSemiring(Semiring[float], CommSemiring[float], KleeneAlgebra[float]):
     r"""The Max-Plus semiring for longest path and scheduling problems.
 
     Algebraic Signature:
@@ -123,7 +123,7 @@ class ArcticSemiring(Semiring[float], KleeneAlgebra[float]):
         return 0.0
 
 
-class ViterbiSemiring(Semiring[float], KleeneAlgebra[float]):
+class ViterbiSemiring(Semiring[float], CommSemiring[float], KleeneAlgebra[float]):
     r"""The Max-Product semiring for probabilistic path decoding.
 
     Algebraic Signature:
@@ -198,7 +198,7 @@ class ReliabilitySemiring(ViterbiSemiring):
     """
 
 
-class BottleneckSemiring(Semiring[float], KleeneAlgebra[float]):
+class BottleneckSemiring(Semiring[float], CommSemiring[float], KleeneAlgebra[float]):
     r"""The Max-Min (capacity / widest-path) semiring.
 
     Algebraic Signature:
@@ -252,7 +252,7 @@ class BottleneckSemiring(Semiring[float], KleeneAlgebra[float]):
         return _INF
 
 
-class MinTimesSemiring(Semiring[float], KleeneAlgebra[float]):
+class MinTimesSemiring(Semiring[float], CommSemiring[float], KleeneAlgebra[float]):
     r"""The Min-Times semiring for least-probable and multiplicative cost paths.
 
     Algebraic Signature:

@@ -53,6 +53,14 @@ from algebrax.verification._magma_group import (
     verify_monoid_laws,
     verify_semigroup_laws,
 )
+from algebrax.verification._registry_bridge import (
+    PROTOCOL_VERIFIERS,
+    StructureFixture,
+    get_structure_fixture,
+    verifiable_keys,
+    verify_law_witnesses,
+    verify_structure,
+)
 from algebrax.verification._rep_group_lie import (
     verify_burnside_dimension_formula,
     verify_casimir_commutativity,
@@ -131,8 +139,12 @@ from algebrax.verification._variety import (
 )
 
 __all__ = [
+    'PROTOCOL_VERIFIERS',
+    'StructureFixture',
     'get_semiring_samples',
+    'get_structure_fixture',
     'semiring_elements_equal',
+    'verifiable_keys',
     'verify_action_algebra_laws',
     'verify_add_comm_group_laws',
     'verify_add_comm_monoid_laws',
@@ -187,6 +199,7 @@ __all__ = [
     'verify_jordan_laws',
     'verify_kleene_algebra_laws',
     'verify_lattice_laws',
+    'verify_law_witnesses',
     'verify_lie_algebra_laws',
     'verify_lie_representation_homomorphism',
     'verify_mackey_intertwining',
@@ -226,6 +239,7 @@ __all__ = [
     'verify_star_plus_consistency',
     'verify_star_semiring_laws',
     'verify_stickelberger_laws',
+    'verify_structure',
     'verify_tits_positive_definiteness',
     'verify_transitivity_of_induction',
     'verify_triangle_inequality',

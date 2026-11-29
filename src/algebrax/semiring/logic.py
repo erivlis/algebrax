@@ -2,10 +2,10 @@
 Logic and fuzzy set semirings.
 """
 
-from algebrax.algebra import ActionAlgebra, KleeneAlgebra, Semiring
+from algebrax.algebra import ActionAlgebra, CommSemiring, KleeneAlgebra, Semiring
 
 
-class BooleanSemiring(Semiring[bool], KleeneAlgebra[bool], ActionAlgebra[bool]):
+class BooleanSemiring(Semiring[bool], CommSemiring[bool], KleeneAlgebra[bool], ActionAlgebra[bool]):
     r"""The Boolean algebra semiring for reachability and connectivity.
 
     Algebraic Signature:
@@ -69,7 +69,7 @@ class BooleanSemiring(Semiring[bool], KleeneAlgebra[bool], ActionAlgebra[bool]):
         return (not b) or a
 
 
-class LukasiewiczSemiring(Semiring[float], KleeneAlgebra[float]):
+class LukasiewiczSemiring(Semiring[float], CommSemiring[float], KleeneAlgebra[float]):
     r"""The Łukasiewicz multi-valued logic semiring (t-norm algebra).
 
     Algebraic Signature:
@@ -122,7 +122,7 @@ class LukasiewiczSemiring(Semiring[float], KleeneAlgebra[float]):
         return 1.0
 
 
-class DigitalSemiring(Semiring[float | int]):
+class DigitalSemiring(Semiring[float | int], CommSemiring[float | int]):
     r"""The Digital Semiring based on digit-sum dominance.
 
     Algebraic Signature:

@@ -381,6 +381,9 @@ class OctonionAlgebra(AlternativeAlgebra[float, SparseVector[int, float]]):
 class ImaginaryOctonionMalcevAlgebra(MalcevAlgebra[float, SparseVector[int, float]]):
     r"""The 7-dimensional Malcev algebra on imaginary octonions $\mathrm{Im}(\mathbb{O})$
     equipped with the commutator product $[x, y] = \frac{1}{2}(x y - y x)$.
+
+    Algebraic Signature:
+        $\langle \mathbb{R}, \mathrm{Im}(\mathbb{O}), \cdot_s, \mathbf{0}, +, -, [\cdot, \cdot] \rangle$
     """
 
     def __init__(self, tol: float = 1e-15) -> None:

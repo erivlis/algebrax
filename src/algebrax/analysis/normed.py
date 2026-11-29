@@ -195,6 +195,9 @@ def gram_schmidt(
 class EuclideanSpace(InnerProductSpace[float, SparseVector[K, float]], NormedSpace[float, SparseVector[K, float]]):
     r"""Canonical Euclidean inner product space over unboxed sparse vectors `dict[K, float]`.
 
+    Algebraic Signature:
+        $\langle \mathbb{R}, \ell^2(K), \cdot_s, \mathbf{0}, +, -, \|\cdot\|_2, \langle \cdot, \cdot \rangle \rangle$
+
     Satisfies both `InnerProductSpace` and `NormedSpace` protocols with zero element boxing.
     """
 
