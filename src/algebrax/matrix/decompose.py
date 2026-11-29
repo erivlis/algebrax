@@ -397,6 +397,8 @@ def svd(
           - S is a sparse vector dict[int, float] of singular values
           - V_T is a sparse matrix of right singular vectors (V^T)
     """
+    if k is not None and k < 0:
+        raise ValueError(f'Truncation rank k must be non-negative, got {k}.')
     rows, cols = get_matrix_keys(matrix)
     m = len(rows)
     n = len(cols)

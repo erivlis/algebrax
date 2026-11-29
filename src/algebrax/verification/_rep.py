@@ -4,13 +4,25 @@ quantum groups, and quiver verifiers.
 
 from __future__ import annotations
 
-import cmath
 import itertools
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 from algebrax.verification._common import _require_samples, semiring_elements_equal
+
+
+def _is_finite_scalar(val: Any) -> bool:
+    """Return True if a real or complex scalar is finite."""
+    c = complex(val)
+    return math.isfinite(c.real) and math.isfinite(c.imag)
+
+
+def _complex_close(a: Any, b: Any, tol: float) -> bool:
+    """Return True if two real/complex scalars are both finite and within tol."""
+    ca = complex(a)
+    cb = complex(b)
+    return _is_finite_scalar(ca) and _is_finite_scalar(cb) and abs(ca - cb) <= tol
 
 
 def _sparse_matrices_close(a: Any, b: Any, tol: float) -> bool:
@@ -19,7 +31,7 @@ def _sparse_matrices_close(a: Any, b: Any, tol: float) -> bool:
         ra = a.get(r, {})
         rb = b.get(r, {})
         for c in set(ra.keys()) | set(rb.keys()):
-            if abs(complex(ra.get(c, 0)) - complex(rb.get(c, 0))) > tol:
+            if not _complex_close(ra.get(c, 0), rb.get(c, 0), tol):
                 return False
     return True
 
@@ -45,7 +57,7 @@ def _infer_identity_and_inverses(
 
 
 def _resolve_rep_context(
-    elements: Sequence[Any] | Any,
+    elements: Iterable[Any] | Any,
     mult: Callable[[Any, Any], Any] | None,
     identity: Any | None,
     inv: Callable[[Any], Any] | None,
@@ -113,14 +125,14 @@ def _check_rep_class_invariance(
         chi_g = complex(trace(rep(g)))
         for h in elem_list:
             conj = mult(mult(h, g), inv_lookup(h))
-            if abs(complex(trace(rep(conj))) - chi_g) > tol:
+            if not _complex_close(trace(rep(conj)), chi_g, tol):
                 return False
     return True
 
 
 def verify_representation_homomorphism(
     rep: Any,
-    elements: Sequence[Any] | Any,
+    elements: Iterable[Any] | Any,
     mult: Callable[[Any, Any], Any] | None = None,
     identity: Any | None = None,
     inv: Callable[[Any], Any] | None = None,
@@ -156,7 +168,7 @@ def _check_schur_row_orthogonality(table: Any, n_irreps: int, tol: float) -> boo
         for j in range(n_irreps):
             expected = 1.0 + 0.0j if i == j else 0.0 + 0.0j
             ip = table.inner_product(table.table[i], table.table[j])
-            if abs(ip - expected) > tol:
+            if not _complex_close(ip, expected, tol):
                 return False
     return True
 
@@ -169,7 +181,7 @@ def _check_schur_col_orthogonality(table: Any, n_classes: int, tol: float) -> bo
         for b in range(n_classes):
             col_sum = sum(complex(row[a]) * complex(row[b]).conjugate() for row in table.table)
             expected = (table.group_order / table.class_sizes[a]) if a == b else 0.0
-            if abs(col_sum - expected) > tol:
+            if not _complex_close(col_sum, expected, tol):
                 return False
     return True
 
@@ -199,7 +211,10 @@ def verify_burnside_dimension_formula(
     """
     dims = [row[identity_idx] for row in table.table]
     pos_int_dims = all(
-        abs(complex(d).imag) <= tol and complex(d).real > 0.5 and abs(complex(d).real - round(complex(d).real)) <= tol
+        _is_finite_scalar(d)
+        and abs(complex(d).imag) <= tol
+        and complex(d).real > 0.5
+        and abs(complex(d).real - round(complex(d).real)) <= tol
         for d in dims
     )
     dim_sq_sum = sum(round(complex(d).real) ** 2 for d in dims) if pos_int_dims else -1
@@ -215,7 +230,7 @@ def verify_schurs_lemma(
     op: Any,
     rep1: Any,
     rep2: Any,
-    elements: Sequence[Any] | Any,
+    elements: Iterable[Any] | Any,
     is_equivalent: bool = False,
     tol: float = 1e-7,
 ) -> dict[str, bool]:
@@ -282,8 +297,8 @@ def verify_frobenius_reciprocity(
     class_ok = _is_class_function_map(map_w, h_group, tol) and _is_class_function_map(map_v, group, tol)
 
     return {
-        'frobenius_reciprocity': abs(lhs - rhs) <= tol,
-        'induced_degree_formula': abs(ind_w_map[group.identity] - expected_deg) <= tol,
+        'frobenius_reciprocity': _complex_close(lhs, rhs, tol),
+        'induced_degree_formula': _complex_close(ind_w_map[group.identity], expected_deg, tol),
         'class_function_invariance': class_ok,
     }
 
@@ -319,9 +334,9 @@ def verify_transitivity_of_induction(
     two_step_map = _character_element_map(two_step, group_g)
     direct_map = _character_element_map(direct, group_g)
 
-    eq_ok = all(abs(two_step_map[g] - direct_map[g]) <= tol for g in group_g.elements)
+    eq_ok = all(_complex_close(two_step_map[g], direct_map[g], tol) for g in group_g.elements)
     expected_deg = (group_g.order // k_group.order) * map_k[k_group.identity]
-    deg_ok = two_step.degree == direct.degree and abs(direct_map[group_g.identity] - expected_deg) <= tol
+    deg_ok = two_step.degree == direct.degree and _complex_close(direct_map[group_g.identity], expected_deg, tol)
     class_ok = _is_class_function_map(map_k, k_group, tol)
 
     return {
@@ -362,9 +377,10 @@ def verify_mackey_intertwining(
 
     d_cosets = group.double_cosets(k_group, h_group)
     partition_ok = sum(len(dc) for dc in d_cosets) == group.order
-    equality_ok = abs(direct_ip - mackey_sum) <= tol
+    equality_ok = _complex_close(direct_ip, mackey_sum, tol)
     int_ok = (
-        abs(mackey_sum.imag) <= tol
+        _is_finite_scalar(mackey_sum)
+        and abs(mackey_sum.imag) <= tol
         and mackey_sum.real >= -tol
         and abs(mackey_sum.real - round(mackey_sum.real)) <= tol
     )
@@ -386,19 +402,12 @@ def _sparse_mat_commutator(a: Any, b: Any) -> dict[int, dict[int, Any]]:
 
 def _sparse_mat_allclose(a: Any, b: Any, tol: float) -> bool:
     """Return True if two sparse matrices agree entrywise within tol."""
-    rows = set(a.keys()) | set(b.keys())
-    for r in rows:
-        ra = a.get(r, {})
-        rb = b.get(r, {})
-        for c in set(ra.keys()) | set(rb.keys()):
-            if abs(complex(ra.get(c, 0.0)) - complex(rb.get(c, 0.0))) > tol:
-                return False
-    return True
+    return _sparse_matrices_close(a, b, tol)
 
 
 def _sparse_mat_is_zero(mat: Any, tol: float) -> bool:
-    """Return True if all entries of a sparse matrix have magnitude <= tol."""
-    return all(abs(complex(v)) <= tol for row in mat.values() for v in row.values())
+    """Return True if all entries of a sparse matrix are finite and have magnitude <= tol."""
+    return all(_is_finite_scalar(v) and abs(complex(v)) <= tol for row in mat.values() for v in row.values())
 
 
 def _eval_lie_rep_linear(rep: Any, coeffs: dict[int, Any]) -> dict[int, dict[int, Any]]:
@@ -421,6 +430,8 @@ def verify_lie_representation_homomorphism(
 
     alg = _resolve_algebra(rep, algebra)
     n = alg.dim
+    if n <= 0:
+        raise ValueError(f"Lie representation verification requires positive algebra dimension, got {n}.")
     gens = [rep({i: 1.0}) for i in range(n)]
 
     bracket_ok = True
@@ -561,12 +572,6 @@ def verify_clebsch_gordan_coupling(
 # =============================================================================
 
 
-def _is_finite_scalar(val: Any) -> bool:
-    """Return True if a real or complex scalar is finite."""
-    c = complex(val)
-    return math.isfinite(c.real) and math.isfinite(c.imag)
-
-
 def verify_reynolds_idempotency(
     reynolds_fn: Callable[[Callable[[Sequence[Any]], Any]], Callable[[Sequence[Any]], Any]],
     test_poly: Callable[[Sequence[Any]], Any],
@@ -609,11 +614,11 @@ def verify_polynomial_invariance(
     from algebrax.rep.invariant import _apply_rep_to_vector, evaluate_sparse_polynomial
 
     if num_probes <= 0:
-        raise ValueError(f'num_probes must be positive, got {num_probes}.')
+        raise ValueError(f"num_probes must be positive, got {num_probes}.")
 
     dim = rep.dimension if dimension is None else dimension
     if dim <= 0:
-        raise ValueError(f'dimension must be positive, got {dim}.')
+        raise ValueError(f"dimension must be positive, got {dim}.")
 
     elements = (
         list(elements_or_group.elements)
@@ -644,7 +649,7 @@ def verify_polynomial_invariance(
         for mat in mats:
             gx = _apply_rep_to_vector(mat, x)
             moved_val = complex(poly_fn(gx))
-            if not _is_finite_scalar(moved_val) or abs(moved_val - base_val) > tol:
+            if not _complex_close(moved_val, base_val, tol):
                 invariant_ok = False
                 break
         if not invariant_ok:
@@ -659,7 +664,7 @@ def verify_polynomial_invariance(
 
 def verify_molien_expansion(
     series: Any,
-    actual_dimensions: Sequence[int],
+    actual_dimensions: Iterable[int],
 ) -> dict[str, bool]:
     r"""Verify that a `MolienSeries` Hilbert-Poincare expansion matches empirical homogeneous
     invariant subspace dimensions $\dim K[V]_d^G$ for $d = 0, \dots, D$.
@@ -679,11 +684,13 @@ def _check_cubic_total_symmetry(
     d_tensor: dict[tuple[int, int, int], float | complex],
     tol: float,
 ) -> bool:
-    """Return True if d_{ijk} is invariant under all 6 permutations of (i, j, k)."""
+    """Return True if d_{ijk} is finite and invariant under all 6 permutations of (i, j, k)."""
     for (i, j, k), val in d_tensor.items():
         c_val = complex(val)
+        if not _is_finite_scalar(c_val):
+            return False
         for perm in itertools.permutations((i, j, k)):
-            if abs(complex(d_tensor.get(perm, 0.0)) - c_val) > tol:
+            if not _complex_close(d_tensor.get(perm, 0.0), c_val, tol):
                 return False
     return True
 
@@ -710,7 +717,7 @@ def _check_cubic_ad_invariance(
                         total += complex(f_val) * complex(d_tensor.get((i, idx_l, k), 0.0))
                     for idx_l, f_val in br_a[k].items():
                         total += complex(f_val) * complex(d_tensor.get((i, j, idx_l), 0.0))
-                    if abs(total) > tol:
+                    if not (_is_finite_scalar(total) and abs(total) <= tol):
                         return False
     return True
 
@@ -745,16 +752,7 @@ def _sparse_complex_equal(
     tol: float,
 ) -> bool:
     """Return True if two sparse complex matrices agree entrywise within tolerance tol."""
-    rows = set(lhs.keys()) | set(rhs.keys())
-    for r in rows:
-        row_l = lhs.get(r, {})
-        row_r = rhs.get(r, {})
-        for c in set(row_l.keys()) | set(row_r.keys()):
-            val_l = complex(row_l.get(c, 0.0))
-            val_r = complex(row_r.get(c, 0.0))
-            if abs(val_l - val_r) > tol:
-                return False
-    return True
+    return _sparse_matrices_close(lhs, rhs, tol)
 
 
 def _sparse_complex_scale(
@@ -762,10 +760,14 @@ def _sparse_complex_scale(
     scalar: complex,
     tol: float,
 ) -> dict[int, dict[int, complex]]:
-    """Scale a sparse complex matrix by scalar and prune entries below tol."""
+    """Scale a sparse complex matrix by scalar and prune finite entries below tol."""
     out: dict[int, dict[int, complex]] = {}
     for r, row in mat.items():
-        scaled = {c: scalar * complex(v) for c, v in row.items() if abs(scalar * complex(v)) > tol}
+        scaled = {
+            c: scalar * complex(v)
+            for c, v in row.items()
+            if not _is_finite_scalar(scalar * complex(v)) or abs(scalar * complex(v)) > tol
+        }
         if scaled:
             out[r] = scaled
     return out
@@ -776,7 +778,7 @@ def _sparse_complex_sub(
     rhs: dict[int, dict[int, Any]],
     tol: float,
 ) -> dict[int, dict[int, complex]]:
-    """Compute lhs - rhs for two sparse complex matrices."""
+    """Compute lhs - rhs for two sparse complex matrices, preserving non-finite entries."""
     out: dict[int, dict[int, complex]] = {}
     for r in set(lhs.keys()) | set(rhs.keys()):
         row_l = lhs.get(r, {})
@@ -784,7 +786,7 @@ def _sparse_complex_sub(
         diff: dict[int, complex] = {}
         for c in set(row_l.keys()) | set(row_r.keys()):
             val = complex(row_l.get(c, 0.0)) - complex(row_r.get(c, 0.0))
-            if abs(val) > tol:
+            if not _is_finite_scalar(val) or abs(val) > tol:
                 diff[c] = val
         if diff:
             out[r] = diff
@@ -807,8 +809,8 @@ def verify_quantum_sl2_relations(
     from algebrax.matrix.core import dot
 
     qc = complex(q)
-    if abs(qc) <= 1e-15:
-        raise ValueError('q must be non-zero.')
+    if not _is_finite_scalar(qc) or abs(qc) <= 1e-15:
+        raise ValueError('q must be finite and non-zero.')
 
     e_mat = rep['E']
     f_mat = rep['F']
@@ -822,6 +824,8 @@ def verify_quantum_sl2_relations(
             for c in row:
                 max_idx = max(max_idx, c)
     dim = max_idx + 1
+    if dim <= 0:
+        raise ValueError('Quantum sl2 verification requires non-empty generator matrices (dim > 0).')
     eye = {i: {i: 1.0 + 0.0j} for i in range(dim)}
 
     k_inv_ok = _sparse_complex_equal(dot(k_mat, k_inv_mat), eye, tol) and _sparse_complex_equal(
@@ -870,9 +874,16 @@ def verify_yang_baxter_equation(
     from algebrax.rep.quantum import _embed_r13_operator, _embed_two_site_operator, braiding_operator
 
     if dim < 1:
-        raise ValueError(f'dim must be >= 1, got {dim}.')
+        raise ValueError(f"dim must be >= 1, got {dim}.")
 
-    r_norm = {r: {c: complex(v) for c, v in row.items() if abs(v) > tol * 1e-3} for r, row in r_matrix.items()}
+    r_norm = {
+        r: {
+            c: complex(v)
+            for c, v in row.items()
+            if not _is_finite_scalar(v) or abs(complex(v)) > tol * 1e-3
+        }
+        for r, row in r_matrix.items()
+    }
     r_norm = {r: row for r, row in r_norm.items() if row}
     non_zero = bool(r_norm)
 
@@ -912,6 +923,11 @@ def verify_artin_braid_relations(
       - `braid_relation_23`: $B_2 B_3 B_2 = B_3 B_2 B_3$
     """
     from algebrax.matrix.core import dot
+
+    if not b1 or not b2:
+        raise ValueError('Artin braid verification requires non-empty braid operators b1 and b2.')
+    if b3 is not None and not b3:
+        raise ValueError('Artin braid verification requires a non-empty braid operator b3 when provided.')
 
     res: dict[str, bool] = {
         'braid_relation': _sparse_complex_equal(dot(dot(b1, b2), b1), dot(dot(b2, b1), b2), tol),
@@ -971,7 +987,7 @@ def verify_quiver_morphism_commutation(
                 dims_ok = False
                 break
             for c, val in row.items():
-                if abs(complex(val)) > tol * 1e-3 and (c < 0 or c >= d_in):
+                if (not _is_finite_scalar(val) or abs(complex(val)) > tol * 1e-3) and (c < 0 or c >= d_in):
                     dims_ok = False
                     break
             if not dims_ok:
@@ -1049,7 +1065,7 @@ def verify_quiver_direct_sum(
 
 def verify_tits_positive_definiteness(
     quiver: Any,
-    samples: Sequence[dict[Any, int] | Sequence[int]] | None = None,
+    samples: Iterable[dict[Any, int] | Sequence[int]] | None = None,
 ) -> dict[str, bool]:
     r"""Verify Gabriel's ADE positive-definiteness criterion on the Euler-Tits quadratic form $q_Q$:
 

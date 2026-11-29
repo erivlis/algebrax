@@ -537,7 +537,7 @@ def build_sheaf_coboundary_matrix(
             target_row = matrix.setdefault(row_key, {})
             for i, val in row.items():
                 f_val = float(val)
-                if abs(f_val) > 1e-15:
+                if math.isnan(f_val) or abs(f_val) > 1e-15:
                     col_key: CellStalkCoord = (face, int(i))
                     target_row[col_key] = target_row.get(col_key, 0.0) + f_val
             if not target_row:

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import TypeVar
 
 from algebrax.algebra import (
@@ -41,6 +41,7 @@ from algebrax.variety import (
     enum_variety_points,
     solve_zero_dimensional,
 )
+from algebrax.verification._common import _require_samples
 
 V = TypeVar('V')
 
@@ -122,7 +123,7 @@ def _eval_poly_on_matrices(
 
 def verify_affine_variety_laws(
     variety: AffineVariety[V],
-    points: Sequence[Sequence[V]] = (),
+    points: Iterable[Sequence[V]] = (),
 ) -> dict[str, bool]:
     r"""Verify structural and algebraic-geometric invariants of an `AffineVariety`.
 
@@ -189,7 +190,7 @@ def verify_affine_variety_laws(
 
 def verify_stickelberger_laws(
     variety: AffineVariety[V],
-    roots: Sequence[Sequence[float | complex]] | None = None,
+    roots: Iterable[Sequence[float | complex]] | None = None,
     *,
     tol: float = 1e-6,
 ) -> dict[str, bool]:
@@ -240,7 +241,7 @@ def verify_stickelberger_laws(
         exact_pts = enum_variety_points(variety)
         residuals_ok = all(variety.contains_point(pt) for pt in exact_pts)
     else:
-        check_roots = solve_zero_dimensional(variety) if roots is None else roots
+        check_roots = solve_zero_dimensional(variety) if roots is None else list(roots)
         if not check_roots:
             residuals_ok = False
         else:
@@ -254,7 +255,7 @@ def verify_stickelberger_laws(
                             if exp:
                                 term *= complex(coord) ** exp
                         val += term
-                    if abs(val) > tol:
+                    if not (math.isfinite(val.real) and math.isfinite(val.imag) and abs(val) <= tol):
                         residuals_ok = False
                         break
                 if not residuals_ok:
@@ -270,8 +271,8 @@ def verify_stickelberger_laws(
 
 def verify_polynomial_map_laws(
     phi: PolynomialMap[V],
-    poly_samples: Sequence[SparseMPoly[V]],
-    point_samples: Sequence[Sequence[V]] = (),
+    poly_samples: Iterable[SparseMPoly[V]],
+    point_samples: Iterable[Sequence[V]] = (),
 ) -> dict[str, bool]:
     r"""Verify contravariant functoriality of a `PolynomialMap` $\phi: V \to W$ and $\phi^*: k[W] \to k[V]$.
 
@@ -285,8 +286,8 @@ def verify_polynomial_map_laws(
     Raises:
         ValueError: If `poly_samples` is empty.
     """
-    if not poly_samples:
-        raise ValueError('verify_polynomial_map_laws requires at least 1 polynomial sample.')
+    poly_list = _require_samples(poly_samples, min_count=1)
+    point_list = list(point_samples)
 
     dom_cr = phi.domain.coordinate_ring
     cod_cr = phi.codomain.coordinate_ring
@@ -294,13 +295,13 @@ def verify_polynomial_map_laws(
     unit_ok = phi(cod_cr.zero) == dom_cr.zero and phi(cod_cr.one) == dom_cr.one
     ideal_ok = all(phi(g) == dom_cr.zero for g in phi.codomain.ideal.basis)
 
-    pulled_samples = [phi(p) for p in poly_samples]
+    pulled_samples = [phi(p) for p in poly_list]
     hom_ok = True
-    n_samples = len(poly_samples)
+    n_samples = len(poly_list)
     for i in range(n_samples):
-        f, pf = poly_samples[i], pulled_samples[i]
+        f, pf = poly_list[i], pulled_samples[i]
         for j in range(i, n_samples):
-            g, pg = poly_samples[j], pulled_samples[j]
+            g, pg = poly_list[j], pulled_samples[j]
             if phi(cod_cr.add(f, g)) != dom_cr.add(pf, pg):
                 hom_ok = False
                 break
@@ -314,7 +315,7 @@ def verify_polynomial_map_laws(
     dom_ring = phi.domain.ring
     cod_ring = phi.codomain.ring
     checked_on_domain = 0
-    for pt in point_samples:
+    for pt in point_list:
         if not phi.domain.contains_point(pt):
             continue
         checked_on_domain += 1
@@ -322,7 +323,7 @@ def verify_polynomial_map_laws(
         if not phi.codomain.contains_point(img):
             adj_ok = False
             break
-        for g, pg in zip(poly_samples, pulled_samples, strict=True):
+        for g, pg in zip(poly_list, pulled_samples, strict=True):
             lhs = dom_ring.eval(pg, pt)
             rhs = cod_ring.eval(g, img)
             if not dom_ring.field.is_zero(dom_ring.field.sub(lhs, rhs)):
@@ -330,7 +331,7 @@ def verify_polynomial_map_laws(
                 break
         if not adj_ok:
             break
-    if point_samples and checked_on_domain == 0:
+    if point_list and checked_on_domain == 0:
         adj_ok = False
 
     return {
@@ -343,7 +344,7 @@ def verify_polynomial_map_laws(
 
 def verify_coordinate_hopf_laws(
     hopf: CoordinateHopfAlgebra[V],
-    samples: Sequence[SparseMPoly[V]],
+    samples: Iterable[SparseMPoly[V]],
 ) -> dict[str, bool]:
     r"""Verify exact `CoordinateHopfAlgebra` axioms over any exact `Field[V]`.
 
@@ -359,8 +360,7 @@ def verify_coordinate_hopf_laws(
     Raises:
         ValueError: If `samples` is empty.
     """
-    if not samples:
-        raise ValueError('verify_coordinate_hopf_laws requires at least 1 sample polynomial.')
+    sample_list = _require_samples(samples, min_count=1)
 
     field = hopf.field
     is_zero = field.is_zero
@@ -373,7 +373,7 @@ def verify_coordinate_hopf_laws(
     counit_id_ok = True
     antipode_ok = True
 
-    reduced_samples = [hopf.group_variety.ideal.reduce(elem) for elem in samples]
+    reduced_samples = [hopf.group_variety.ideal.reduce(elem) for elem in sample_list]
     delta_samples = [hopf.coproduct(red) for red in reduced_samples]
     antipode_samples = [hopf.antipode(red) for red in reduced_samples]
     counit_samples = [hopf.counit(red) for red in reduced_samples]

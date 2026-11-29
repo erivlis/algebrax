@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from typing import Any, TypeVar
 
 from algebrax.algebra._action import ActionAlgebra
 from algebrax.semiring import KleeneAlgebra, Semiring, StarSemiring
-from algebrax.verification._common import semiring_elements_equal
+from algebrax.verification._common import _contains_nan, _require_samples, semiring_elements_equal
 
 V = TypeVar('V')
+
+
+def _is_divergent_inf(value: Any, semiring: Semiring[Any]) -> bool:
+    """Return True when value is a divergent float infinity distinct from semiring zero and one."""
+    return isinstance(value, float) and math.isinf(value) and value != semiring.one and value != semiring.zero
+
 
 def _check_identities_and_annihilation(
     semiring: Semiring[V],
@@ -127,7 +133,7 @@ def verify_semiring_laws(
 
     Args:
         semiring: The semiring instance to audit.
-        samples: An iterable of sample elements belonging to the semiring carrier set.
+        samples: An iterable of sample elements belonging to the semiring carrier set (at least 1).
         tol: Numerical tolerance for floating point comparisons.
 
     Returns:
@@ -142,7 +148,7 @@ def verify_semiring_laws(
           - 'left_annihilation'
           - 'right_annihilation'
     """
-    elements = list(samples)
+    elements = _require_samples(samples, min_count=1)
     results = _check_identities_and_annihilation(semiring, elements, tol)
     results['add_commutativity'] = _check_add_commutativity(semiring, elements, tol)
     results['add_associativity'], results['mul_associativity'] = _check_associativity(semiring, elements, tol)
@@ -162,28 +168,42 @@ def verify_star_semiring_laws(
       - 'left_conway':  $a^* \approx \mathbf{1} + a \cdot a^*$
       - 'right_conway': $a^* \approx \mathbf{1} + a^* \cdot a$
     """
-    results = verify_semiring_laws(semiring, samples, tol)
-    elements = list(samples)
+    elements = _require_samples(samples, min_count=1)
+    results = verify_semiring_laws(semiring, elements, tol)
     one = semiring.one
 
     left_conway = True
     right_conway = True
+    tested_count = 0
     for a in elements:
         try:
             a_star = semiring.star(a)
-            # Skip infinite/overflow values in numerical semirings
-            if isinstance(a_star, float) and (math.isinf(a_star) or math.isnan(a_star)):
-                continue
-            lhs_left = semiring.add(one, semiring.mul(a, a_star))
-            if not semiring_elements_equal(a_star, lhs_left, tol):
+            if _contains_nan(a_star):
                 left_conway = False
-                break
-            rhs_right = semiring.add(one, semiring.mul(a_star, a))
-            if not semiring_elements_equal(a_star, rhs_right, tol):
                 right_conway = False
                 break
-        except (ValueError, ZeroDivisionError, OverflowError, NotImplementedError):
+            if _is_divergent_inf(a_star, semiring):
+                continue
+            lhs_left = semiring.add(one, semiring.mul(a, a_star)) if left_conway else None
+            rhs_right = semiring.add(one, semiring.mul(a_star, a)) if right_conway else None
+        except NotImplementedError:
+            left_conway = False
+            right_conway = False
+            break
+        except (ValueError, ZeroDivisionError, OverflowError):
             continue
+
+        tested_count += 1
+        if left_conway and not semiring_elements_equal(a_star, lhs_left, tol):
+            left_conway = False
+        if right_conway and not semiring_elements_equal(a_star, rhs_right, tol):
+            right_conway = False
+        if not left_conway and not right_conway:
+            break
+
+    if tested_count == 0:
+        left_conway = False
+        right_conway = False
 
     results['left_conway'] = left_conway
     results['right_conway'] = right_conway
@@ -196,8 +216,8 @@ def verify_kleene_algebra_laws(
     tol: float = 1e-7,
 ) -> dict[str, bool]:
     r"""Test all star semiring axioms plus addition idempotency ($a \oplus a \approx a$)."""
-    results = verify_star_semiring_laws(semiring, samples, tol)
-    elements = list(samples)
+    elements = _require_samples(samples, min_count=1)
+    results = verify_star_semiring_laws(semiring, elements, tol)
     idempotent = True
     for a in elements:
         if not semiring_elements_equal(semiring.add(a, a), a, tol):
@@ -216,37 +236,134 @@ def verify_star_plus_consistency(
     - Left Star-Plus:  $a^+ \approx a \cdot a^*$
     - Right Star-Plus: $a^+ \approx a^* \cdot a$
     """
-    elements = list(samples)
+    elements = _require_samples(samples, min_count=1)
     mul = semiring.mul
     star_fn = semiring.star
     plus_fn = getattr(semiring, 'plus', lambda a: mul(a, star_fn(a)))
 
     left_plus = True
     right_plus = True
+    tested_count = 0
     for a in elements:
         try:
             a_star = star_fn(a)
-            if isinstance(a_star, float) and (math.isinf(a_star) or math.isnan(a_star)):
+            if _contains_nan(a_star):
+                left_plus = False
+                right_plus = False
+                break
+            if _is_divergent_inf(a_star, semiring):
                 continue
             a_plus = plus_fn(a)
-            if isinstance(a_plus, float) and (math.isinf(a_plus) or math.isnan(a_plus)):
+            if _contains_nan(a_plus):
+                left_plus = False
+                right_plus = False
+                break
+            if _is_divergent_inf(a_plus, semiring):
                 continue
 
-            expected_left = mul(a, a_star)
-            expected_right = mul(a_star, a)
-            if not semiring_elements_equal(a_plus, expected_left, tol):
-                left_plus = False
-            if not semiring_elements_equal(a_plus, expected_right, tol):
-                right_plus = False
-            if not left_plus or not right_plus:
-                break
-        except (ValueError, ZeroDivisionError, OverflowError, NotImplementedError):
+            expected_left = mul(a, a_star) if left_plus else None
+            expected_right = mul(a_star, a) if right_plus else None
+        except NotImplementedError:
+            left_plus = False
+            right_plus = False
+            break
+        except (ValueError, ZeroDivisionError, OverflowError):
             continue
+
+        tested_count += 1
+        if left_plus and not semiring_elements_equal(a_plus, expected_left, tol):
+            left_plus = False
+        if right_plus and not semiring_elements_equal(a_plus, expected_right, tol):
+            right_plus = False
+        if not left_plus and not right_plus:
+            break
+
+    if tested_count == 0:
+        left_plus = False
+        right_plus = False
 
     return {
         'left_star_plus': left_plus,
         'right_star_plus': right_plus,
     }
+
+
+def _check_left_residuation(
+    algebra: Any,
+    elements: list[V],
+    tol: float,
+) -> tuple[bool, bool]:
+    """Verify left residuation soundness and completeness over all ordered pairs."""
+    mul = algebra.mul
+    add = algebra.add
+    ldiv = algebra.ldiv
+    left_sound = True
+    left_comp = True
+    tested_count = 0
+
+    for a, b in itertools.product(elements, repeat=2):
+        try:
+            a_ldiv_b = ldiv(a, b)
+            prod_left = mul(a, a_ldiv_b)
+            a_mul_b = mul(a, b)
+            ldiv_prod = ldiv(a, a_mul_b)
+            sound_lhs = add(prod_left, b)
+            comp_lhs = add(b, ldiv_prod)
+        except NotImplementedError:
+            return False, False
+        except (ValueError, ZeroDivisionError, OverflowError):
+            continue
+
+        tested_count += 1
+        if left_sound and not semiring_elements_equal(sound_lhs, b, tol):
+            left_sound = False
+        if left_comp and not semiring_elements_equal(comp_lhs, ldiv_prod, tol):
+            left_comp = False
+        if not left_sound and not left_comp:
+            break
+
+    if tested_count == 0:
+        return False, False
+    return left_sound, left_comp
+
+
+def _check_right_residuation(
+    algebra: Any,
+    elements: list[V],
+    tol: float,
+) -> tuple[bool, bool]:
+    """Verify right residuation soundness and completeness over all ordered pairs."""
+    mul = algebra.mul
+    add = algebra.add
+    rdiv = algebra.rdiv
+    right_sound = True
+    right_comp = True
+    tested_count = 0
+
+    for a, b in itertools.product(elements, repeat=2):
+        try:
+            b_rdiv_a = rdiv(b, a)
+            prod_right = mul(b_rdiv_a, a)
+            b_mul_a = mul(b, a)
+            rdiv_prod = rdiv(b_mul_a, a)
+            sound_lhs = add(prod_right, b)
+            comp_lhs = add(b, rdiv_prod)
+        except NotImplementedError:
+            return False, False
+        except (ValueError, ZeroDivisionError, OverflowError):
+            continue
+
+        tested_count += 1
+        if right_sound and not semiring_elements_equal(sound_lhs, b, tol):
+            right_sound = False
+        if right_comp and not semiring_elements_equal(comp_lhs, rdiv_prod, tol):
+            right_comp = False
+        if not right_sound and not right_comp:
+            break
+
+    if tested_count == 0:
+        return False, False
+    return right_sound, right_comp
 
 
 def verify_residuation_laws(
@@ -262,48 +379,9 @@ def verify_residuation_laws(
     - Right Completeness: $b \le (b \cdot a) / a \iff b + (b \cdot a) / a \approx (b \cdot a) / a$
     where the order in an idempotent semiring is $x \le y \iff x + y \approx y$.
     """
-    elements = list(samples)
-    mul = algebra.mul
-    add = algebra.add
-    ldiv = algebra.ldiv
-    rdiv = algebra.rdiv
-
-    left_sound = True
-    left_comp = True
-    right_sound = True
-    right_comp = True
-
-    for a, b in itertools.product(elements, repeat=2):
-        try:
-            # 1. Left soundness: a · (a \ b) <= b
-            a_ldiv_b = ldiv(a, b)
-            prod_left = mul(a, a_ldiv_b)
-            if not semiring_elements_equal(add(prod_left, b), b, tol):
-                left_sound = False
-
-            # 2. Left completeness: b <= a \ (a · b)
-            a_mul_b = mul(a, b)
-            ldiv_prod = ldiv(a, a_mul_b)
-            if not semiring_elements_equal(add(b, ldiv_prod), ldiv_prod, tol):
-                left_comp = False
-
-            # 3. Right soundness: (b / a) · a <= b
-            b_rdiv_a = rdiv(b, a)
-            prod_right = mul(b_rdiv_a, a)
-            if not semiring_elements_equal(add(prod_right, b), b, tol):
-                right_sound = False
-
-            # 4. Right completeness: b <= (b · a) / a
-            b_mul_a = mul(b, a)
-            rdiv_prod = rdiv(b_mul_a, a)
-            if not semiring_elements_equal(add(b, rdiv_prod), rdiv_prod, tol):
-                right_comp = False
-
-            if not (left_sound and left_comp and right_sound and right_comp):
-                break
-        except (ValueError, ZeroDivisionError, OverflowError, NotImplementedError):
-            continue
-
+    elements = _require_samples(samples, min_count=1)
+    left_sound, left_comp = _check_left_residuation(algebra, elements, tol)
+    right_sound, right_comp = _check_right_residuation(algebra, elements, tol)
     return {
         'left_residuation_soundness': left_sound,
         'left_residuation_completeness': left_comp,
@@ -321,35 +399,45 @@ def verify_action_algebra_laws(
     - Kleene Algebra axioms (semiring + star + addition idempotence)
     - Star-Plus consistency: $a^+ = a \cdot a^* = a^* \cdot a$
     - Left and right residuation laws
-    - Action induction axiom: $a^* \le (a \backslash a)^* \iff a^* + (a \backslash a)^* \approx (a \backslash a)^*$
+    - Action induction axiom: $(a \backslash a)^* \le a \backslash a$ and $(a / a)^* \le a / a$
     """
-    res = verify_kleene_algebra_laws(algebra, samples, tol)
-    res.update(verify_star_plus_consistency(algebra, samples, tol))
-    res.update(verify_residuation_laws(algebra, samples, tol))
+    elements = _require_samples(samples, min_count=1)
+    res = verify_kleene_algebra_laws(algebra, elements, tol)
+    res.update(verify_star_plus_consistency(algebra, elements, tol))
+    res.update(verify_residuation_laws(algebra, elements, tol))
 
-    elements = list(samples)
     add = algebra.add
     star_fn = algebra.star
     ldiv = algebra.ldiv
     rdiv = algebra.rdiv
 
     action_ind = True
+    tested_count = 0
     for a in elements:
         try:
             # Pure Induction Axiom (Pratt 1990): (a \ a)* <= a \ a and (a / a)* <= a / a
             a_ldiv_a = ldiv(a, a)
             a_ldiv_a_star = star_fn(a_ldiv_a)
-            if not semiring_elements_equal(add(a_ldiv_a_star, a_ldiv_a), a_ldiv_a, tol):
-                action_ind = False
-                break
-
             a_rdiv_a = rdiv(a, a)
             a_rdiv_a_star = star_fn(a_rdiv_a)
-            if not semiring_elements_equal(add(a_rdiv_a_star, a_rdiv_a), a_rdiv_a, tol):
-                action_ind = False
-                break
-        except (ValueError, ZeroDivisionError, OverflowError, NotImplementedError):
+            lhs_left = add(a_ldiv_a_star, a_ldiv_a)
+            lhs_right = add(a_rdiv_a_star, a_rdiv_a)
+        except NotImplementedError:
+            action_ind = False
+            break
+        except (ValueError, ZeroDivisionError, OverflowError):
             continue
+
+        tested_count += 1
+        if not semiring_elements_equal(lhs_left, a_ldiv_a, tol):
+            action_ind = False
+            break
+        if not semiring_elements_equal(lhs_right, a_rdiv_a, tol):
+            action_ind = False
+            break
+
+    if tested_count == 0:
+        action_ind = False
 
     res['action_induction'] = action_ind
     return res
@@ -368,10 +456,16 @@ def verify_matrix_conway_laws(
     from algebrax.matrix.closure import matrix_plus, matrix_star
     from algebrax.matrix.core import add, dot
 
+    if not matrix:
+        raise ValueError('Conway matrix closure verification requires a non-empty matrix.')
+
     sr = Semiring.normalize(semiring)
     all_keys: set[Any] = set(matrix.keys())
     for row in matrix.values():
         all_keys.update(row.keys())
+
+    if not all_keys:
+        raise ValueError('Conway matrix closure verification requires a matrix with at least one key.')
 
     # Build identity matrix I over all keys
     ident: dict[Any, dict[Any, Any]] = {k: {k: sr.one} for k in all_keys}

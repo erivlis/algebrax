@@ -44,14 +44,21 @@ def verify_category_laws(
             right_id = False
 
     assoc = True
+    composable_triples = 0
     for f, g, h in itertools.product(mor_list, repeat=3):
         if cat.target(f) != cat.source(g) or cat.target(g) != cat.source(h):
             continue
+        composable_triples += 1
         lhs = cat.compose(cat.compose(f, g), h)
         rhs = cat.compose(f, cat.compose(g, h))
         if not cmp(lhs, rhs):
             assoc = False
             break
+
+    if composable_triples == 0:
+        raise ValueError(
+            'Category verification requires at least 1 composable morphism triple (f, g, h) to test associativity.'
+        )
 
     return {
         'left_identity': left_id,
@@ -115,9 +122,14 @@ def verify_sheaf_functoriality(
     from algebrax.matrix.core import dot
     from algebrax.semiring import StandardSemiring
 
+    cells = list(sheaf.poset_category.cells)
+    if not cells:
+        raise ValueError('Sheaf functoriality verification requires at least 1 cell in the poset category.')
+    paths = _require_samples(sample_paths, min_count=1)
+
     semiring = StandardSemiring(float)
     id_ok = True
-    for cell in sheaf.poset_category.cells:
+    for cell in cells:
         d = sheaf.stalk_dim(cell)
         expected_id = {i: {i: 1.0} for i in range(d)}
         actual_id = sheaf.restriction_map(cell, cell)
@@ -126,7 +138,7 @@ def verify_sheaf_functoriality(
             break
 
     comp_ok = True
-    for sigma, tau, rho in sample_paths:
+    for sigma, tau, rho in paths:
         r_sigma_tau = sheaf.restriction_map(sigma, tau)
         r_tau_rho = sheaf.restriction_map(tau, rho)
         r_sigma_rho = sheaf.restriction_map(sigma, rho)
@@ -151,24 +163,44 @@ def verify_coboundary_nilpotency(
     from algebrax.semiring import StandardSemiring
     from algebrax.topology.sheaf import build_sheaf_coboundary_matrix
 
+    if not sheaf.poset_category.cells:
+        raise ValueError('Coboundary nilpotency verification requires at least 1 cell in the poset category.')
+
     semiring = StandardSemiring(float)
     delta_k = build_sheaf_coboundary_matrix(sheaf, k)
     delta_k1 = build_sheaf_coboundary_matrix(sheaf, k + 1)
     if not delta_k or not delta_k1:
         return True
     delta2 = dot(delta_k1, delta_k, semiring=semiring)
-    return not delta2 or all(abs(val) < tol for row in delta2.values() for val in row.values())
+    return not delta2 or all(
+        math.isfinite(float(val)) and abs(float(val)) < tol
+        for row in delta2.values()
+        for val in row.values()
+    )
+
+
+def _default_laplacian_probes(lap: dict[Any, dict[Any, Any]]) -> list[dict[Any, float]]:
+    """Generate deterministic O(|V|) non-zero sparse probe cochains for a Sheaf Laplacian."""
+    keys = list(dict.fromkeys([*lap, *(c for row in lap.values() for c in row)]))
+    if not keys:
+        return []
+    probes: list[dict[Any, float]] = [{key: 1.0} for key in keys]
+    if len(keys) >= 2:
+        probes.append(dict.fromkeys(keys, 1.0))
+        probes.append({key: (1.0 if idx % 2 == 0 else -1.0) for idx, key in enumerate(keys)})
+    return probes
 
 
 def verify_sheaf_laplacian_properties(
     sheaf: Any,
     k: int = 0,
-    sample_cochains: Iterable[dict[Any, float]] = (),
+    sample_cochains: Iterable[dict[Any, float]] | None = None,
     tol: float = 1e-9,
 ) -> dict[str, bool]:
     r"""Verify structural invariants of the $k$-th Sheaf Laplacian $L_k$:
     - Self-Adjoint Symmetry: $L_k^T = L_k$
     - Positive Semi-Definiteness: $\langle x, L_k x \rangle \ge 0$ for all sample $k$-cochains $x$
+      (automatically probed with deterministic $O(|V|)$ non-zero sparse cochains when omitted).
     """
     from algebrax.matrix.core import inner, mat_vec, transpose
     from algebrax.topology.sheaf import build_sheaf_laplacian
@@ -177,13 +209,22 @@ def verify_sheaf_laplacian_properties(
     lap_t = transpose(lap)
     symmetric = semiring_elements_equal(lap, lap_t, tol)
 
+    if sample_cochains is None:
+        cochains = _default_laplacian_probes(lap) if lap else []
+    else:
+        cochains = [x for x in sample_cochains if x]
+        if lap and not cochains:
+            raise ValueError(
+                'Sheaf Laplacian verification requires at least 1 non-empty probe cochain when L_k is non-empty.'
+            )
+
     psd = True
-    for x in sample_cochains:
-        if not x or not lap:
+    for x in cochains:
+        if not lap:
             continue
         lx = mat_vec(lap, x)
         energy = float(inner(x, lx))
-        if energy < -tol:
+        if not (math.isfinite(energy) and energy >= -tol):
             psd = False
             break
 
@@ -202,16 +243,21 @@ def verify_connection_inversion(
     from algebrax.matrix.core import dot
     from algebrax.semiring import StandardSemiring
 
-    semiring = StandardSemiring(float)
     d = connection.fiber_dim
-    for u, v in edges:
+    if d <= 0:
+        raise ValueError(f"Connection verification requires positive fiber_dim, got {d}.")
+    edge_list = _require_samples(edges, min_count=1)
+
+    semiring = StandardSemiring(float)
+    for u, v in edge_list:
         t_uv = connection.transport(u, v)
         t_vu = connection.transport(v, u)
         prod = dot(t_vu, t_uv, semiring=semiring)
         for i in range(d):
             for j in range(d):
                 expected = 1.0 if i == j else 0.0
-                if abs(prod.get(i, {}).get(j, 0.0) - expected) >= tol:
+                val = float(prod.get(i, {}).get(j, 0.0))
+                if not (math.isfinite(val) and abs(val - expected) < tol):
                     return False
     return True
 
@@ -260,7 +306,7 @@ def verify_gauge_covariance(
 def verify_chern_character_additivity(
     conn1: Any,
     conn2: Any,
-    faces: Sequence[Sequence[Any]],
+    faces: Iterable[Sequence[Any]],
     tol: float = 1e-7,
 ) -> dict[str, bool]:
     r"""Verify additivity of rank and discrete Chern character forms under Whitney sum $E_1 \oplus E_2$:
@@ -274,29 +320,41 @@ def verify_chern_character_additivity(
         compute_chern_character_2,
     )
 
+    if conn1.fiber_dim <= 0 or conn2.fiber_dim <= 0:
+        raise ValueError('Chern character verification requires positive fiber dimensions.')
+    face_list = _require_samples(faces, min_count=1)
+
     direct_sum = bundle_direct_sum(conn1, conn2)
     rank_ok = direct_sum.fiber_dim == (conn1.fiber_dim + conn2.fiber_dim)
 
-    ch1_1 = compute_chern_character_1(conn1, faces)
-    ch1_2 = compute_chern_character_1(conn2, faces)
-    ch1_sum = compute_chern_character_1(direct_sum, faces)
+    ch1_1 = compute_chern_character_1(conn1, face_list)
+    ch1_2 = compute_chern_character_1(conn2, face_list)
+    ch1_sum = compute_chern_character_1(direct_sum, face_list)
 
-    ch2_1 = compute_chern_character_2(conn1, faces)
-    ch2_2 = compute_chern_character_2(conn2, faces)
-    ch2_sum = compute_chern_character_2(direct_sum, faces)
+    ch2_1 = compute_chern_character_2(conn1, face_list)
+    ch2_2 = compute_chern_character_2(conn2, face_list)
+    ch2_sum = compute_chern_character_2(direct_sum, face_list)
 
     ch1_ok = True
     ch2_ok = True
-    for f in faces:
+    for f in face_list:
         f_key = tuple(f)
-        expected_1 = ch1_1.get(f_key, 0.0) + ch1_2.get(f_key, 0.0)
-        actual_1 = ch1_sum.get(f_key, 0.0)
-        if not math.isclose(actual_1, expected_1, rel_tol=tol, abs_tol=tol):
+        expected_1 = float(ch1_1.get(f_key, 0.0)) + float(ch1_2.get(f_key, 0.0))
+        actual_1 = float(ch1_sum.get(f_key, 0.0))
+        if not (
+            math.isfinite(actual_1)
+            and math.isfinite(expected_1)
+            and math.isclose(actual_1, expected_1, rel_tol=tol, abs_tol=tol)
+        ):
             ch1_ok = False
 
-        expected_2 = ch2_1.get(f_key, 0.0) + ch2_2.get(f_key, 0.0)
-        actual_2 = ch2_sum.get(f_key, 0.0)
-        if not math.isclose(actual_2, expected_2, rel_tol=tol, abs_tol=tol):
+        expected_2 = float(ch2_1.get(f_key, 0.0)) + float(ch2_2.get(f_key, 0.0))
+        actual_2 = float(ch2_sum.get(f_key, 0.0))
+        if not (
+            math.isfinite(actual_2)
+            and math.isfinite(expected_2)
+            and math.isclose(actual_2, expected_2, rel_tol=tol, abs_tol=tol)
+        ):
             ch2_ok = False
 
     return {
@@ -308,13 +366,16 @@ def verify_chern_character_additivity(
 
 def verify_chern_number_integrality(
     conn: Any,
-    oriented_faces: Sequence[Sequence[Any]],
+    oriented_faces: Iterable[Sequence[Any]],
     tol: float = 1e-6,
 ) -> bool:
     r"""Verify that the integrated first Chern number $\int_\Sigma c_1(E)$ is an integer within `tol`."""
     from algebrax.topology.k_theory import first_chern_number
 
-    c1_val = first_chern_number(conn, oriented_faces)
+    face_list = _require_samples(oriented_faces, min_count=1)
+    c1_val = float(first_chern_number(conn, face_list))
+    if not math.isfinite(c1_val):
+        return False
     nearest_int = round(c1_val)
     return math.isclose(c1_val, float(nearest_int), rel_tol=tol, abs_tol=tol)
 
@@ -607,33 +668,47 @@ def verify_padic_ultrametric_inequality(
     isosceles_ok = True
     trop_mul_ok = True
     trop_add_ok = True
+    tested_mul = 0
 
     for x, y in itertools.product(s_list, repeat=2):
         nx = field.norm(x)
         ny = field.norm(y)
         n_sum = field.norm(field.add(x, y))
-        max_n = max(nx, ny)
-        if n_sum > max_n + tol:
+        if not (math.isfinite(nx) and math.isfinite(ny) and math.isfinite(n_sum)):
             ultrametric_ok = False
-        if abs(nx - ny) > tol and abs(n_sum - max_n) > tol:
             isosceles_ok = False
+        else:
+            max_n = max(nx, ny)
+            if not (n_sum <= max_n + tol):
+                ultrametric_ok = False
+            if abs(nx - ny) > tol and not (abs(n_sum - max_n) <= tol):
+                isosceles_ok = False
 
         vx = field.valuation(x)
         vy = field.valuation(y)
         v_sum = field.valuation(field.add(x, y))
-        if v_sum < min(vx, vy) - tol:
+        vals_valid = not (
+            math.isnan(vx)
+            or math.isnan(vy)
+            or math.isnan(v_sum)
+            or (math.isinf(vx) and vx < 0)
+            or (math.isinf(vy) and vy < 0)
+            or (math.isinf(v_sum) and v_sum < 0)
+        )
+        if not vals_valid or not (v_sum >= min(vx, vy) - tol):
             trop_add_ok = False
 
         xy = field.mul(x, y)
         v_xy = field.valuation(xy)
-        if (
-            math.isfinite(vx)
-            and math.isfinite(vy)
-            and math.isfinite(v_xy)
-            and vx + vy < field.precision
-            and abs(v_xy - (vx + vy)) > tol
-        ):
+        if math.isnan(vx) or math.isnan(vy) or math.isnan(v_xy) or (math.isinf(v_xy) and v_xy < 0):
             trop_mul_ok = False
+        elif math.isfinite(vx) and math.isfinite(vy) and vx + vy < field.precision:
+            tested_mul += 1
+            if not (math.isfinite(v_xy) and abs(v_xy - (vx + vy)) <= tol):
+                trop_mul_ok = False
+
+    if tested_mul == 0:
+        trop_mul_ok = False
 
     return {
         'ultrametric_inequality': ultrametric_ok,
