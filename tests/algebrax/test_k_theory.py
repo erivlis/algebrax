@@ -6,7 +6,6 @@ and Topological K-Theory & Characteristic Classes (`algebrax.topology.k_theory`)
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
 from typing import Any
 
 import pytest
@@ -27,7 +26,6 @@ from algebrax.topology import (
     bundle_direct_sum,
     bundle_tensor_product,
     chern_character,
-    compute_chern_character_1,
     compute_chern_character_2,
     compute_face_curvature_angle,
     first_chern_number,

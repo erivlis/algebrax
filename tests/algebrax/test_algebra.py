@@ -8,7 +8,6 @@ Lattices, Boolean Algebras, Helpers, and the Granular Verification Engine.
 from __future__ import annotations
 
 import math
-from typing import Any
 
 import pytest
 
@@ -50,13 +49,8 @@ from algebrax.semiring import StandardSemiring
 from algebrax.verification import (
     verify_add_comm_group_laws,
     verify_add_comm_monoid_laws,
-    verify_add_group_laws,
-    verify_add_magma_laws,
-    verify_add_monoid_laws,
-    verify_add_semigroup_laws,
     verify_band_laws,
     verify_boolean_algebra_laws,
-    verify_bounded_lattice_laws,
     verify_comm_group_laws,
     verify_comm_monoid_laws,
     verify_distributive_lattice_laws,

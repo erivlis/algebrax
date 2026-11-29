@@ -11,7 +11,6 @@ Implements EP-0180 & EP-0185:
 from __future__ import annotations
 
 from fractions import Fraction
-from typing import Any
 
 import pytest
 from hypothesis import given, settings
@@ -40,7 +39,6 @@ from algebrax.verification import (
     verify_action_algebra_laws,
     verify_matrix_conway_laws,
     verify_semiring_laws,
-    verify_star_plus_consistency,
 )
 
 pytestmark = [pytest.mark.verification, pytest.mark.axiomatic]

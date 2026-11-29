@@ -7,8 +7,6 @@ conform to the Lean 4 Mathlib-aligned algebraic protocol hierarchy.
 
 from __future__ import annotations
 
-import pytest
-
 from algebrax.algebra import (
     Algebra,
     CommRing,

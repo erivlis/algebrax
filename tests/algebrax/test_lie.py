@@ -17,7 +17,6 @@ import warnings
 
 import pytest
 
-import algebrax as ax
 from algebrax.clifford import CliffordAlgebra
 from algebrax.lie import (
     ConvergenceWarning,
@@ -38,7 +37,7 @@ from algebrax.lie import (
     su_n,
     u_n,
 )
-from algebrax.matrix import commutator, mat_vec
+from algebrax.matrix import mat_vec
 
 
 def test_structure_constants_jacobi_and_antisymmetry():

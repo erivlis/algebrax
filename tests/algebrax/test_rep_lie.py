@@ -508,3 +508,34 @@ class TestPopperFalsification:
             freudenthal_casimir_eigenvalue(rs_a2, [1])
         with pytest.raises(ValueError, match='non-negative'):
             freudenthal_casimir_eigenvalue(rs_a2, [1, -1])
+
+    def test_explicit_lie_rep_freezes_generator_matrices(self) -> None:
+        """Verify ExplicitLieRep freezes generator matrices against caller and external mutation."""
+        alg = su_n(2)
+        r_half = spin_representation(1, form='su2')
+        gens = [{r: dict(row) for r, row in r_half.generator_matrix(i).items()} for i in range(3)]
+        rep = ExplicitLieRep(algebra=alg, generator_matrices=gens, dimension=2)
+
+        # Mutating caller's input matrices does not corrupt stored generators
+        first_row = next(iter(gens[0]))
+        first_col = next(iter(gens[0][first_row]))
+        orig_val = gens[0][first_row][first_col]
+        gens[0][first_row][first_col] = 12345.0
+        assert rep.generator_matrix(0)[first_row][first_col] == orig_val
+
+        # Returned generator matrices and inner rows are read-only
+        mat = rep.generator_matrix(0)
+        with pytest.raises(TypeError):
+            mat[first_row] = {first_col: 99.0}  # type: ignore[index]
+        with pytest.raises(TypeError):
+            mat[first_row][first_col] = 99.0  # type: ignore[index]
+
+        # Pickle round-trip preserves generators and re-freezes views
+        import pickle
+
+        restored = pickle.loads(pickle.dumps(rep))
+        assert restored.generator_matrix(0)[first_row][first_col] == orig_val
+        restored_mat = restored.generator_matrix(0)
+        with pytest.raises(TypeError):
+            restored_mat[first_row][first_col] = 0.0  # type: ignore[index]
+

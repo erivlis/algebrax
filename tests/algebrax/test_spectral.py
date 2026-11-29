@@ -247,11 +247,24 @@ def test_laplacian_smoothing_with_precomputed_laplacian():
     lap = laplacian_matrix(p3)
     f0 = {0: 1.0, 1: 0.0, 2: 1.0}
 
-    # Pass laplacian operator directly
-    f_smooth = laplacian_smoothing(f0, lap, steps=5, tau=0.1)
+    # Pass laplacian operator explicitly
+    f_smooth = laplacian_smoothing(f0, lap, steps=5, tau=0.1, is_laplacian=True)
+    f_from_adj = laplacian_smoothing(f0, p3, steps=5, tau=0.1)
+    assert f_smooth == pytest.approx(f_from_adj)
     assert 0 in f_smooth
     assert 1 in f_smooth
     assert 2 in f_smooth
+
+
+def test_laplacian_smoothing_does_not_misclassify_signed_adjacency():
+    # Signed adjacency matrix with negative weight must not be treated as a Laplacian
+    # when is_laplacian=False (default).
+    signed_adj = {0: {1: -1.0}, 1: {0: -1.0}}
+    f0 = {0: 1.0, 1: 0.0}
+    expected_lap = laplacian_matrix(signed_adj)
+    f_default = laplacian_smoothing(f0, signed_adj, steps=1, tau=0.1)
+    f_explicit = laplacian_smoothing(f0, expected_lap, steps=1, tau=0.1, is_laplacian=True)
+    assert f_default == pytest.approx(f_explicit)
 
 
 def test_laplacian_smoothing_invalid_args():

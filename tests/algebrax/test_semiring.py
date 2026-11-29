@@ -351,7 +351,6 @@ def test_viterbi_semiring_methods():
 
 def test_all_specialized_semirings_coverage():
     from algebrax.semiring import (
-        ArcticSemiring,
         BivariateVarianceSemiring,
         DigitalSemiring,
         DualNumberAlgebra,
@@ -675,7 +674,7 @@ def test_statistical_moment_semiring_and_decoders():
 
 
 def test_multivariate_moment_semiring_and_covariance():
-    from algebrax.semiring import MultivariateBinomialConvolutionSemiring, MultivariateMomentSemiring
+    from algebrax.semiring import MultivariateMomentSemiring
 
     msem = MultivariateMomentSemiring(num_vars=2, order=2)
     assert msem.zero == {}
@@ -796,7 +795,7 @@ def test_algebraic_dynamic_getattr_and_protocol_defaults():
 
     import algebrax.semiring.algebraic as alg_mod
     from algebrax.algebra import HasZeroPred, PolynomialAlgebra, StandardField
-    from algebrax.semiring.algebraic import _gf_poly_mod
+    from algebrax.algebra._field import _gf_poly_mod
 
     # 1. Dynamic re-exports on algebrax.semiring.algebraic
     assert alg_mod.PolynomialAlgebra is PolynomialAlgebra

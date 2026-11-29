@@ -210,3 +210,17 @@ def test_subgroups_cosets_normalizers_and_quotients() -> None:
     assert all(verify_group_laws(v4_quot, v4_quot.elements).values())
     assert all(v4_quot.order_of(el) in (1, 2) for el in v4_quot)
     assert len(conjugacy_classes(q8.elements, q8.mul, q8.inv)) == 5
+
+
+def test_permutation_signature_rejects_non_bijections() -> None:
+    """Verify signature() rejects non-bijective mappings with clear domain/image diagnostics."""
+    with pytest.raises(ValueError, match='bijective'):
+        signature({0: 1, 1: 1})
+
+    with pytest.raises(ValueError, match=r'bijective') as exc_info:
+        signature({0: 1, 1: 2})
+    assert 'at None' not in str(exc_info.value)
+
+    # None is a valid hashable permutation domain element
+    assert signature({None: None}) == 1
+

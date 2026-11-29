@@ -2,17 +2,14 @@
 Tests for EP-0198: Generalized Closure Operators — Kleene Plus, Matrix Star Closure & Action Algebras.
 """
 
-import pytest
 
 from algebrax.algebra import (
     ActionAlgebra,
     HasPlus,
     HasResiduals,
-    KleeneAlgebra,
     RelationActionAlgebra,
-    StarSemiring,
 )
-from algebrax.matrix import matrix_plus, matrix_star, plus, star
+from algebrax.matrix import matrix_plus, matrix_star
 from algebrax.semiring import BooleanSemiring, StandardSemiring, TropicalSemiring
 from algebrax.verification import (
     verify_action_algebra_laws,

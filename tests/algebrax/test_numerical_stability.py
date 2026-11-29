@@ -4,9 +4,7 @@ Numerical stability, automata edge cases, and cross-semiring stress test suite.
 
 import math
 
-import pytest
-
-from algebrax.automata import dfa_step, nfa_step, simulate_dfa, simulate_nfa
+from algebrax.automata import dfa_step, simulate_dfa, simulate_nfa
 from algebrax.matrix.core import dot, power
 from algebrax.matrix.decompose import lu_decompose, qr, recompose_lu, recompose_qr, recompose_svd, svd
 from algebrax.semiring import BooleanSemiring, TropicalSemiring

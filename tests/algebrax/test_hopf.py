@@ -11,8 +11,6 @@ Tests:
 
 from __future__ import annotations
 
-import pytest
-
 from algebrax.algebra import (
     Bialgebra,
     Coalgebra,
@@ -24,7 +22,6 @@ from algebrax.algebra import (
 from algebrax.topology import SimplicialChainCoalgebra
 from algebrax.verification import (
     verify_antipode_axiom,
-    verify_bialgebra_laws,
     verify_coalgebra_laws,
     verify_coassociativity,
     verify_counitality,

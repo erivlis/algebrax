@@ -384,3 +384,33 @@ def test_finite_group_and_homomorphism_integration() -> None:
     dual_q8 = rho_q8.dual(elements=q8)
     assert all(verify_representation_homomorphism(dual_q8, q8).values())
 
+
+def test_explicit_group_rep_freezes_internal_matrices() -> None:
+    """Verify ExplicitGroupRep freezes outer and inner matrix mappings against external mutation."""
+    raw = {
+        'e': {0: {0: 1.0}},
+        'g': {0: {0: -1.0}},
+    }
+    rep = ExplicitGroupRep(matrices=raw, dimension=1)
+
+    # Mutating caller's input dictionary after construction does not affect the rep
+    raw['g'][0][0] = 999.0
+    assert rep('g')[0][0] == -1.0
+
+    # Returned matrices and their inner rows reject external mutation
+    mat = rep('g')
+    with pytest.raises(TypeError):
+        mat[0] = {0: 42.0}  # type: ignore[index]
+    with pytest.raises(TypeError):
+        mat[0][0] = 42.0  # type: ignore[index]
+
+    # Pickle round-trip preserves entries and re-freezes returned views
+    import pickle
+
+    restored = pickle.loads(pickle.dumps(rep))
+    assert restored('g')[0][0] == -1.0
+    restored_mat = restored('g')
+    with pytest.raises(TypeError):
+        restored_mat[0][0] = 0.0  # type: ignore[index]
+
+

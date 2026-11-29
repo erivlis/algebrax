@@ -167,8 +167,11 @@ def test_forman_ricci_weighted_and_uncomparable_nodes():
 
 
 def test_analysis_edge_branches():
-    from algebrax.analysis import _get_common_neighbors, _is_graph_weighted
+    import algebrax.analysis as analysis_pkg
+    from algebrax.analysis.calculus import _get_common_neighbors, _is_graph_weighted
 
+    assert '_get_common_neighbors' not in analysis_pkg.__all__
+    assert '_is_graph_weighted' not in analysis_pkg.__all__
     assert _get_common_neighbors({0: {1: 1.0}}, 0, 999) == set()
     assert not _is_graph_weighted({0: {1: 1.0}})
     assert _is_graph_weighted({0: {1: 2.0}})

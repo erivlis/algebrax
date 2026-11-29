@@ -11,7 +11,6 @@ from algebrax.topology import (
     DiscreteConnection,
     DiscreteOrthogonalConnection,
     FunctorialSheaf,
-    apply_gauge_transformation,
     build_connection_laplacian,
     compute_face_holonomy,
     covariant_exterior_derivative,

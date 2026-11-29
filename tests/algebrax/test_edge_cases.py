@@ -7,7 +7,6 @@ import pickle
 
 import pytest
 
-from algebrax.automata import dfa_step, nfa_step, simulate_dfa, simulate_nfa
 from algebrax.matrix.academic import determinant, inverse
 from algebrax.matrix.decompose import (
     cholesky,

@@ -338,3 +338,72 @@ def test_probability_branch_coverage():
     assert markov_steady_state({0: {0: 0.9, 1: 0.1}, 1: {0: 0.5, 1: 0.5}}, iterations=20, tolerance=1e-5)[
         0
     ] == pytest.approx(0.8333333333333334, abs=1e-4)
+
+
+def test_markov_step_zero_copy_and_negative_steps():
+    """Verify markov_step(steps=0) returns a non-aliased copy and rejects negative or bool steps."""
+    state = {'a': 0.4, 'b': 0.6}
+    transition = {'a': {'a': 0.5, 'b': 0.5}, 'b': {'a': 0.5, 'b': 0.5}}
+
+    out = markov_step(state, transition, steps=0)
+    assert out == state
+    assert out is not state
+    out['a'] = 0.99
+    assert state['a'] == 0.4
+
+    with pytest.raises(ValueError):
+        markov_step(state, transition, steps=-1)
+    with pytest.raises(ValueError):
+        markov_step(state, transition, steps=True)
+
+
+def test_information_theory_boundary_validation():
+    """Verify entropy, cross_entropy, kl_divergence, and mutual_information reject invalid bases and probs."""
+    p = {'a': 0.5, 'b': 0.5}
+    q = {'a': 0.5, 'b': 0.5}
+    joint = {'x0': {'y0': 0.5, 'y1': 0.5}}
+
+    for bad_base in (1.0, 0.0, -2.0, True, float('nan'), float('inf')):
+        with pytest.raises(ValueError):
+            entropy(p, base=bad_base)
+        with pytest.raises(ValueError):
+            cross_entropy(p, q, base=bad_base)
+        with pytest.raises(ValueError):
+            kl_divergence(p, q, base=bad_base)
+        with pytest.raises(ValueError):
+            mutual_information(joint, base=bad_base)
+
+    for bad_dist in ({'a': -0.1, 'b': 1.1}, {'a': float('nan'), 'b': 0.5}):
+        with pytest.raises(ValueError):
+            entropy(bad_dist)
+        with pytest.raises(ValueError):
+            cross_entropy(bad_dist, q)
+        with pytest.raises(ValueError):
+            cross_entropy(p, bad_dist)
+        with pytest.raises(ValueError):
+            kl_divergence(bad_dist, q)
+        with pytest.raises(ValueError):
+            kl_divergence(p, bad_dist)
+
+    with pytest.raises(ValueError):
+        mutual_information({'x0': {'y0': -0.2, 'y1': 1.2}})
+    with pytest.raises(ValueError):
+        mutual_information({'x0': {'y0': float('nan')}})
+
+
+def test_bayes_update_evidence_and_disjoint_support():
+    """Verify bayes_update rejects non-positive evidence and returns {} on disjoint support when evidence=None."""
+    prior = {'h1': 0.5, 'h2': 0.5}
+    disjoint_like = {'h3': 1.0}
+
+    assert bayes_update(prior, disjoint_like) == {}
+
+    with pytest.raises(ValueError):
+        bayes_update(prior, {'h1': 0.5}, evidence=0.0)
+    with pytest.raises(ValueError):
+        bayes_update(prior, {'h1': 0.5}, evidence=-1.0)
+    with pytest.raises(ValueError):
+        bayes_update(prior, disjoint_like, evidence=0.0)
+    with pytest.raises(ValueError):
+        bayes_update(prior, {'h1': 0.5}, evidence=float('nan'))
+

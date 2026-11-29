@@ -6,7 +6,6 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from algebrax.matrix.core import add, dot, inner, trace, transpose
-from algebrax.semiring import StandardSemiring
 from algebrax.typing import SparseMatrix, SparseVector
 
 # --- Custom Hypothesis Strategies ---

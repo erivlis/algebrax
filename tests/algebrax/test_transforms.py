@@ -487,3 +487,42 @@ def test_deconvolve():
     for k in f:
         assert math.isclose(f_rec[k].real, f[k], abs_tol=1e-5)
         assert math.isclose(f_rec[k].imag, 0.0, abs_tol=1e-5)
+
+
+def test_transforms_domain_and_key_boundary_validation():
+    """Verify dft, idft, hilbert, and deconvolve reject invalid n and negative/bool keys."""
+    for bad_n in (0, -4, True):
+        with pytest.raises(ValueError):
+            dft({0: 1.0}, n=bad_n)
+        with pytest.raises(ValueError):
+            idft({0: 1.0}, n=bad_n)
+        with pytest.raises(ValueError):
+            hilbert({0: 1.0}, n=bad_n)
+
+    for bad_sig in ({-1: 1.0}, {True: 1.0}):
+        with pytest.raises(ValueError):
+            dft(bad_sig)
+        with pytest.raises(ValueError):
+            idft(bad_sig)
+        with pytest.raises(ValueError):
+            hilbert(bad_sig)
+        with pytest.raises(ValueError):
+            deconvolve(bad_sig, {0: 1.0})
+        with pytest.raises(ValueError):
+            deconvolve({0: 1.0}, bad_sig)
+
+
+def test_lorentz_boost_axis_validation_and_higher_dim():
+    """Verify lorentz_boost rejects axis <= 0 / bool and supports higher-dimensional spatial axes."""
+    for bad_axis in (0, -1, True):
+        with pytest.raises(ValueError):
+            lorentz_boost({0: 1.0, 1: 0.5}, beta=0.5, axis=bad_axis)
+
+    # 5D spacetime boost along spatial axis=4 preserves t^2 - x_4^2
+    vec = {0: 2.0, 2: 3.0, 4: 1.0}
+    boosted = lorentz_boost(vec, beta=0.6, axis=4)
+    assert boosted[2] == pytest.approx(3.0)
+    interval_before = vec[0] ** 2 - vec[4] ** 2
+    interval_after = boosted[0] ** 2 - boosted[4] ** 2
+    assert interval_after == pytest.approx(interval_before)
+

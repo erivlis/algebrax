@@ -5,7 +5,6 @@ Functors, Kleisli Composition, and Category/Functor Axiom Verification (EP-0200)
 
 from __future__ import annotations
 
-import math
 from fractions import Fraction
 
 import pytest

@@ -9,7 +9,7 @@ import math
 import pytest
 
 from algebrax.algebra import Algebra, Field, HasNorm, PAdicField
-from algebrax.analysis import adjacency_spectrum, hecke_graph_operator, is_ramanujan_graph
+from algebrax.analysis import hecke_graph_operator, is_ramanujan_graph
 from algebrax.lie import (
     IwahoriHeckeAlgebra,
     RootSystem,
@@ -22,7 +22,6 @@ from algebrax.semiring import TropicalSemiring
 from algebrax.verification import (
     verify_cartan_duality,
     verify_field_laws,
-    verify_padic_ultrametric,
     verify_padic_ultrametric_inequality,
     verify_ramanujan_spectral_gap,
 )
@@ -264,7 +263,9 @@ def test_padic_field_axioms_and_tropical_valuation_bridge() -> None:
     # Verify ultrametric and tropical valuation laws
     ultra_res = verify_padic_ultrametric_inequality(qp, samples)
     assert all(ultra_res.values()), f'Failed p-adic ultrametric laws: {ultra_res}'
-    assert verify_padic_ultrametric(qp, samples) == ultra_res
+    import algebrax.verification as verification_pkg
+
+    assert not hasattr(verification_pkg, 'verify_padic_ultrametric')
 
     # Explicit bridge to TropicalSemiring (min-plus)
     trop = TropicalSemiring()

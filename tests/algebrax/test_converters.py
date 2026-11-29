@@ -279,3 +279,125 @@ def test_grid_converters():
 
     pruned = prune_sparse({'a': {'b': 1e-15, 'c': 4.0}})
     assert pruned == {'a': {'c': 4.0}}
+
+
+def test_prune_sparse_vector_and_sparse_matrices_equal():
+    """Verify prune_sparse_vector and sparse_matrices_equal edge cases (NaN, inf, Fraction, complex, bool)."""
+    from fractions import Fraction
+
+    from algebrax.converters import prune_sparse_vector, sparse_matrices_equal
+
+    assert prune_sparse_vector({'a': 1e-15, 'b': 2.5, 'c': 0.0}) == {'b': 2.5}
+    assert prune_sparse_vector({'a': 0.05, 'b': 0.5}, tol=0.1) == {'b': 0.5}
+
+    assert sparse_matrices_equal({0: {0: 1.0}}, {0: {0: 1.0 + 1e-13}})
+    assert not sparse_matrices_equal({0: {0: float('nan')}}, {0: {0: float('nan')}})
+    assert sparse_matrices_equal({0: {0: float('inf')}}, {0: {0: float('inf')}})
+    assert not sparse_matrices_equal({0: {0: float('inf')}}, {0: {0: float('-inf')}})
+    assert sparse_matrices_equal({0: {0: Fraction(1, 3)}}, {0: {0: Fraction(2, 6)}}, tol=0.0)
+    assert not sparse_matrices_equal(
+        {0: {0: Fraction(10**20 + 1, 10**20)}},
+        {0: {0: Fraction(1, 1)}},
+        tol=0.0,
+    )
+    assert not sparse_matrices_equal({0: {0: 10**20 + 1}}, {0: {0: 10**20}}, tol=0.0)
+    assert sparse_matrices_equal({0: {0: 1 + 2j}}, {0: {0: 1 + 2j + 1e-13}})
+    assert not sparse_matrices_equal({0: {0: True}}, {0: {0: 1}})
+    assert sparse_matrices_equal({0: {0: True}}, {0: {0: True}})
+
+
+def test_to_numpy_and_from_numpy_validation_and_return_keys():
+    """Verify to_numpy/from_numpy reject invalid keys/types and support return_keys for arbitrary hashable keys."""
+    np = pytest.importorskip('numpy')
+
+    from algebrax.converters import from_numpy, to_numpy
+
+    # Reject negative, bool, and non-int keys when return_keys=False
+    with pytest.raises(ValueError):
+        to_numpy({-1: {0: 1.0}})
+    with pytest.raises(ValueError):
+        to_numpy({0: {-2: 1.0}})
+    with pytest.raises(ValueError):
+        to_numpy({True: {0: 1.0}})
+    with pytest.raises(ValueError):
+        to_numpy({0: {False: 1.0}})
+    with pytest.raises(ValueError):
+        to_numpy({'a': {'b': 1.0}})
+    with pytest.raises(ValueError):
+        to_numpy({-1: {0: 1.0}}, shape=(2, 2))
+    with pytest.raises(ValueError):
+        to_numpy({True: {0: 1.0}}, shape=(2, 2))
+
+    # Explicit shape on empty matrix and empty-row parity
+    arr_empty = to_numpy({}, shape=(2, 3))
+    assert arr_empty.shape == (2, 3)
+    assert np.all(arr_empty == 0.0)
+    assert to_numpy({2: {}}).shape == (0, 0)
+
+    # return_keys=True supports arbitrary hashable keys (strings, tuples)
+    labeled = {('v0', 0): {'b': 2.0, 'a': 1.0}, ('v1', 1): {'b': 3.0}}
+    arr, row_keys, col_keys = to_numpy(labeled, return_keys=True)
+    assert row_keys == [('v0', 0), ('v1', 1)]
+    assert col_keys == ['a', 'b']
+    assert arr.shape == (2, 2)
+    assert np.allclose(arr, [[1.0, 2.0], [0.0, 3.0]])
+
+    # return_keys=True validates explicit shape against discovered keys
+    arr_shaped, rk_s, ck_s = to_numpy(labeled, shape=(2, 2), return_keys=True)
+    assert arr_shaped.shape == (len(rk_s), len(ck_s)) == (2, 2)
+    with pytest.raises(ValueError, match='discovered key dimensions'):
+        to_numpy(labeled, shape=(1, 2), return_keys=True)
+
+    # Empty matrix with return_keys=True
+    empty_arr, empty_r, empty_c = to_numpy({}, return_keys=True)
+    assert empty_arr.shape == (0, 0)
+    assert empty_r == []
+    assert empty_c == []
+
+    # from_numpy raises TypeError on non-ndarray, ValueError on non-2D ndarray
+    with pytest.raises(TypeError):
+        from_numpy([[1.0, 2.0], [3.0, 4.0]])
+    with pytest.raises(ValueError):
+        from_numpy(np.array([1.0, 2.0]))
+    with pytest.raises(ValueError):
+        from_numpy(np.zeros((2, 2, 2)))
+
+
+def test_to_scipy_and_from_scipy_validation_and_empty_format():
+    """Verify to_scipy/from_scipy key validation, return_keys, empty format honoring, and type checks."""
+    sp = pytest.importorskip('scipy.sparse')
+
+    from algebrax.converters import from_scipy, to_scipy
+
+    # Reject negative, bool, and non-int keys when return_keys=False
+    with pytest.raises(ValueError):
+        to_scipy({-1: {0: 1.0}})
+    with pytest.raises(ValueError):
+        to_scipy({0: {True: 1.0}})
+    with pytest.raises(ValueError):
+        to_scipy({'u': {'v': 1.0}})
+
+    # Empty matrix honors requested format & empty-row parity with to_numpy
+    empty_csc = to_scipy({}, format='csc')
+    assert sp.isspmatrix_csc(empty_csc)
+    assert empty_csc.shape == (0, 0)
+    assert to_scipy({2: {}}).shape == (0, 0)
+
+    empty_coo = to_scipy({}, shape=(2, 3), format='coo')
+    assert sp.isspmatrix_coo(empty_coo)
+    assert empty_coo.shape == (2, 3)
+
+    # return_keys=True with arbitrary hashable keys & shape mismatch rejection
+    graph = {'node_B': {'node_A': 2.0}, 'node_A': {'node_B': 5.0}}
+    mat, r_keys, c_keys = to_scipy(graph, format='csc', return_keys=True)
+    assert sp.isspmatrix_csc(mat)
+    assert r_keys == ['node_A', 'node_B']
+    assert c_keys == ['node_A', 'node_B']
+    assert mat.toarray().tolist() == [[0.0, 5.0], [2.0, 0.0]]
+    with pytest.raises(ValueError, match='discovered key dimensions'):
+        to_scipy(graph, shape=(3, 3), return_keys=True)
+
+    # from_scipy rejects non-scipy objects with TypeError
+    with pytest.raises(TypeError):
+        from_scipy([[1.0, 0.0], [0.0, 1.0]])
+

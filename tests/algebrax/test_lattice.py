@@ -143,3 +143,29 @@ def test_exclusive():
     # XOR keys: a, c. Values preserved.
     res = exclusive(m1, m2)
     assert res == {'a': 1, 'c': 4}
+
+
+def test_lattice_boundary_conditions():
+    """Verify negative join, opposite-sign means, and key-intersection semantics when default=0."""
+    import pytest
+
+    # Negative join preserves negative and explicit zero entries (strict associativity)
+    assert join({'a': -5.0}, {}) == {'a': -5.0}
+    assert join({}, {'b': -2.0}) == {'b': -2.0}
+    assert join({'a': -5.0}, {'a': 0.0}) == {'a': 0.0}
+    assert join(join({'a': -5.0}, {'a': 0.0}), {'a': -2.0}) == join({'a': -5.0}, join({'a': 0.0}, {'a': -2.0}))
+    assert join(join({'a': -5.0}, {'a': 0.0}), {'a': -2.0}) == {'a': 0.0}
+
+    # harmonic_mean rejects cancelling opposite values (a + b == 0)
+    with pytest.raises(ValueError):
+        harmonic_mean({'a': 1.0}, {'a': -1.0})
+
+    # geometric_mean rejects opposite-sign pairs (a * b < 0)
+    with pytest.raises(ValueError):
+        geometric_mean({'a': 1.0}, {'a': -1.0})
+
+    # product, geometric_mean, harmonic_mean with default=0 use key intersection
+    assert product({'a': 3.0, 'b': 2.0}, {'b': 4.0, 'c': 5.0}) == {'b': 8.0}
+    assert geometric_mean({'a': 4.0, 'b': 9.0}, {'b': 4.0, 'c': 16.0}) == {'b': 6.0}
+    assert harmonic_mean({'a': 2.0, 'b': 2.0}, {'b': 6.0, 'c': 8.0}) == {'b': 3.0}
+

@@ -51,3 +51,69 @@ def test_semiring_card_html_output():
     assert 'inf' in html
     assert '0.0' in html
     assert 'Identity' in html
+
+
+def test_display_escapes_html_payloads():
+    """Verify display utilities escape script/HTML payloads in titles, keys, and values."""
+    payload = '<script>alert(1)</script>'
+    escaped = '&lt;script&gt;alert(1)&lt;/script&gt;'
+
+    mat_html = display_matrix({payload: {payload: payload}}, title=payload)
+    assert payload not in mat_html
+    assert escaped in mat_html
+
+    empty_mat_html = display_matrix({}, title=payload)
+    assert payload not in empty_mat_html
+    assert escaped in empty_mat_html
+
+    vec_html = display_vector({payload: payload}, title=payload)
+    assert payload not in vec_html
+    assert escaped in vec_html
+
+    trie = AlgebraicTrie()
+    trie[(payload,)] = payload
+    trie_html = display_trie(trie)
+    assert payload not in trie_html
+    assert escaped in trie_html
+
+    class MaliciousSemiring:
+        zero = payload
+        one = payload
+
+    card_html = semiring_card(MaliciousSemiring())
+    assert payload not in card_html
+    assert escaped in card_html
+
+
+def test_display_matrix_distinguishes_empty_string_from_missing():
+    """Verify genuine empty-string entries render distinctly from absent cells."""
+    mat = {0: {0: '', 1: 'x'}, 1: {1: 'y'}}
+    html = display_matrix(mat)
+    # Row 0, col 0 has genuine '' (not missing dot), while row 1, col 0 is absent (&middot;)
+    assert "''" in html or '""' in html or '&middot;' in html
+    # Specifically, only ONE cell out of 4 is missing (row 1, col 0), not two
+    assert html.count('&middot;') == 1
+
+
+def test_rich_displayable_protocol():
+    """Verify RichDisplayable is runtime-checkable and requires _repr_html_ and _repr_latex_."""
+    from algebrax.display import RichDisplayable
+
+    class CustomDisplay:
+        def _repr_html_(self) -> str:
+            return '<div>ok</div>'
+
+        def _repr_latex_(self) -> str:
+            return r'$$\text{ok}$$'
+
+    class PartialDisplay:
+        def _repr_html_(self) -> str:
+            return '<div>partial</div>'
+
+    class PlainObject:
+        pass
+
+    assert isinstance(CustomDisplay(), RichDisplayable)
+    assert not isinstance(PartialDisplay(), RichDisplayable)
+    assert not isinstance(PlainObject(), RichDisplayable)
+

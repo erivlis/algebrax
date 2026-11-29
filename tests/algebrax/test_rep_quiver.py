@@ -16,7 +16,6 @@ from algebrax.rep import (
     classify_dynkin_type,
     classify_representation_type,
     cycle_quiver,
-    direct_sum_quiver_rep,
     dynkin_quiver,
     euler_form,
     from_cellular_sheaf,
@@ -93,7 +92,7 @@ class TestQuiverRepresentations:
             FiniteQuiver((0, 0), (), {}, {})
         with pytest.raises(ValueError, match='unique'):
             FiniteQuiver((0, 1), ('a', 'a'), {'a': 0}, {'a': 1})
-        with pytest.raises(KeyError, match='present'):
+        with pytest.raises(ValueError, match='present'):
             FiniteQuiver((0, 1), ('a',), {'a': 0}, {})
         with pytest.raises(ValueError, match='Source vertex'):
             FiniteQuiver((0, 1), ('a',), {'a': 99}, {'a': 1})
@@ -126,7 +125,7 @@ class TestQuiverRepresentations:
 
     def test_representation_validation_errors(self) -> None:
         q = dynkin_quiver('A', 2)
-        with pytest.raises(KeyError, match='Missing dimension'):
+        with pytest.raises(ValueError, match='Missing dimension'):
             QuiverRepresentation(q, {0: 1}, {'e0': {}})
         with pytest.raises(ValueError, match='non-negative'):
             QuiverRepresentation(q, {0: -1, 1: 1}, {'e0': {}})

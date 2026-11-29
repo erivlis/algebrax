@@ -9,18 +9,15 @@ matrix solvers (lu_decompose, solve_triangular, solve, det, inv).
 from __future__ import annotations
 
 from fractions import Fraction
-from typing import Any
 
 import pytest
 
 from algebrax.algebra import (
-    Algebra,
     CommRing,
     DivisionRing,
     Field,
     ModularField,
     Module,
-    NonAssocAlgebra,
     NonAssocRing,
     Ring,
     Semimodule,
@@ -38,12 +35,9 @@ from algebrax.matrix import (
     solve_triangular,
 )
 from algebrax.verification import (
-    verify_algebra_laws,
     verify_comm_ring_laws,
-    verify_division_ring_laws,
     verify_field_laws,
     verify_module_laws,
-    verify_non_assoc_ring_laws,
     verify_ring_laws,
     verify_semimodule_laws,
 )
