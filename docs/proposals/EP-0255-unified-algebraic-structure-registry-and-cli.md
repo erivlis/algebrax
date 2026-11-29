@@ -2,7 +2,7 @@
 title: "EP-0255: Unified Algebraic Structure Registry, Structure Cards & CLI Overhaul"
 description: "Generalize semiring discovery into a read-only, pure-data AlgebraX structure registry (`algebrax.registry`) with falsifiable protocol/law metadata, generalized display cards, and a hardened protocol-aware CLI (`algebrax.__main__`)."
 icon: lucide/library
-status: accepted
+status: final
 ---
 
 # EP-0255: Unified Algebraic Structure Registry, Structure Cards & CLI Overhaul
@@ -14,10 +14,10 @@ status: accepted
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                            |
 | **Sponsor**       | The Grand Council                                                                                      |
 | **Delegate**      | ⚖️ Noether (Symmetry), 🧩 Russell (Type Theory), ⚡ Shannon (Efficiency), 🛡️ Golem (Safety), 💡 Feynman (Clarity) & 🔬 Popper (Falsifiability) |
-| **Status**        | Accepted                                                                                               |
+| **Status**        | Final                                                                                                  |
 | **Type**          | Standards Track                                                                                        |
 | **Created**       | 2026-11-27                                                                                             |
-| **Updated**       | 2026-11-28                                                                                             |
+| **Updated**       | 2026-11-29                                                                                             |
 | **Replaces**      | —                                                                                                      |
 | **Superseded-By** | —                                                                                                      |
 
@@ -191,7 +191,7 @@ To eliminate manual drift without falling into Python's structural protocol pitf
 ### 2. Strict 0-Cell Inclusion/Exclusion Taxonomy
 
 **Inclusion Rule**: Register concrete Layer-3 **0-cell structure providers** (classes or canonical factory families) implementing at least one Layer-2 algebraic, categorical, or geometric-variety protocol over unboxed carriers:
-- **Semirings / Star / Kleene / Action**: All 33 entries of `Semiring.catalog()` (29 classes in `algebrax.semiring.*` + `DualNumberAlgebra`, `PolynomialAlgebra`, `GaloisField`, `CliffordAlgebra`, `GeneralizedCliffordAlgebra`, `QuantumCliffordAlgebra`) plus `QuotientSemiring` and `RelationActionAlgebra`.
+- **Semirings / Star / Kleene / Action**: All 33 entries of `Semiring.catalog()` (27 classes across `algebrax.semiring.*` + `MonoidAlgebraSemiring` + `QuotientMonoidAlgebraSemiring` and `DualNumberAlgebra`, `PolynomialAlgebra`, `GaloisField`, `CliffordAlgebra`, `GeneralizedCliffordAlgebra`, `QuantumCliffordAlgebra`) plus `QuotientSemiring`, `RelationActionAlgebra`, and `VectorBundleSemiring`.
 - **Rings & Associative Algebras**: `MonoidAlgebra`, `CommMonoidAlgebra`, `QuotientMonoidAlgebra`, `MultivariatePolynomialAlgebra`, `QuotientRing`, `CommQuotientRing`, `QuotientAlgebra`, `GrothendieckRing`, `CommGrothendieckRing`, `PathAlgebra`, `IwahoriHeckeAlgebra`, `CochainAlgebra`, `TopologicalKTheoryRing`.
 - **Fields**: `StandardField`, `ModularField`, `GaloisField`, `PAdicField`.
 - **Groups**: `FiniteGroup`, `FiniteCommGroup`, `GrothendieckGroup`; factories `cyclic_group`, `dihedral_group`, `quaternion_group`, `symmetric_group`, `alternating_group`, `direct_product`.
@@ -347,3 +347,5 @@ None. Both Council open questions are resolved: unconditionally commutative buil
   * Initial Draft authored from the Grand Council Review (Noether, Russell, Shannon, Golem, Feynman, Steward, Popper, Bacon, Explorer), absorbing `src/algebrax/__main__.py` CLI hardening cleanly from [`EP-0254`](EP-0254-ergonomics-state-safety-ecosystem-bridges-and-hygiene.md).
 * **2026-11-28:**
   * Resolved Open Questions: promoted unconditionally commutative built-in semirings to `CommSemiring` (`§1.5`), added read-only `protocols()` and `laws()` views (`§1.4`), and finalized the dedicated `python -m algebrax describe <name>` subcommand (`§5`); promoted status to `Accepted`.
+* **2026-11-29:**
+  * Implemented `EP-0255` in full: `algebrax.registry` (98 frozen `StructureEntry` records across 14 domains and 11 kinds, zero-leakage fresh-process import isolation, `MappingProxyType` views, pure `extend_catalog`), `CommSemiring` promotion & 100% AMDS coverage, decoupled `display.structure_card`, unidirectional `algebrax.verification` bridge (`PROTOCOL_VERIFIERS`, `StructureFixture`, `get_structure_fixture`, `verify_structure`, tuple divergent-inf & anti-vacuity guards), hardened 4-subcommand CLI (`catalog`, `describe`, `inspect`, `verify`), Popper/Bacon invariant suite `tests/algebrax/test_registry_invariants.py`, User Guide documentation, and promoted status to `Final`.

@@ -77,4 +77,45 @@ Jump directly to the guide matching your engineering domain:
 6. **[Categories, Automata & Dynamics](discrete/category.md)**: Matrix categories $\mathbf{Mat}(\mathcal{S})$, Lawvere metric spaces, Cartesian Closed Categories, semiring coeffects, path groupoids $\Pi_1(K)$, Kleisli composition, weighted finite automata, information theory, spectral graph theory, Ramanujan expanders, and discrete graph calculus.
 7. **[Ecosystem Bridges & Decompositions](matrix/decompositions.md)**: Matrix decompositions (LU, QR, SVD, Cholesky), CodSpeed micro-benchmarks, and academic reference operators.
 
+---
+
+## 5. Unified Structure Registry, Structure Cards & CLI
+
+AlgebraX ships a read-only, pure-data structure catalog at **`algebrax.registry`** (`ax.registry`) covering all built-in concrete 0-cell algebraic structures (classes and canonical factory families) without introducing any nominal `Structure` base class:
+
+```python
+import algebrax as ax
+
+# Read-only MappingProxyType views
+cat = ax.registry.catalog()           # All 98 concrete 0-cell structures
+entry = ax.registry.get('GaloisField') # Case-insensitive key, class name, or alias
+print(entry.domain, entry.kind, [p.__name__ for p in entry.protocols])
+
+# Pure functional extension (never mutates the global catalog)
+custom_cat = ax.registry.extend_catalog({'MyRing': my_entry})
+
+# Introspect any registered or unregistered structure (key, class, factory, or instance)
+info = ax.registry.describe(ax.semiring.TropicalSemiring())
+html_card = ax.display.structure_card(info)  # HTML-escaped Jupyter structure card
+```
+
+### Command-Line Interface (`python -m algebrax`)
+
+The unified 4-subcommand CLI is backed directly by `algebrax.registry` and `algebrax.verification`:
+
+- **`python -m algebrax catalog [--domain ...] [--kind ...] [--protocol ...] [--law ...] [--verifiable] [--format text|json]`**: Browse and filter the full structure catalog or emit a machine-readable JSON manifest (`--format json`).
+- **`python -m algebrax describe <name> [--format text|json|html]`**: Inspect a structure's import path, AMDS signature, protocols, law witnesses, and constructor requirements (or render an HTML card via `display.structure_card`).
+- **`python -m algebrax inspect <file|-> [--semiring NAME] [--power N] [--dot FILE] [--format text|json|html]`**: Inspect and operate on sparse JSON matrices using any zero-arg semiring (parameterized semirings exit non-zero with required parameter diagnostics).
+- **`python -m algebrax verify [name] [--semiring NAME] [--all] [--domain ...] [--kind ...] [--format text|json]`**: Run protocol-aware axiom and law-witness verification (`algebrax.verification.verify_structure`) on one or all registered structures.
+
+### Registration Checklist for New Structures (Phases 9–12)
+
+Whenever a new concrete 0-cell algebraic structure class or canonical factory family is added in future proposals (`EP-0222`, `EP-0230`–`EP-0232`, `EP-0240`–`EP-0243`, `EP-0260`–`EP-0264`), complete this four-step checklist (enforced by CI in `tests/algebrax/test_registry_invariants.py`):
+
+1. **AMDS Docstring (`EP-0002`)**: Include a raw docstring (`r"""..."""`) with an `Algebraic Signature:` block (`I-3`).
+2. **Registry Entry (`src/algebrax/registry.py`)**: Register a `StructureEntry` via `_make_entry(...)` with a canonical `example=` factory if `zero_arg=False` (`I-1`, `I-4`, `I-5`).
+3. **Verification Fixture (`src/algebrax/verification/_registry_bridge.py`)**: Add a `StructureFixture` so `verify_structure(key)` empirically verifies every declared protocol and `Law*` witness (`I-2`).
+4. **Non-0-Cell Classification**: If a new exported class is a carrier, 1-cell morphism/functor/sheaf, ideal, or solver rather than a 0-cell structure provider, add it explicitly to `EXPLICIT_EXCLUSIONS` in `tests/algebrax/test_registry_invariants.py`.
+
+
 
