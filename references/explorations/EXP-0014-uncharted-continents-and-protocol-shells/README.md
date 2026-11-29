@@ -1,15 +1,15 @@
-# EXP-0014: Uncharted Continents & Protocol Shells — Semigroups, Homological Algebra, Symmetric Functions, Coding Theory, Free Probability & Higher Categories
+# EXP-0014: Uncharted Continents & Protocol Shells — Semigroups, Homological Algebra, Symmetric Functions, Coding Theory, Free Probability, Higher Categories & Algebraic Logic
 
 | Field           | Value                                                                                                                                                                                                                                   |
 |:----------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **EXP**         | 0014                                                                                                                                                                                                                                    |
-| **Title**       | Uncharted Continents & Protocol Shells — Semigroups, Homological Algebra, Symmetric Functions, Coding Theory, Free Probability & Higher Categories                                                                                      |
+| **Title**       | Uncharted Continents & Protocol Shells — Semigroups, Homological Algebra, Symmetric Functions, Coding Theory, Free Probability, Higher Categories & Algebraic Logic                                                                     |
 | **Author**      | Eran Rivlis, Antigravity AI (The Explorer & Grand Council)                                                                                                                                                                              |
 | **Status**      | Active                                                                                                                                                                                                                                  |
 | **Type**        | Architectural & Research Exploration                                                                                                                                                                                                    |
 | **Created**     | 2026-11-28                                                                                                                                                                                                                              |
-| **Updated**     | 2026-11-28                                                                                                                                                                                                                              |
-| **Related EPs** | [EP-0005](../../../docs/proposals/EP-0005-universal-algebraic-protocol-architecture.md), [EP-0099](../../../docs/proposals/EP-0099-expansion-roadmap.md), [EP-0250](../../../docs/proposals/EP-0250-protocol-integrity-law-witnesses-and-algebraic-soundness.md), [EP-0260](../../../docs/proposals/EP-0260-lattice-protocol-soundness-finite-posets-and-lattices.md) |
+| **Updated**     | 2026-11-29                                                                                                                                                                                                                              |
+| **Related EPs** | [EP-0005](../../../docs/proposals/EP-0005-universal-algebraic-protocol-architecture.md), [EP-0099](../../../docs/proposals/EP-0099-expansion-roadmap.md), [EP-0250](../../../docs/proposals/EP-0250-protocol-integrity-law-witnesses-and-algebraic-soundness.md), [EP-0260](../../../docs/proposals/EP-0260-lattice-protocol-soundness-finite-posets-and-lattices.md), [EP-0262](../../../docs/proposals/EP-0262-non-classical-and-quantum-logics-heyting-mv-and-orthomodular.md), [EP-0264](../../../docs/proposals/EP-0264-quantales-scott-domains-and-subtraction-free-non-associative-quantales.md) |
 
 ---
 
@@ -45,22 +45,23 @@ Running `sources/codebase_surface_audit.py` across `src/algebrax/` surfaced two 
 
 ---
 
-## 2. Exploration & Options Analysis (Seven Uncharted Continents)
+## 2. Exploration & Options Analysis (Eight Uncharted Continents)
 
 ```text
 +---------------------------------------------------------------------------------------------------+
 |                             ALGEBRAX UNCHARTED CONTINENT ATLAS                                    |
 |                                                                                                   |
 |  [A. EXISTING PROTOCOL SHELLS & THIN ISLANDS]                                                     |
-|   Terra I   : Semigroups, Monoids, Quasigroups & Weighted Automata   (_magma, _monoid, automata)  |
-|   Terra II  : Exact PID Modules (SNF/HNF) & Homological Algebra      (_module, topology/homology) |
-|   Terra III : Algebraic Coding Theory, Integer Lattices & Number Fld (galois.py, _padic.py)       |
-|   Terra IV  : Higher Categories, Monads, Topos & Operads             (category/, EXP-0002 T-III)  |
+|   Terra I    : Semigroups, Monoids, Quasigroups & Weighted Automata  (_magma, _monoid, automata)  |
+|   Terra II   : Exact PID Modules (SNF/HNF) & Homological Algebra     (_module, topology/homology) |
+|   Terra III  : Algebraic Coding Theory, Integer Lattices & Num Flds  (galois.py, _padic.py)       |
+|   Terra IV   : Higher Categories, Monads, Topos & Operads            (category/, EXP-0002 T-III)  |
 |                                                                                                   |
 |  [B. HIGH-SYNERGY ADJACENT CONTINENTS]                                                            |
-|   Terra V   : Algebraic Combinatorics & Symmetric Functions          (group/, rep/, _hopf, P12)   |
-|   Terra VI  : Non-Commutative & Free Probability                     (probability, P12 NC(n))     |
-|   Terra VII : Universal Algebra & Equational Term Rewriting          (P12 Con(A)/Sub(A), HSP)     |
+|   Terra V    : Algebraic Combinatorics & Symmetric Functions         (group/, rep/, _hopf, P12)   |
+|   Terra VI   : Non-Commutative & Free Probability                    (probability, P12 NC(n))     |
+|   Terra VII  : Universal Algebra & Equational Term Rewriting         (P12 Con(A)/Sub(A), HSP)     |
+|   Terra VIII : Relation Algebra & Algebraic Logic (MSC 03G)          (Boolean/Action/KAT/EP-0262) |
 +---------------------------------------------------------------------------------------------------+
 ```
 
@@ -109,6 +110,15 @@ Running `sources/codebase_surface_audit.py` across `src/algebrax/` surfaced two 
 * **Mathematical Machinery:**
   - General finite $\Sigma$-algebras $(A, \{f_i\})$, congruence lattices $\operatorname{Con}(A)$ and subalgebra lattices $\operatorname{Sub}(A)$ returning `EP-0260` `FiniteLattice`, Birkhoff's HSP variety operators (homomorphic images, subalgebras, direct products), Maltsev condition detectors (congruence-permutable / modular / distributive), and Knuth–Bendix term-rewriting completion.
 
+### Terra VIII: Relation Algebra & Algebraic Logic (MSC `03G`)
+* **Existing Anchor:** `semiring/logic.py` (`BooleanSemiring`, `LukasiewiczSemiring`), `matrix/core.py` (sparse Boolean matrix multiplication & transpose), `ActionAlgebra` / `KleeneAlgebra` (`EP-0197`–`EP-0198`), `category/`, and `Draft` Phase 12 [`EP-0262`](../../../docs/proposals/EP-0262-non-classical-and-quantum-logics-heyting-mv-and-orthomodular.md) / [`EP-0264`](../../../docs/proposals/EP-0264-quantales-scott-domains-and-subtraction-free-non-associative-quantales.md).
+* **Mathematical Machinery:**
+  - **Tarski Relation Algebras (`03G15`):** Concrete binary relations $R \subseteq X \times Y$ as unboxed sparse Boolean matrices `dict[X, dict[Y, bool]]` (relative composition `;` = matrix multiplication, converse $\breve{R}$ = transpose $R^T$, residuals $R \backslash S = \overline{\breve{R};\overline{S}}$ = Dijkstra weakest preconditions), abstract finite Relation Algebras via atom tables, **Allen's 13-relation Interval Algebra** (temporal path-consistency), Point Algebra, and **non-representable Relation Algebra witnesses** (Lyndon projective-plane / McKenzie counterexamples verified via Z3).
+  - **Modal, Dynamic & Test Algebras (`03G25` / `03B45`):** Boolean Algebras with Operators (**BAO**), Kripke frames $(W, R)$ & **Jónsson–Tarski duality** ($\Diamond p = R;p$, $\Box p = \neg(R;\neg p)$), **Kleene Algebra with Tests (KAT)**, and Propositional Dynamic Logic (**PDL**).
+  - **Cylindric & Polyadic Algebras (`03G15`):** Tarski–Henkin–Monk cylindrification operators $c_i$ ($\exists x_i$) and diagonals $d_{ij}$ ($x_i = x_j$) over sparse tuple sets, algebraicizing first-order logic and bridging directly to Codd's relational algebra.
+  - **Allegories & Topological Logics (`03G30`):** Freyd–Scedrov **Allegories** (modular law $R;S \cap T \le (R \cap T;\breve{S});S$) and **Stone / Priestley / Esakia dualities**.
+* **Architectural Boundary (`03G` vs. `06` — The Dennis Point):** Because [`EP-0262`](../../../docs/proposals/EP-0262-non-classical-and-quantum-logics-heyting-mv-and-orthomodular.md) (Heyting, MV, Orthomodular, Residuated lattices) is still `Draft`, Terra VIII establishes a crisp MSC2020 separation so `algebrax.lattice` (`06`: order, lattices, FCA, matroids, quantales) does **not** bloat into an Epoch II `semiring`-style catch-all. When Terra VIII graduates to a deep-dive exploration, decide cleanly whether `EP-0262`'s algebraic logic layer bridges into or co-locates with a dedicated `algebrax.logic` (`03G`) continent.
+
 ---
 
 ## 3. Architectural Synthesis & Constraint Alignment (Grand Council Review)
@@ -117,28 +127,30 @@ Running `sources/codebase_surface_audit.py` across `src/algebrax/` surfaced two 
 | :--- | :---: | :--- | :--- | :--- |
 | **Terra I: Semigroups, Monoids & Automata** | **1** | **Yes** (`_magma`, `_monoid` 7 isomers + `automata.py`) | 🧩 Russell & ⚡ Shannon | Zero-dep bitmask/tuple transformation monoids; completes Tier-1 single-op foundations. |
 | **Terra II: PID Modules (SNF/HNF) & Homological** | **2** | **Yes** (`_module` isomer + integral torsion in `homology.py`) | ⚖️ Noether & 🔬 Popper | Reuses `matrix/eliminate` & `EP-0220` Gröbner bases; zero external CAS deps. |
-| **Terra V: Algebraic Combinatorics & $\Lambda$** | **3** | New continent | ⚖️ Noether & 🔬 Popper | Unboxed `dict[tuple[int,...], V]` basis carriers; combinatorial oracle for `rep/` $S_n$ characters. |
-| **Terra VI: Free Probability & $\mathrm{NC}(n)$** | **4** | Closes `EXP-0002` Terra II | 🔬 Popper & ⚡ Shannon | Plugs directly into `EP-0260` Rota Möbius + `EP-0149` moment semirings. |
-| **Terra III: Coding Theory, LLL & Number Fields** | **5** | Expands `galois.py` (49 LOC) & `_padic.py` | 🛡️ Golem & ⚡ Shannon | Reuses `ModularField`/`GaloisField`, `EP-0231` NTT, `EP-0263` linear matroids. |
-| **Terra IV: Higher Categories, Topos & Operads** | **6** | Expands `category/` & closes `EXP-0002` Terra III | 🧩 Russell & 🧭 Explorer | Generalizes `EP-0261` Galois adjunctions + `EP-0262` Heyting locales. |
-| **Terra VII: Universal Algebra & Rewriting** | **7** | Companion to Phase 12 & `EXP-0012` | 🧭 Explorer & 🔬 Popper | $\operatorname{Con}(A)$ and $\operatorname{Sub}(A)$ return `EP-0260` `FiniteLattice`. |
+| **Terra VIII: Relation Algebra & Algebraic Logic** | **3** | Bridges `core` + `semiring/logic` + `EP-0262`/`0264` + `category` | ⚖️ Noether, 🧩 Russell & 🔬 Popper | Sparse Boolean matrices = concrete relations; transpose = converse; Allen's Interval Algebra, KAT, Jónsson–Tarski duality & Z3 non-representable RAs. |
+| **Terra V: Algebraic Combinatorics & $\Lambda$** | **4** | New continent | ⚖️ Noether & 🔬 Popper | Unboxed `dict[tuple[int,...], V]` basis carriers; combinatorial oracle for `rep/` $S_n$ characters. |
+| **Terra VI: Free Probability & $\mathrm{NC}(n)$** | **5** | Closes `EXP-0002` Terra II | 🔬 Popper & ⚡ Shannon | Plugs directly into `EP-0260` Rota Möbius + `EP-0149` moment semirings. |
+| **Terra III: Coding Theory, LLL & Number Fields** | **6** | Expands `galois.py` (49 LOC) & `_padic.py` | 🛡️ Golem & ⚡ Shannon | Reuses `ModularField`/`GaloisField`, `EP-0231` NTT, `EP-0263` linear matroids. |
+| **Terra IV: Higher Categories, Topos & Operads** | **7** | Expands `category/` & closes `EXP-0002` Terra III | 🧩 Russell & 🧭 Explorer | Generalizes `EP-0261` Galois adjunctions + `EP-0262` Heyting locales. |
+| **Terra VII: Universal Algebra & Rewriting** | **8** | Companion to Phase 12 & `EXP-0012` | 🧭 Explorer & 🔬 Popper | $\operatorname{Con}(A)$ and $\operatorname{Sub}(A)$ return `EP-0260` `FiniteLattice`. |
 
 ### The Dennis Point — Execution Discipline Before New EPs
-At the time of this audit (`2026-11-28`), **Phases 9–12 already carry 15 `Draft` EPs** queued behind **Phase 8.5** (`EP-0253`–`EP-0255` `Accepted`):
+At the time of this audit (`2026-11-28`, updated `2026-11-29`), **Phases 9–12 already carry 13 `Draft` EPs** queued behind **Phase 8.5** (`EP-0254`–`EP-0255` `Accepted`):
 - **Do NOT allocate EP numbers (`EP-0270+`) yet.** This document serves as a permanent, empirically grounded **radar & backlog map** (`Status: Active`), analogous to `EXP-0002`.
-- **Execution Gate:** Complete Phase 8.5 (`EP-0253`–`EP-0255`), Phase 9 (`EP-0222`), and Phase 12 Wave 1 (`EP-0260`) before spinning any Terra from `EXP-0014` into a dedicated deep-dive exploration and Standards-Track EP series.
+- **Execution Gate:** Complete Phase 8.5 (`EP-0254`–`EP-0255`), Phase 9 (`EP-0222`), Phase 12 Wave 1 (`EP-0260`), and Phase 10 (`EP-0230`–`EP-0232`) before spinning any Terra from `EXP-0014` into a dedicated deep-dive exploration and Standards-Track EP series.
 - **Immediate Quick Win (Optional):** When convenient, the 7 magma/monoid isomers (`_magma.py`, `_monoid.py`) and `Module == VectorSpace` isomer (`_module.py`) can be patched independently or folded into the first Terra I / Terra II EP.
 
 ---
 
 ## 4. The Verdict / Actionable Design
 
-1. **Preserve as Permanent Cartography (`Status: Active`):** Keep `EXP-0014` as the master inventory of post-Phase-12 algebraic continents and remaining protocol shells, updated as individual Terras graduate into their own deep-dive explorations (`EXP-0015+`) and phases (`Phase 13+`).
-2. **Recommended Promotion Order (When Ready After Phase 8.5 / 9 / 12-Wave-1):**
+1. **Preserve as Permanent Cartography (`Status: Active`):** Keep `EXP-0014` as the master inventory of post-Phase-12 algebraic continents and remaining protocol shells, updated as individual Terras graduate into their own deep-dive explorations (`EXP-0016+`) and phases (`Phase 13+`).
+2. **Recommended Promotion Order (When Ready After Active Queue):**
    1. **Terra I (Semigroups, Monoids & Weighted Automata)** — highest structural hygiene payoff (closes 7 live protocol isomers + promotes `automata.py`).
    2. **Terra II (PID Normal Forms SNF/HNF & Homological Algebra)** — closes `_module.py` shell and unlocks exact $\mathbb{Z}$-torsion homology in `topology/homology.py`.
-   3. **Terra V (Symmetric Functions & Young Combinatorics)** or **Terra VI (Free Probability on $\mathrm{NC}(n)$)** — highest cross-continent synergy once `EP-0260` (`FinitePoset` / Rota Möbius) is live.
-   4. **Terra III (Coding Theory, LLL & Number Fields)**, **Terra IV (Higher Categories, Topos & Operads)**, and **Terra VII (Universal Algebra)**.
+   3. **Terra VIII (Relation Algebra & Algebraic Logic — MSC `03G`)** — highest cross-continent Rosetta Stone uniting sparse Boolean matrices, `KleeneAlgebra`/`ActionAlgebra`, `EP-0262`/`EP-0264`, and `category` Allegories (and worth scoping cleanly *before* `EP-0262` moves from `Draft` to implementation).
+   4. **Terra V (Symmetric Functions & Young Combinatorics)** or **Terra VI (Free Probability on $\mathrm{NC}(n)$)** — high cross-continent synergy once `EP-0260` (`FinitePoset` / Rota Möbius) is live.
+   5. **Terra III (Coding Theory, LLL & Number Fields)**, **Terra IV (Higher Categories, Topos & Operads)**, and **Terra VII (Universal Algebra)**.
 
 ---
 
