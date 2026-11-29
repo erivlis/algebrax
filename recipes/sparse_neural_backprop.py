@@ -53,11 +53,8 @@
 # %%
 import math
 import random
-from collections.abc import Callable
-from typing import Self
 
 import algebrax as ax
-from algebrax.typing import SparseMatrix, SparseVector
 
 # %% [markdown]
 # ## Step 1: Activation Functions and Their Exact Derivatives

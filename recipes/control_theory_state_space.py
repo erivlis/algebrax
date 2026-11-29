@@ -26,7 +26,6 @@
 #    roots and dynamical stability.
 
 # %%
-import cmath
 
 import algebrax as ax
 

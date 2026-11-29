@@ -34,7 +34,6 @@
 from __future__ import annotations
 
 import math
-from typing import Any
 
 from algebrax.algebra import (
     Bialgebra,
@@ -46,9 +45,6 @@ from algebrax.algebra import (
 )
 from algebrax.topology import SimplicialChainCoalgebra, cup_product
 from algebrax.verification import (
-    verify_antipode_axiom,
-    verify_bialgebra_laws,
-    verify_coalgebra_laws,
     verify_coassociativity,
     verify_counitality,
     verify_hopf_algebra_laws,

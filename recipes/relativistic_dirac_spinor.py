@@ -64,9 +64,7 @@
 
 # %%
 import math
-from collections.abc import Mapping
 from functools import cache
-from typing import Any
 
 import algebrax as ax
 from algebrax.semiring import CliffordAlgebra

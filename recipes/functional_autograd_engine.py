@@ -53,7 +53,6 @@ from collections.abc import Callable
 from typing import Self
 
 import algebrax as ax
-from algebrax.typing import SparseMatrix, SparseVector
 
 # %% [markdown]
 # ## Step 1: Definition of the `Value` Autograd Computational Node
