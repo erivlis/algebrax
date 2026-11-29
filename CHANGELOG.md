@@ -1,3 +1,26 @@
+## v0.17.0 (2026-11-30)
+
+### Feat
+
+- add central registry and standardize algebraic metadata
+- promote EP-0221 to final status and update related documentation for Affine Algebraic Varieties and Stickelberger Solvers
+- add notebooks and scripts for Quantum Segre Entanglement and Robot Kinematics using Affine Algebraic Varieties
+- add support for affine algebraic varieties and related functionalities
+- add GaloisField and GroebnerIdeal implementations with associated methods
+
+### Fix
+
+- harden non-finite handling and input validation
+- update GaloisField instantiation in cryptography files
+
+### Refactor
+
+- decompose verification modules and harden core internals
+- harden semiring handling and tensor contraction
+- centralize sparse elimination and harden matrix kernels
+- tighten algebraic protocols and commutative ring hierarchy
+- remove IntegerField from exports and definitions in field modules
+
 ## v0.16.1 (2026-11-24)
 
 Update CI flow
