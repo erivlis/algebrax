@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import TypeVar
 
 from algebrax.algebra import (
@@ -29,6 +29,7 @@ from algebrax.algebra import (
     QuotientRing,
     SparseMPoly,
 )
+from algebrax.display import RichDisplayable
 from algebrax.matrix import dot as matrix_dot
 from algebrax.typing import SparseMatrix
 from algebrax.variety import (
@@ -37,6 +38,7 @@ from algebrax.variety import (
     GeometricVariety,
     PolynomialMap,
     SmoothableVariety,
+    TropicalHypersurface,
     companion_matrix,
     enum_variety_points,
     solve_zero_dimensional,
@@ -153,12 +155,7 @@ def verify_affine_variety_laws(
     if variety.is_empty_over_closure():
         hilbert_ok = hf0 == 0 and hf1 == 0 and hf2 == 0
     else:
-        hilbert_ok = (
-            hf0 == 1
-            and hf0 <= hf1 <= hf2
-            and hf1 <= math.comb(1 + n, n)
-            and hf2 <= math.comb(2 + n, n)
-        )
+        hilbert_ok = hf0 == 1 and hf0 <= hf1 <= hf2 and hf1 <= math.comb(1 + n, n) and hf2 <= math.comb(2 + n, n)
         if variety.is_zero_dimensional():
             basis = variety.quotient_basis()
             if basis is None:
@@ -233,9 +230,7 @@ def verify_stickelberger_laws(
             comm_ok = False
             break
 
-    annihil_ok = all(
-        not _eval_poly_on_matrices(g, mats, dim, field) for g in variety.ideal.basis
-    )
+    annihil_ok = all(not _eval_poly_on_matrices(g, mats, dim, field) for g in variety.ideal.basis)
 
     if roots is None and isinstance(field, (ModularField, GaloisField)):
         exact_pts = enum_variety_points(variety)
@@ -458,9 +453,114 @@ def verify_coordinate_hopf_laws(
     }
 
 
+def _support_affine_rank(poly: Mapping[Monomial, float], n_vars: int) -> int:
+    """Compute exact affine rank of the monomial support of `poly` over Q."""
+    if len(poly) <= 1:
+        return 0
+    from fractions import Fraction
+
+    from algebrax.algebra import StandardField
+    from algebrax.matrix.eliminate import rank as sparse_rank
+
+    mons = sorted(poly.keys())
+    m0 = mons[0]
+    mat: dict[int, dict[int, Fraction]] = {}
+    for r_idx, mon in enumerate(mons[1:]):
+        row = {c: Fraction(mon[c] - m0[c]) for c in range(n_vars) if mon[c] != m0[c]}
+        if row:
+            mat[r_idx] = row
+    return sparse_rank(mat, field=StandardField(Fraction))
+
+
+def verify_tropical_hypersurface_laws(
+    hypersurface: TropicalHypersurface,
+) -> dict[str, bool]:
+    r"""Verify polyhedral, conservation, and topological laws of a `TropicalHypersurface`.
+
+    Checks:
+    - `protocol_conformance`: Satisfies `GeometricVariety` and `RichDisplayable` with
+      consistent polyhedral dimension ($n - 1$ when $|\operatorname{supp}(f)| \ge 2$, else $-1$).
+    - `vertex_multi_attainment`: Every extracted vertex $v \in \mathcal{T}(f)$ has finite
+      coordinates, lies on $\mathcal{T}(f)$, and attains the tropical optimum on at least
+      $n + 1$ distinct monomials; non-vacuously requires $\ge 1$ vertex whenever the
+      Newton polytope has full affine rank $n$.
+    - `zero_tension_balancing`: Noether/Minkowski balancing conservation law holds identically
+      at every vertex: every tuple in `hypersurface.balance_residuals()` equals `(0, ..., 0)`.
+    - `edge_midpoint_containment`: Every bounded edge midpoint and every outgoing ray (probed
+      at both near-field $v + u_e$ and far-field $v + t_{\text{far}} u_e$) satisfies
+      `hypersurface.contains_point(...) == True`.
+    - `topological_genus_duality`: For 2D tropical curves, the simplicial first Betti number
+      of the bounded skeleton matches the dual Newton interior lattice count:
+      `hypersurface.to_simplicial_complex().betti_numbers(max_k=1).get(1, 0) == hypersurface.genus()`.
+    """
+    n = hypersurface.ambient_dimension
+    poly = hypersurface.poly
+    expected_dim = n - 1 if len(poly) >= 2 else -1
+    protocol_ok = (
+        isinstance(hypersurface, GeometricVariety)
+        and isinstance(hypersurface, RichDisplayable)
+        and hypersurface.dimension() == expected_dim
+    )
+
+    skel = hypersurface.skeleton()
+    affine_rank = _support_affine_rank(poly, n)
+
+    vertex_ok = not (affine_rank == n and len(skel.vertices) == 0)
+    if vertex_ok:
+        for vx in skel.vertices:
+            if not all(math.isfinite(c) for c in vx):
+                vertex_ok = False
+                break
+            active = hypersurface.active_monomials(vx)
+            if len(active) < n + 1 or not hypersurface.contains_point(vx):
+                vertex_ok = False
+                break
+
+    zero_vec = (0,) * n
+    residuals = hypersurface.balance_residuals()
+    balancing_ok = len(residuals) == len(skel.vertices) and all(r == zero_vec for r in residuals)
+
+    containment_ok = True
+    for u_idx, v_idx, _ in skel.bounded_edges:
+        vu = skel.vertices[u_idx]
+        vv = skel.vertices[v_idx]
+        midpoint = tuple(0.5 * (vu[i] + vv[i]) for i in range(n))
+        if not hypersurface.contains_point(midpoint):
+            containment_ok = False
+            break
+
+    if containment_ok and skel.rays:
+        coord_scale = max((abs(c) for vx in skel.vertices for c in vx), default=1.0)
+        coeff_scale = max((abs(c) for c in poly.values()), default=1.0)
+        far_step = max(1e4, 10.0 * max(coord_scale, coeff_scale))
+        for v_idx, direction, _ in skel.rays:
+            vx = skel.vertices[v_idx]
+            near_pt = tuple(vx[i] + float(direction[i]) for i in range(n))
+            far_pt = tuple(vx[i] + far_step * float(direction[i]) for i in range(n))
+            if not (hypersurface.contains_point(near_pt) and hypersurface.contains_point(far_pt)):
+                containment_ok = False
+                break
+
+    sc = hypersurface.to_simplicial_complex()
+    if n == 2:
+        b1 = sc.betti_numbers(max_k=1).get(1, 0)
+        genus_ok = b1 == hypersurface.genus()
+    else:
+        genus_ok = hypersurface.genus() == 0
+
+    return {
+        'protocol_conformance': protocol_ok,
+        'vertex_multi_attainment': vertex_ok,
+        'zero_tension_balancing': balancing_ok,
+        'edge_midpoint_containment': containment_ok,
+        'topological_genus_duality': genus_ok,
+    }
+
+
 __all__ = [
     'verify_affine_variety_laws',
     'verify_coordinate_hopf_laws',
     'verify_polynomial_map_laws',
     'verify_stickelberger_laws',
+    'verify_tropical_hypersurface_laws',
 ]

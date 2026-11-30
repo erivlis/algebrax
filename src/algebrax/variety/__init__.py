@@ -49,6 +49,15 @@ from algebrax.variety.stickelberger import (
     solve_exact_rational,
     solve_zero_dimensional,
 )
+from algebrax.variety.tropical import (
+    TropicalCellComplex,
+    TropicalHypersurface,
+    TropicalPolynomialAlgebra,
+    active_monomials,
+    newton_subdivision,
+    tropical_eval,
+    tropical_plucker_relations,
+)
 
 __all__ = [
     'AffineVariety',
@@ -60,6 +69,10 @@ __all__ = [
     'HasTangentLocus',
     'PolynomialMap',
     'SmoothableVariety',
+    'TropicalCellComplex',
+    'TropicalHypersurface',
+    'TropicalPolynomialAlgebra',
+    'active_monomials',
     'boolean_variety',
     'companion_matrix',
     'coordinate_ring_unit_inverse',
@@ -67,6 +80,7 @@ __all__ = [
     'is_serre_swan_projective_bundle',
     'milnor_symbol_conic_variety',
     'motivic_point_count_homomorphism',
+    'newton_subdivision',
     'plucker_grassmannian_variety',
     'schubert_chern_cohomology_ring',
     'solve_exact_rational',
@@ -74,4 +88,6 @@ __all__ = [
     'solve_zero_dimensional',
     'syzygy_variety',
     'tame_symbol_padic',
+    'tropical_eval',
+    'tropical_plucker_relations',
 ]

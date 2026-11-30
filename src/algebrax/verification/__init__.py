@@ -136,6 +136,7 @@ from algebrax.verification._variety import (
     verify_coordinate_hopf_laws,
     verify_polynomial_map_laws,
     verify_stickelberger_laws,
+    verify_tropical_hypersurface_laws,
 )
 
 __all__ = [
@@ -243,5 +244,6 @@ __all__ = [
     'verify_tits_positive_definiteness',
     'verify_transitivity_of_induction',
     'verify_triangle_inequality',
+    'verify_tropical_hypersurface_laws',
     'verify_yang_baxter_equation',
 ]

@@ -29,8 +29,8 @@ Submodules & Domain Taxonomy
    - `lie`: Continuous symmetry Lie algebras, structure constants, Killing forms & BCH
      dynamics (`so_n`, `sl_n`, `se_n`).
    - `galois`: Finite field matrix arithmetic GF(p^m) (`GaloisField`, `gf_matrix_mul`).
-   - `variety`: Affine algebraic varieties, coordinate rings & Stickelberger solvers
-     (`AffineVariety`, `PolynomialMap`, `CoordinateHopfAlgebra`).
+   - `variety`: Affine and tropical algebraic varieties, coordinate rings & Stickelberger solvers
+     (`AffineVariety`, `TropicalHypersurface`, `PolynomialMap`, `CoordinateHopfAlgebra`).
    - `category`: Category theory & monadic Kleisli composition (`kleisli_compose`).
 
 3. Signal Processing, Dynamics & Logic

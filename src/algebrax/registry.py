@@ -710,6 +710,19 @@ def _ex_coord_hopf() -> Any:
     return CoordinateHopfAlgebra(2, sl2_var)
 
 
+def _ex_tropical_poly_algebra() -> Any:
+    from algebrax.variety.tropical import TropicalPolynomialAlgebra
+
+    return TropicalPolynomialAlgebra(n_vars=2)
+
+
+def _ex_tropical_hypersurface() -> Any:
+    from algebrax.variety.tropical import TropicalHypersurface
+
+    conic = {(2, 0): 1.0, (1, 1): 0.0, (0, 2): 1.0, (1, 0): 0.0, (0, 1): 0.0, (0, 0): 1.0}
+    return TropicalHypersurface(conic, n_vars=2)
+
+
 @cache
 def _build_catalog() -> Mapping[str, StructureEntry]:
     """Build the immutable master catalog of all built-in 0-cell AlgebraX structures."""
@@ -800,6 +813,7 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
         plucker_grassmannian_variety,
         syzygy_variety,
     )
+    from algebrax.variety.tropical import TropicalHypersurface, TropicalPolynomialAlgebra
 
     entries: list[StructureEntry] = [
         # ------------------------------------------------------------------
@@ -1624,6 +1638,22 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
             domain='variety',
             tags={'exact'},
             example=_ex_plucker_variety,
+        ),
+        _make_entry(
+            'TropicalPolynomialAlgebra',
+            TropicalPolynomialAlgebra,
+            kind='semiring',
+            domain='variety',
+            tags={'tropical', 'idempotent'},
+            example=_ex_tropical_poly_algebra,
+        ),
+        _make_entry(
+            'TropicalHypersurface',
+            TropicalHypersurface,
+            kind='variety',
+            domain='variety',
+            tags={'tropical', 'web-explorer'},
+            example=_ex_tropical_hypersurface,
         ),
     ]
 

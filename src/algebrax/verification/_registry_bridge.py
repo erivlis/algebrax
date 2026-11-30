@@ -79,6 +79,7 @@ from algebrax.verification._topology import (
 from algebrax.verification._variety import (
     verify_affine_variety_laws,
     verify_coordinate_hopf_laws,
+    verify_tropical_hypersurface_laws,
 )
 
 __all__ = [
@@ -619,6 +620,33 @@ def _quot_alg_fixture() -> StructureFixture:
     )
 
 
+def _tropical_poly_fixture() -> StructureFixture:
+    from algebrax.variety.tropical import TropicalPolynomialAlgebra
+
+    alg = TropicalPolynomialAlgebra(n_vars=2)
+    return StructureFixture(
+        instance=alg,
+        samples=(
+            alg.zero,
+            alg.one,
+            alg.gen(0),
+            alg.add(alg.gen(0), alg.gen(1)),
+            {(0, 0): 1.0, (1, 0): 0.0, (0, 1): 2.0},
+        ),
+    )
+
+
+def _tropical_hypersurface_fixture() -> StructureFixture:
+    from algebrax.variety.tropical import TropicalHypersurface
+
+    conic = {(2, 0): 1.0, (1, 1): 0.0, (0, 2): 1.0, (1, 0): 0.0, (0, 1): 0.0, (0, 0): 1.0}
+    hyp = TropicalHypersurface(conic, n_vars=2)
+    return StructureFixture(
+        instance=hyp,
+        samples=((0.0, 0.0), (-1.0, 0.0), (0.0, -1.0), (1.0, 1.0)),
+    )
+
+
 @cache
 def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
     """Return canonical fixture builders keyed by `algebrax.registry` entry key."""
@@ -930,11 +958,13 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         'dynkin_quiver': lambda: StructureFixture(dynkin_quiver('A', 3), ()),
         'kronecker_quiver': lambda: StructureFixture(kronecker_quiver(2), ()),
         'cycle_quiver': lambda: StructureFixture(cycle_quiver(3), ()),
-        # 11. Algebraic Varieties
+        # 11. Algebraic & Tropical Varieties
         'AffineVariety': _affine_variety_fixture,
         'boolean_variety': _boolean_variety_fixture,
         'syzygy_variety': _syzygy_variety_fixture,
         'plucker_grassmannian_variety': _plucker_fixture,
+        'TropicalPolynomialAlgebra': _tropical_poly_fixture,
+        'TropicalHypersurface': _tropical_hypersurface_fixture,
     }
     return MappingProxyType(builders)
 
@@ -965,6 +995,7 @@ def _dispatch_protocol(
     """Invoke the canonical verifier for a single protocol against a StructureFixture."""
     from algebrax.topology.k_theory import TopologicalKTheoryRing, VectorBundleSemiring
     from algebrax.variety.morphism import CoordinateHopfAlgebra
+    from algebrax.variety.tropical import TropicalHypersurface
 
     inst = fixture.instance
     samples = fixture.samples
@@ -972,6 +1003,8 @@ def _dispatch_protocol(
     if proto is Quiver:
         return _verify_quiver_laws(inst)
     if proto is GeometricVariety:
+        if isinstance(inst, TropicalHypersurface):
+            return verify_tropical_hypersurface_laws(inst)
         return verify_affine_variety_laws(inst, points=samples)
     if proto is Groupoid:
         return verify_path_groupoid_laws(inst, samples)
@@ -991,16 +1024,7 @@ def _dispatch_protocol(
         if proto is Semiring:
             return _verify_eq_semiring_laws(inst, samples, tol)
         return None
-    if proto in (HopfAlgebra, Bialgebra, Coalgebra):
-        if not fixture.scalar_samples:
-            raise ValueError(
-                f"StructureFixture for {type(inst).__name__} is missing required 'scalar_samples' "
-                f'for {proto.__name__} verification.'
-            )
-        verifier = PROTOCOL_VERIFIERS[proto]
-        min_c = min(3, len(samples), len(fixture.scalar_samples))
-        return verifier(inst, fixture.scalar_samples, samples, tol=tol, min_count=min_c)
-    if proto in (InnerProductSpace, NormedSpace):
+    if proto in (HopfAlgebra, Bialgebra, Coalgebra, InnerProductSpace, NormedSpace):
         if not fixture.scalar_samples:
             raise ValueError(
                 f"StructureFixture for {type(inst).__name__} is missing required 'scalar_samples' "
