@@ -231,8 +231,7 @@ def test_differential_variety_stickelberger_and_rational_solver_vs_sympy() -> No
     var = ax.variety.AffineVariety(r2, [g1, g2])
 
     sp_sols = sorted(
-        (float(sol[xs]), float(sol[ys]))
-        for sol in sp.solve([xs**2 + ys**2 - 5, xs * ys - 2], [xs, ys], dict=True)
+        (float(sol[xs]), float(sol[ys])) for sol in sp.solve([xs**2 + ys**2 - 5, xs * ys - 2], [xs, ys], dict=True)
     )
     ax_sols = ax.variety.solve_zero_dimensional(var)
     ax_rat = ax.variety.solve_exact_rational(var)
@@ -277,3 +276,119 @@ def test_differential_variety_jacobian_elimination_and_syzygy_vs_sympy() -> None
     sp_syz = [p for p in sp_syz_gb.polys if p.degree(xs) == 0 and p.degree(ys) == 0]
     assert len(syz.ideal.basis) == len(sp_syz) == 1
     assert mpoly_to_sympy(syz.ideal.basis[0], (u1, u2, u3)) == sp.expand(sp_syz[0].as_expr())
+
+
+def _scipy_hull_dual_vertices(
+    poly: dict[tuple[int, ...], float],
+    *,
+    upper: bool = False,
+) -> list[tuple[float, ...]]:
+    """Compute Legendre-Fenchel dual tropical vertices directly via scipy.spatial.ConvexHull."""
+    np = pytest.importorskip('numpy')
+    spatial = pytest.importorskip('scipy.spatial')
+
+    monomials = sorted(poly)
+    lifted = np.array([[*mon, float(poly[mon])] for mon in monomials], dtype=float)
+    hull = spatial.ConvexHull(lifted)
+
+    vertices: list[tuple[float, ...]] = []
+    for eq in hull.equations:
+        # hull.equations rows are [normal_0, ..., normal_{n-1}, normal_z, offset]
+        nz = float(eq[-2])
+        is_target = nz > 1e-9 if upper else nz < -1e-9
+        if not is_target:
+            continue
+        candidate = tuple(float(coord / nz) for coord in eq[:-2])
+        if not any(
+            all(math.isclose(a, b, rel_tol=1e-7, abs_tol=1e-7) for a, b in zip(candidate, existing, strict=True))
+            for existing in vertices
+        ):
+            vertices.append(candidate)
+    return sorted(vertices)
+
+
+def test_differential_tropical_hypersurface_vs_scipy_convex_hull_and_dressian() -> None:
+    """Verify TropicalHypersurface lower/upper hulls against scipy.spatial.ConvexHull and Gr(2,4) Plucker duality."""
+    conic = {
+        (0, 0): 0.0,
+        (1, 0): 0.0,
+        (0, 1): 0.0,
+        (2, 0): 1.0,
+        (1, 1): 0.0,
+        (0, 2): 1.0,
+    }
+    elliptic_cubic = {
+        (0, 0): 3.0,
+        (1, 0): 1.0,
+        (2, 0): 1.0,
+        (3, 0): 3.0,
+        (0, 1): 1.0,
+        (1, 1): 0.0,
+        (2, 1): 1.0,
+        (0, 2): 1.0,
+        (1, 2): 1.0,
+        (0, 3): 3.0,
+    }
+    surface_3d = {
+        (0, 0, 0): 1.0,
+        (1, 0, 0): 1.0,
+        (0, 1, 0): 1.0,
+        (0, 0, 1): 1.0,
+        (1, 1, 1): 1.0,
+        (0, 0, 2): 2.0,
+    }
+
+    for poly, expected_genus in [(conic, 0), (elliptic_cubic, 1)]:
+        surf_min = ax.variety.TropicalHypersurface(poly, n_vars=2)
+        skel_min = surf_min.skeleton()
+        expected_verts = _scipy_hull_dual_vertices(poly, upper=False)
+        assert len(skel_min.vertices) == len(expected_verts)
+        for v_ax, v_sp in zip(sorted(skel_min.vertices), expected_verts, strict=True):
+            assert all(math.isclose(a, b, rel_tol=1e-7, abs_tol=1e-7) for a, b in zip(v_ax, v_sp, strict=True))
+        assert surf_min.genus() == expected_genus
+        assert surf_min.to_simplicial_complex().betti_numbers(max_k=1)[1] == expected_genus
+        assert all(ax.verification.verify_tropical_hypersurface_laws(surf_min).values())
+
+        # Cellular sheaf harmonic balancing oracle: (delta^T w)_v == 0 at all interior vertices
+        sheaf = surf_min.to_cellular_sheaf(include_rays=True)
+        delta_t = ax.matrix.transpose(sheaf.coboundary_matrix())
+        w_cochain = surf_min.balancing_cochain(include_rays=True)
+        div = ax.matrix.mat_vec(delta_t, w_cochain)
+        n_verts = len(skel_min.vertices)
+        for v_idx in range(n_verts):
+            for axis in range(2):
+                assert abs(div.get((v_idx, axis), 0.0)) < 1e-12
+        # Boundary ray vertices carry exact non-zero outgoing flux (non-vacuity check)
+        for offset, (_, direction, weight) in enumerate(skel_min.rays):
+            ray_v = n_verts + offset
+            for axis in range(2):
+                assert math.isclose(div.get((ray_v, axis), 0.0), float(weight * direction[axis]), abs_tol=1e-12)
+
+    # Upper-hull duality under ArcticSemiring (max-plus)
+    arctic_poly = {mon: -val for mon, val in conic.items()}
+    surf_max = ax.variety.TropicalHypersurface(arctic_poly, n_vars=2, semiring=ax.semiring.ArcticSemiring())
+    skel_max = surf_max.skeleton()
+    expected_max_verts = _scipy_hull_dual_vertices(arctic_poly, upper=True)
+    assert len(skel_max.vertices) == len(expected_max_verts)
+    for v_ax, v_sp in zip(sorted(skel_max.vertices), expected_max_verts, strict=True):
+        assert all(math.isclose(a, b, rel_tol=1e-7, abs_tol=1e-7) for a, b in zip(v_ax, v_sp, strict=True))
+    assert all(ax.verification.verify_tropical_hypersurface_laws(surf_max).values())
+
+    # 3D tropical surface lower-hull vertex & Minkowski facet balancing cross-check
+    surf_3d = ax.variety.TropicalHypersurface(surface_3d, n_vars=3)
+    skel_3d = surf_3d.skeleton()
+    expected_3d_verts = _scipy_hull_dual_vertices(surface_3d, upper=False)
+    assert len(skel_3d.vertices) == len(expected_3d_verts)
+    for v_ax, v_sp in zip(sorted(skel_3d.vertices), expected_3d_verts, strict=True):
+        assert all(math.isclose(a, b, rel_tol=1e-7, abs_tol=1e-7) for a, b in zip(v_ax, v_sp, strict=True))
+    assert all(ax.verification.verify_tropical_hypersurface_laws(surf_3d).values())
+
+    # Dressian Trop(Gr(2, 4)) monomial support equals classical Plucker Grassmannian quadric
+    q_field = ax.algebra.StandardField(Fraction)
+    classical_gr24 = ax.variety.plucker_grassmannian_variety(q_field, 2, 4)
+    trop_gr24 = ax.variety.tropical_plucker_relations(2, 4)
+    assert len(trop_gr24) == len(classical_gr24.ideal.basis) == 1
+    assert set(trop_gr24[0].keys()) == set(classical_gr24.ideal.basis[0].keys())
+    dressian = ax.variety.TropicalHypersurface(trop_gr24[0], n_vars=6)
+    assert dressian.contains_point((-2.0, -4.0, -4.0, -4.0, -4.0, -2.0))
+    assert not dressian.contains_point((-10.0, -1.0, -2.0, -3.0, -4.0, -10.0))

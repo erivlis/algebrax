@@ -107,6 +107,7 @@ EXPLICIT_EXCLUSIONS: frozenset[str] = frozenset(
         'SimplicialComplex',
         'SparseChainComplex',
         'StructureConstants',
+        'TropicalCellComplex',
         # Solvers / Functional-Analysis Verifiers
         'BanachContractionVerifier',
         'ReproducingKernelHilbertSpace',
