@@ -194,8 +194,17 @@ print('Optimal Multiplicative Factor (0 -> 2):', res[0][2])  # 1.60
 
 ---
 
+## Beyond Shortest Paths: Tropical Algebraic Geometry & ReLU Decision Boundaries
+
+When `TropicalSemiring` $(\min, +)$ or `ArcticSemiring` $(\max, +)$ is lifted from graph adjacency matrices to sparse multivariate polynomials (`dict[tuple[int, ...], float]`), the non-differentiable corner loci where two or more linear terms tie form **tropical hypersurfaces** $\mathcal{T}(f) \subseteq \mathbb{R}^n$—balanced polyhedral skeletons that govern Newton polytope subdivisions, phylogenetic tree spaces, and piecewise-linear ReLU neural activation boundaries.
+
+* See [**Affine & Tropical Varieties (`algebrax.variety`)**](../algebra/varieties_and_geometry.md#8-tropical-algebraic-geometry-newton-polytopes-balanced-polyhedral-complexes) for `TropicalPolynomialAlgebra`, `TropicalHypersurface`, `newton_subdivision`, and Noether zero-tension balancing.
+
+---
+
 ## Related Recipes & Applications
 
 * [Urban Traffic Resilience](../../recipes.md) — Shortest-path routing via `TropicalSemiring`.
 * [Sensor Network Reliability](../../recipes.md) — Multi-hop link survival via `ViterbiSemiring`.
 * [Quant Trading & Portfolio Filtering](../../recipes.md) — Maximum cumulative yield selection via `ArcticSemiring`.
+* [Tropical Algebraic Curves, ReLU Decision Boundaries & Phylogenetic Trees](../../recipes.md#tropical-algebraic-curves-relu-decision-boundaries-and-phylogenetic-trees) — Tropical curves, ReLU creases via `ArcticSemiring`, and Dressian four-point trees.

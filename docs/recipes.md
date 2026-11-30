@@ -411,6 +411,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 
 ---
 
+### Tropical Algebraic Curves, ReLU Decision Boundaries and Phylogenetic Trees
+* **Files**: [`tropical_algebraic_curves.py`](https://github.com/erivlis/algebrax/blob/main/recipes/tropical_algebraic_curves.py) | [`tropical_algebraic_curves.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/tropical_algebraic_curves.ipynb)
+* **Run**: `uv run recipes/tropical_algebraic_curves.py`
+* **Components**: `variety.TropicalHypersurface`, `variety.TropicalPolynomialAlgebra`, `variety.newton_subdivision`, `variety.tropical_plucker_relations`, `semiring.ArcticSemiring`, `topology.build_sheaf_coboundary_matrix`, `verification.verify_tropical_hypersurface_laws`
+* **Summary**: Constructs smooth 2D tropical conics and genus-1 elliptic cubics via Legendre–Fenchel Newton polytope duality, proves Euler–Poincaré genus equality $g = b_1(\mathcal{T}(f))$ through `to_simplicial_complex()` and Noether zero-tension equilibrium $\delta^T w = \mathbf{0}$ through `to_cellular_sheaf()`, models piecewise-linear ReLU activation creases over `ArcticSemiring`, and audits phylogenetic four-point tree metrics on the Dressian $\operatorname{Trop}(\operatorname{Gr}(2, 4))$.
+
+---
+
 ## Graphical Laboratory
 
 ### DearPyGui Interactive Lab

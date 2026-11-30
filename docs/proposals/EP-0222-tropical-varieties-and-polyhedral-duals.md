@@ -2,7 +2,7 @@
 title: "EP-0222: Tropical Varieties, Newton Polytopes & Balanced Polyhedral Complexes"
 description: "Formalize tropical polynomials over TropicalSemiring, tropical hypersurfaces T(f), dual Newton polytope subdivisions, and Noether zero-tension vertex balancing in algebrax.variety."
 icon: lucide/compass
-status: draft
+status: final
 ---
 
 # EP-0222: Tropical Varieties, Newton Polytopes & Balanced Polyhedral Complexes
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                    |
 | **Sponsor**       | Core Maintainers                                                                               |
 | **Delegate**      | 🧭 Explorer (Tropical Frontier), ⚖️ Noether (Zero-Tension Balancing) & ⚡ Shannon (Carrier Reuse) |
-| **Status**        | Draft                                                                                          |
+| **Status**        | Final                                                                                          |
 | **Type**          | Standards Track                                                                                |
 | **Created**       | 2026-11-14                                                                                     |
-| **Updated**       | 2026-11-26                                                                                     |
+| **Updated**       | 2026-11-30                                                                                     |
 | **Replaces**      | —                                                                                              |
 | **Superseded-By** | —                                                                                              |
 
@@ -230,7 +230,7 @@ Prototyped and verified in [`references/explorations/EXP-0009-algebraic-and-trop
 
 ## Open Questions
 
-- [ ] Extending `.to_simplicial_complex()` with a `.to_cellular_sheaf()` constructor that attaches the integer lattice $\mathbb{Z}^n$ to edges and vertices so `algebrax.topology.sheaf` can verify the Noether balancing law as a harmonic 1-cochain $\delta^* w = 0$.
+- [x] Extending `.to_simplicial_complex()` with a `.to_cellular_sheaf()` constructor that attaches $\mathbb{R}^n$ stalks to edges and vertices so `algebrax.topology.sheaf` verifies the Noether balancing law as a harmonic 1-cochain $\delta^T w = 0$. *(Resolved in `TropicalHypersurface.to_cellular_sheaf(include_rays=...)`.)*
 
 ---
 
@@ -240,3 +240,5 @@ Prototyped and verified in [`references/explorations/EXP-0009-algebraic-and-trop
   * Initial Draft authored for Phase 9 from `EXP-0009`.
 * **2026-11-26:**
   * Aligned with Phase 8.5 (`EP-0250`–`EP-0254`): replaced non-existent `MaxPlusSemiring` with `ArcticSemiring`, switched private `algebra._polynomial` import to public `algebrax.algebra`, updated verification path to `src/algebrax/verification/_variety.py`, and documented `EP-0250`/`EP-0251`/`EP-0253`/`EP-0254` contracts.
+* **2026-11-30:**
+  * Implemented `src/algebrax/variety/tropical.py` (`TropicalPolynomialAlgebra`, `TropicalCellComplex`, `TropicalHypersurface`, `tropical_eval`, `active_monomials`, `newton_subdivision`, `tropical_plucker_relations`, `.to_simplicial_complex()`, `.to_cellular_sheaf()`), `verify_tropical_hypersurface_laws`, registry & verification bridge entries, unit & `scipy.spatial.ConvexHull` differential tests, user guides, and `recipes/tropical_algebraic_curves.{py,ipynb}`; promoted status to Final.

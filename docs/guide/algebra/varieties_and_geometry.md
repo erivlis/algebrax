@@ -1,9 +1,9 @@
 ---
-title: Affine Varieties, Coordinate Rings & Stickelberger Solvers
-description: Affine algebraic varieties V(I), coordinate rings k[V], Stickelberger companion matrix solvers, finite-field elliptic curves, Boolean SAT, polynomial morphisms, Grassmannians, and algebraic K-theory bridges.
+title: Affine & Tropical Varieties, Coordinate Rings & Stickelberger Solvers
+description: Affine algebraic varieties V(I), coordinate rings k[V], Stickelberger companion matrix solvers, finite-field elliptic curves, Boolean SAT, polynomial morphisms, Grassmannians, algebraic K-theory, and tropical hypersurfaces with Newton polytope subdivisions.
 ---
 
-# Affine Varieties, Coordinate Rings & Stickelberger Solvers (`algebrax.variety`)
+# Affine & Tropical Varieties, Coordinate Rings & Stickelberger Solvers (`algebrax.variety`)
 
 ## 1. The Practical Problem: Turning Nonlinear Polynomial Systems into Sparse Linear Algebra
 
@@ -225,16 +225,70 @@ assert tame_symbol_padic(Fraction(3, 5), Fraction(2, 5), 7) == 1
 
 ---
 
-## 8. Related Guides & Recipes
+## 8. Tropical Algebraic Geometry, Newton Polytopes & Balanced Polyhedral Complexes
+
+Because AlgebraX represents polynomials as unboxed dictionaries `dict[tuple[int, ...], V]` (`SparseMPoly`), the *exact same* polynomial carrier defines a classical smooth curve under `MultivariatePolynomialAlgebra` and a piecewise-linear **tropical hypersurface** $\mathcal{T}(f) \subseteq \mathbb{R}^n$ under `TropicalHypersurface` over `TropicalSemiring` (min-plus) or `ArcticSemiring` (max-plus):
+
+$$f_{\text{trop}}(w) = \bigoplus_{\alpha \in \mathcal{A}} \left(c_\alpha \odot w^{\odot \alpha}\right) = \min_{\alpha \in \mathcal{A}} \left(c_\alpha + \langle \alpha, w \rangle\right)$$
+
+A point $w \in \mathbb{R}^n$ lies in $\mathcal{T}(f)$ whenever the extremum is attained by **at least two** distinct monomials simultaneously (the non-differentiable corner locus). By Legendre–Fenchel polyhedral duality, the vertices, bounded edges, and unbounded rays of $\mathcal{T}(f)$ are dual to the lower (or upper) convex hull facets of the lifted Newton polytope $\{(\alpha, c_\alpha) \in \mathbb{Z}^n \times \mathbb{R}\}$, satisfying two deep conservation laws:
+
+1. **Noether Zero-Tension Balancing**: At every tropical vertex $v \in \mathcal{T}(f)$, the lattice-weighted primitive outgoing directions sum identically to zero: $\sum_{e \ni v} m_e u_e = \mathbf{0}$. Lifting to `to_cellular_sheaf(include_rays=True)` turns this equilibrium into a harmonic 1-cochain $\delta^T w = \mathbf{0}$.
+2. **Topological Genus Duality**: For 2D tropical curves, the number of interior lattice points in the regular Newton subdivision (`genus()`) equals the first Betti number $b_1$ of `to_simplicial_complex()`.
+
+| Symbol (`algebrax.variety`) | Role | Key Law / Output |
+|:----------------------------|:-----|:-----------------|
+| `TropicalPolynomialAlgebra` | Idempotent `CommSemiring` over `SparseMPoly[float]` | `add` ($\min$/$\max$), `mul` (Cauchy convolution), `eval` |
+| `tropical_eval`, `active_monomials` | Point evaluation & attaining monomials | `len(active_monomials(f, w)) >= 2` $\iff w \in \mathcal{T}(f)$ |
+| `newton_subdivision` | Regular dual subdivision of lifted Newton polytope | Returns tuple of monomial cells |
+| `TropicalHypersurface` | `GeometricVariety[float]` & `RichDisplayable` | `skeleton()`, `balance_residuals()`, `genus()`, `to_simplicial_complex()`, `to_cellular_sheaf()`, `balancing_cochain()` |
+| `tropical_plucker_relations` | Dressian $\operatorname{Trop}(\operatorname{Gr}(k, n))$ generators | $\operatorname{Gr}(2, 4)$ four-point phylogenetic tree metric condition |
+| `verify_tropical_hypersurface_laws` | Verification oracle (`algebrax.verification`) | Multi-attainment, zero-tension balancing, edge midpoints, $b_1 = g$ |
+
+```python
+from algebrax.semiring import ArcticSemiring
+from algebrax.variety import (
+    TropicalHypersurface,
+    tropical_plucker_relations,
+)
+from algebrax.verification import verify_tropical_hypersurface_laws
+
+# Smooth 2D tropical elliptic cubic curve (single bounded cycle, genus 1)
+cubic = {
+    (0, 0): 3.0, (1, 0): 1.0, (2, 0): 1.0, (3, 0): 3.0,
+    (0, 1): 1.0, (1, 1): 0.0, (2, 1): 1.0,
+    (0, 2): 1.0, (1, 2): 1.0, (0, 3): 3.0,
+}
+curve = TropicalHypersurface(cubic, n_vars=2)
+assert curve.genus() == 1
+assert curve.to_simplicial_complex().betti_numbers(max_k=1) == {0: 1, 1: 1}
+assert all(r == (0, 0) for r in curve.balance_residuals())
+assert all(verify_tropical_hypersurface_laws(curve).values())
+
+# Max-plus (ArcticSemiring) piecewise-linear ReLU fold boundary
+relu = TropicalHypersurface({(0, 0): 0.0, (1, 0): -1.0, (0, 1): -1.0}, n_vars=2, semiring=ArcticSemiring())
+assert relu.skeleton().vertices == ((1.0, 1.0),)
+
+# Phylogenetic 4-point tree metric condition on Dressian Trop(Gr(2, 4))
+dressian = TropicalHypersurface(tropical_plucker_relations(2, 4)[0], n_vars=6)
+assert dressian.contains_point((-2.0, -4.0, -4.0, -4.0, -4.0, -2.0))
+```
+
+---
+
+## 9. Related Guides & Recipes
 
 ### Related User Guides
 - [**Polynomials, Ideals & Quotients**](polynomials_and_quotients.md): Multivariate polynomial rings (`MultivariatePolynomialAlgebra`), Buchberger/$F_4$ Gröbner bases, `GroebnerIdeal`, and `QuotientRing`.
+- [**Optimization Semirings**](../semirings/optimization.md): `TropicalSemiring`, `ArcticSemiring`, and shortest-path / critical-path semiring polymorphism powering tropical geometry.
 - [**Rings, Fields & Exact Arithmetic**](rings_and_fields.md): Exact coefficient fields (`StandardField(Fraction)`, `ModularField`, `GaloisField`, `PAdicField`).
 - [**Coalgebras, Bialgebras & Hopf Algebras**](coalgebras_and_hopf.md): Arrow-reversal duality, antipodes, and group/coordinate Hopf algebras.
 - [**Invariant Theory & Molien Series**](invariant_theory.md): Polynomial group invariants feeding into GIT `syzygy_variety`.
 - [**Topological K-Theory & Chern Classes**](../topology/k_theory.md): Grothendieck $K_0$ completions and topological Chern classes dual to algebraic $K_0 / K_1 / K_2^M$.
+- [**Cellular Sheaves & Harmonic Flows**](../topology/sheaf.md): Discrete sheaf Laplacians and harmonic 1-cochains verifying Noether tropical balancing ($\delta^T w = 0$).
 - [**Exact Matrix Solvers**](exact_matrix_solvers.md): Exact field linear algebra powering Stickelberger companion matrices and Jacobian rank tests.
 
 ### Related Recipes
 - [**2R Robot Inverse Kinematics & Singularity Loci**](../../recipes.md#robot-kinematics-via-affine-algebraic-varieties): Exact kinematic workspace varieties, Stickelberger elbow-up/down root extraction, and Jacobian singularity detection (`recipes/robot_kinematics_algebraic_variety.py`).
 - [**Quantum Segre Entanglement & Algebraic Statistics**](../../recipes.md#quantum-segre-entanglement-and-algebraic-statistics): Segre determinantal separability variety ($z_{00}z_{11} - z_{01}z_{10} = 0$) and Markov toric independence models (`recipes/quantum_segre_entanglement_and_algebraic_stats.py`).
+- [**Tropical Algebraic Curves, ReLU Decision Boundaries & Phylogenetic Trees**](../../recipes.md#tropical-algebraic-curves-relu-decision-boundaries-and-phylogenetic-trees): Tropical conics, elliptic cubic genus duality ($g = b_1$), cellular sheaf zero-tension balancing, ReLU fold boundaries over `ArcticSemiring`, and Dressian $\operatorname{Trop}(\operatorname{Gr}(2, 4))$ four-point trees (`recipes/tropical_algebraic_curves.py`).

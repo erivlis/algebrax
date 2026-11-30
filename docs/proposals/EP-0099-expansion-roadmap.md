@@ -15,7 +15,7 @@ status: active
 | **Status**  | Active                                                    |
 | **Type**    | Informational                                             |
 | **Created** | 2026-08-01                                                |
-| **Updated** | 2026-11-29                                                |
+| **Updated** | 2026-11-30                                                |
 
 ## Abstract
 
@@ -147,7 +147,7 @@ flowchart TD
     subgraph P9["Phase 9 — Algebraic & Tropical Varieties (EXP-0009)"]
         EP0220_N["EP-0220 Multivariate Polys & Gröbner ✅\n⚡ Shannon, 🔬 Popper & ⚖️ Noether"]
         EP0221_N["EP-0221 Affine Varieties & Stickelberger ✅\n⚖️ Noether, 🧩 Russell & ⚡ Shannon"]
-        EP0222_N["EP-0222 Tropical Varieties & Polyhedra 💡\n🧭 Explorer, ⚖️ Noether & ⚡ Shannon"]
+        EP0222_N["EP-0222 Tropical Varieties & Polyhedra ✅\n🧭 Explorer, ⚖️ Noether & ⚡ Shannon"]
     end
 
     subgraph P10["Phase 10 — Generalized Harmonic Analysis (EXP-0010)"]
@@ -377,10 +377,10 @@ Phase 0: Architecture Roadmap (EP-0099)
   │     ├── EP-0254: Ergonomics, State Safety, Ecosystem Bridges & Codebase Hygiene (Feynman/Steward/Golem) [Final]
   │     └── EP-0255: Unified Algebraic Structure Registry, Structure Cards & CLI Overhaul (Noether/Russell/Shannon/Feynman) [Final]
   │
-  ├── Phase 9: Commutative Algebra, Algebraic Varieties & Tropical Geometry (EXP-0009)  ⏳ IN PROGRESS
+  ├── Phase 9: Commutative Algebra, Algebraic Varieties & Tropical Geometry (EXP-0009)  ✅ COMPLETE (3/3 Final)
   │     ├── EP-0220: Multivariate Polynomial Algebra & Exact Gröbner Ideals (Shannon/Popper/Noether) [Final]
   │     ├── EP-0221: Affine Algebraic Varieties, Coordinate Rings & Stickelberger Solvers (Noether/Russell/Shannon) [Final]
-  │     └── EP-0222: Tropical Varieties, Newton Polytopes & Balanced Polyhedral Complexes (Explorer/Noether/Shannon) [Draft]
+  │     └── EP-0222: Tropical Varieties, Newton Polytopes & Balanced Polyhedral Complexes (Explorer/Noether/Shannon) [Final]
   │
   ├── Phase 10: Generalized Harmonic Analysis & Spectral Signal Theory (EXP-0010)  ⏳ PLANNED
   │     ├── EP-0230: Non-Abelian Group Fourier Transforms, Peter–Weyl Duality & Equivariant Convolutions (Noether/Popper/Shannon) [Draft]
@@ -474,7 +474,7 @@ Phase 0: Architecture Roadmap (EP-0099)
 | **EP-0215** | Quantum Groups & Yang-Baxter   | Noether & Golem   | `algebrax.rep`, `algebrax.algebra`       | Final    | U_q(𝔤) Hopf quantum deformations, universal R-matrix, Yang-Baxter equation, Jones polynomials              |
 | **EP-0220** | Multivariate Polys & Gröbner   | Shannon & Popper  | `algebrax.algebra`                       | Final    | `MultivariatePolynomialAlgebra`, `lex`/`grlex`/`grevlex`, Buchberger & $F_4$ sparse Macaulay RREF, `GroebnerIdeal`                         |
 | **EP-0221** | Affine Varieties & Companion   | Noether & Russell | `algebrax.variety`                       | Final    | `AffineVariety`, coordinate ring $k[V]$, Stickelberger companion matrix solvers, $\mathbb{F}_p$/$\mathbb{F}_2$ varieties, `PolynomialMap`, `CoordinateHopfAlgebra`, $K_0/K_1/K_2^M$ bridges |
-| **EP-0222** | Tropical Varieties & Polyhedra | Explorer & Noether| `algebrax.variety`                       | Draft    | `TropicalHypersurface`, Newton polytope subdivisions, Noether zero-tension vertex balancing                                                |
+| **EP-0222** | Tropical Varieties & Polyhedra | Explorer & Noether| `algebrax.variety`                       | Final    | `TropicalPolynomialAlgebra`, `TropicalCellComplex`, `TropicalHypersurface`, `newton_subdivision`, `tropical_plucker_relations`, Noether zero-tension balancing, `.to_simplicial_complex()` & `.to_cellular_sheaf()` |
 | **EP-0230** | Non-Abelian Group FT & P–W     | Noether & Popper  | `algebrax.transforms`, `group`, `rep`    | Draft    | `group_fourier_transform`, `inverse_group_fourier_transform`, Plancherel energy, Diaconis random walks                                     |
 | **EP-0231** | Algebraic Signal, NTT & Möbius | Russell & Popper  | `algebrax.transforms`, `algebra`, `lattice` | Draft | `PolynomialModulusIdeal`, `AlgebraicSignalModel` (DCT), exact `ModularField` `ntt`/`intt`, Fast Zeta/Möbius transforms                     |
 | **EP-0232** | Graph, Hodge & Sheaf Wavelets  | Shannon & Noether | `algebrax.transforms`, `topology`        | Draft    | `chebyshev_spectral_filter`, `spectral_wavelet_transform`, `hodge_spectral_filter` over sparse Laplacians                                  |
@@ -560,3 +560,4 @@ Phase 0: Architecture Roadmap (EP-0099)
 | 2026-11-29 | Eran Rivlis & Antigravity | Completed `EP-0253` (`Final`): hardened `algebrax.verification` (`NaN != NaN` container & `MappingProxyType` equality, finite-domain `_require_samples` guards, early-`break` sibling independence, complete `verify_bialgebra_laws` & `verify_normed_space_laws`, auto-probed sheaf Laplacian & `NaN`-preserving coboundary, negative-`k` `svd` guard), grounded `test_smt_z3_proofs.py` via Two-Tier Z3 verification (`timeout=5000`, `< 2s`) + meta-falsification, added adversarial falsification & Phase 8.5 regression suites, and updated verification docs (**Phase 8.5 — 4/6 Final**). |
 | 2026-11-29 | Eran Rivlis & Antigravity | Completed `EP-0254` (`Final`): hardened `display.py` (HTML escaping, `_MISSING` sentinel, `RichDisplayable`), `converters.py` (negative/bool/non-int guards, `return_keys`, `prune_sparse_vector`, `sparse_matrices_equal`), `probability`, `transforms`, `lattice`, `group.permutation`, `analysis.calculus` (`is_laplacian` flag), and `rep/` (`MappingProxyType` immutability); split `verification/_{algebra,rep}.py` into 6 domain submodules and `tests/verifications/` into `differential/` (10 modules + `_helpers.py`) & `mms/` (2 modules) with `pytest.importorskip` guards; synchronized `docs/verification.md`, `EP-0003`, and 5 User Guides; added `tests/algebrax/test_hygiene.py`, enabled Ruff `F401` globally, removed `verify_padic_ultrametric`, and purged all `EP-\d{4}` leaks from `src/` (**Phase 8.5 — 5/6 Final**). |
 | 2026-11-29 | Eran Rivlis & Antigravity | Completed `EP-0255` (`Final`): added pure-data `algebrax.registry` (98 frozen `StructureEntry` records across 14 domains and 11 kinds, zero-leakage fresh-process import isolation, `MappingProxyType` views, `extend_catalog`), promoted unconditionally commutative built-in semirings to `CommSemiring` with 100% AMDS coverage, generalized `display.structure_card`, built unidirectional `algebrax.verification` bridge (`PROTOCOL_VERIFIERS`, `StructureFixture`, `get_structure_fixture`, `verify_structure`, tuple divergent-inf & anti-vacuity guards), overhauled 4-subcommand CLI (`catalog`, `describe`, `inspect`, `verify`), added `tests/algebrax/test_registry_invariants.py`, and updated User Guide docs (**Phase 8.5 Complete — 6/6 Final**). |
+| 2026-11-30 | Eran Rivlis & Antigravity | Completed `EP-0222` (`Final`): added `src/algebrax/variety/tropical.py` (`TropicalPolynomialAlgebra`, `TropicalCellComplex`, `TropicalHypersurface`, `tropical_eval`, `active_monomials`, `newton_subdivision`, `tropical_plucker_relations`, `.to_simplicial_complex()`, `.to_cellular_sheaf()`), `verify_tropical_hypersurface_laws`, registry & verification bridge entries, unit & `scipy.spatial.ConvexHull` differential tests, user guides, and `recipes/tropical_algebraic_curves.{py,ipynb}` (**Phase 9 Complete — 3/3 Final**). |
