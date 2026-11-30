@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["math", "mathematics", "algebra", "semiring", "ring", "field", "group", "monoid", "mapping", "matrix", "topology", "clifford", "lie-algebra", "hopf-algebra", "sparse"]
+keywords = ["math", "mathematics", "algebra", "semiring", "ring", "field", "group", "monoid", "mapping", "matrix", "topology", "clifford", "lie-algebra", "hopf-algebra", "groebner", "variety", "tropical", "representation-theory", "sparse"]
 authors = [
     { name = "Eran Rivlis", email = "eran@rivlis.info" }
 ]

@@ -101,11 +101,13 @@ single pure-Python polymorphic framework.
   Viterbi probabilities, statistical moments, or symbolic rule provenance.
 * 🎯 **Exact Drift-Free Linear Solvers, Gröbner Ideals, Varieties & $p$-Adic Fields (`algebrax.matrix`, `algebrax.algebra`, `algebrax.variety`)**: Gaussian
   elimination, LU, QR, SVD, Cholesky, determinants, matrix inversion, multivariate polynomials $k[x_1, \dots, x_n]$,
-  exact Gröbner bases (Buchberger & Faugère $F_4$), and affine algebraic varieties (`AffineVariety`, `PolynomialMap`,
+  exact Gröbner bases (Buchberger & Faugère $F_4$), affine algebraic varieties (`AffineVariety`, `PolynomialMap`,
   Stickelberger companion matrix solvers, finite-field elliptic curves, `CoordinateHopfAlgebra`, and algebraic
-  $K$-theory bridges) parameterized over exact `Field[V]` implementations — including rationals (`StandardField(Fraction)`),
+  $K$-theory bridges), and piecewise-linear tropical varieties (`TropicalPolynomialAlgebra`, `TropicalHypersurface`,
+  dual Newton polytope subdivisions, Noether/Minkowski balancing, and Dressian $\operatorname{Trop}(\operatorname{Gr}(k, n))$
+  Plücker relations) — parameterized over exact `Field[V]` implementations including rationals (`StandardField(Fraction)`),
   prime fields (`ModularField(p)`), finite extension fields (`GaloisField`), and non-archimedean $p$-adic numbers
-  (`PAdicField(p)` bridging directly to `TropicalSemiring`).
+  (`PAdicField(p)`).
 * 🌌 **Geometry, Symmetry, Representation Theory & Topology**: Multivector Clifford algebras $Cl(p,q,r)$ (`clifford`),
   classical & exceptional Lie algebras, Langlands dual root systems & `IwahoriHeckeAlgebra` (`lie`), finite fields
   $\mathrm{GF}(p^m)$ (`algebra.GaloisField`, `galois`), full representation theory (`rep`: finite-group characters & Schur
@@ -114,9 +116,11 @@ single pure-Python polymorphic framework.
   representations, `PathAlgebra` & Gabriel's ADE theorem), and unified algebraic topology (`topology`: homology,
   cohomology cup products, persistent barcodes, DEC, cellular sheaves, discrete bundles, K-theory & Chern classes, and
   path groupoids $\Pi_1(K)$).
-* 🧪 **Axiomatic Law Verification & Interactive Lab**: Automated algebraic axiom checkers (`verification`) backed by
-  property-based testing, differential SymPy/SciPy/NumPy oracles, Ramanujan expander verification (`is_ramanujan_graph`),
-  and Z3 proofs, plus a 12-module [DearPyGui](https://github.com/hoffstadt/DearPyGui) desktop laboratory (`recipes/lab.py`).
+* 🧪 **Unified 100-Structure Registry, CLI & Axiomatic Verification (`algebrax.registry`, `algebrax.verification`)**:
+  Discover, inspect, and empirically verify all **100** built-in 0-cell algebraic structures via `ax.registry` or the
+  `python -m algebrax` CLI (`catalog`, `describe`, `inspect`, `verify`), backed by property-based testing, differential
+  SymPy/SciPy/NumPy oracles, Ramanujan expander verification (`is_ramanujan_graph`), and Z3 proofs, plus a 12-module
+  [DearPyGui](https://github.com/hoffstadt/DearPyGui) desktop laboratory (`recipes/lab.py`).
 
 ---
 
@@ -189,6 +193,24 @@ print(solve(a, b, field=ModularField(11)))
 # Output: {'x': 4, 'y': 2}
 ```
 
+### 3. Explore & Verify the 100-Structure Registry (Python & CLI)
+
+Browse, inspect, and empirically verify all **100** built-in 0-cell algebraic structures from Python or the terminal:
+
+```python
+import algebrax as ax
+
+print(len(ax.registry.catalog()))  # 100 concrete 0-cell structures
+entry = ax.registry.get('TropicalHypersurface')
+print(entry.domain, [p.__name__ for p in entry.protocols])
+```
+
+```bash
+python -m algebrax catalog --domain variety
+python -m algebrax describe TropicalHypersurface
+python -m algebrax verify TropicalHypersurface
+```
+
 ---
 
 ## Architecture & Module Map
@@ -197,18 +219,19 @@ print(solve(a, b, field=ModularField(11)))
 |:-------|:-----------|:-----------|
 | **Algebraic Foundations** | `algebra`, `semiring`, `group`, `lattice` | 28 algebraic mixins, `Semiring`/`StarSemiring`/`KleeneAlgebra`, `Ring`/`Field`/`GaloisField`/`PAdicField`, `MultivariatePolynomialAlgebra`, `GroebnerIdeal` ($F_4$ & Buchberger), `GrothendieckRing`, `HopfAlgebra`, `PathAlgebra`, `ActionAlgebra`, `Ideal` & `QuotientRing` |
 | **Linear & Tensor Computing** | `matrix`, `tensor`, `trie` | Sparse `dot`/`power`/`closure`, LU/QR/SVD/Cholesky, exact `Field` solvers, `einsum`, Clebsch–Gordan 3-tensors, `AlgebraicTrie` |
-| **Geometry, Symmetry, Representations & Topology** | `variety`, `clifford`, `lie`, `rep`, `galois`, `topology` | Affine algebraic varieties (`AffineVariety`, `PolynomialMap`, Stickelberger solvers, `CoordinateHopfAlgebra`), Clifford $Cl(p,q,r)$ rotors, Lie algebras ($\mathfrak{so}(3)$, $\mathfrak{e}_8$, BCH, Langlands duals, `IwahoriHeckeAlgebra`), group/induced/Lie/invariant/quantum ($U_q(\mathfrak{sl}_2)$, Jones)/quiver (Gabriel ADE) representations, $\mathrm{GF}(p^m)$, homology, cohomology, persistence, DEC, sheaves, K-theory & path groupoids $\Pi_1(K)$ |
-| **Dynamics, Categories & Tools** | `category`, `automata`, `transforms`, `analysis`, `probability`, `metrics`, `converters`, `display`, `verification` | 9 categorical mixins, `CartesianClosedCategory`, `CoeffectContext`, Kleisli composition, DFA/NFA, DFT/Walsh–Hadamard/Z-transform, Fiedler/curvature/Ramanujan expanders & RKHS, entropy, NumPy/SciPy bridges, axiom verifiers |
+| **Geometry, Symmetry, Representations & Topology** | `variety`, `clifford`, `lie`, `rep`, `galois`, `topology` | Classical & tropical varieties (`AffineVariety`, `PolynomialMap`, Stickelberger solvers, `CoordinateHopfAlgebra`, `TropicalHypersurface`, `TropicalPolynomialAlgebra`, Newton polytopes & Dressians $\operatorname{Trop}(\operatorname{Gr}(k, n))$), Clifford $Cl(p,q,r)$ rotors, Lie algebras ($\mathfrak{so}(3)$, $\mathfrak{e}_8$, BCH, Langlands duals, `IwahoriHeckeAlgebra`), group/induced/Lie/invariant/quantum ($U_q(\mathfrak{sl}_2)$, Jones)/quiver (Gabriel ADE) representations, $\mathrm{GF}(p^m)$, homology, cohomology, persistence, DEC, sheaves, K-theory & path groupoids $\Pi_1(K)$ |
+| **Dynamics, Categories, Registry & Tools** | `category`, `automata`, `transforms`, `analysis`, `probability`, `metrics`, `converters`, `display`, `registry`, `verification` | 9 categorical mixins, `CartesianClosedCategory`, `CoeffectContext`, Kleisli composition, DFA/NFA, DFT/Walsh–Hadamard/Z-transform, Fiedler/curvature/Ramanujan expanders & RKHS, entropy, NumPy/SciPy bridges, 100-structure `registry` & `python -m algebrax` CLI, axiom verifiers |
 
 ---
 
 ## Recipe Highlights & Jupyter Notebooks
 
-The [`recipes/`](recipes) directory includes **50** runnable CLI scripts and synced `.ipynb` notebooks. Here is a curated
+The [`recipes/`](recipes) directory includes **51** runnable CLI scripts and synced `.ipynb` notebooks. Here is a curated
 sample across domains — see the full catalog in [**Recipes & Applications**](docs/recipes.md):
 
 | Domain | Recipe & Notebook | Algebraic Components |
 |:-------|:------------------|:---------------------|
+| **Tropical Geometry, ReLU & Phylogenetics** | **Tropical Curves, ReLU & Dressians** — [`🐍`](recipes/tropical_algebraic_curves.py) [`📓`](recipes/tropical_algebraic_curves.ipynb) | `TropicalHypersurface`, `TropicalPolynomialAlgebra`, `newton_subdivision`, `balancing_cochain`, `tropical_plucker_relations` |
 | **Kinematics & Algebraic Geometry** | **2R Robot IK & Singularities** — [`🐍`](recipes/robot_kinematics_algebraic_variety.py) [`📓`](recipes/robot_kinematics_algebraic_variety.ipynb) | `AffineVariety`, `companion_matrix`, `solve_zero_dimensional`, `radical_zero_dim`, `is_smooth_at` |
 | **Quantum & Algebraic Stats** | **Segre Entanglement & Markov Models** — [`🐍`](recipes/quantum_segre_entanglement_and_algebraic_stats.py) [`📓`](recipes/quantum_segre_entanglement_and_algebraic_stats.ipynb) | `AffineVariety`, `PolynomialMap`, `syzygy_variety`, `tensor.einsum`, `probability.mutual_information` |
 | **Vibrations & Equivariant ML** | **Symmetry Modes & Molien Basis** — [`🐍`](recipes/symmetry_vibrations_and_invariant_ml.py) [`📓`](recipes/symmetry_vibrations_and_invariant_ml.ipynb) | `isotypic_projector`, `reynolds_average`, `induced_representation`, `compute_molien_series`, `invariant_basis_at_degree` |
@@ -234,7 +257,7 @@ sample across domains — see the full catalog in [**Recipes & Applications**](d
 Run any recipe directly using `uv`:
 
 ```bash
-uv run recipes/quantum_spin_braiding_and_polymer_knots.py
+uv run recipes/tropical_algebraic_curves.py
 ```
 
 ---
@@ -256,8 +279,8 @@ uv run recipes/lab.py
 Full documentation is published at **[erivlis.github.io/algebrax](https://erivlis.github.io/algebrax)** and structured in `docs/`:
 
 * 🚀 [**Start & Concepts**](docs/index.md): Installation, quickstart, [Periodic Table of Mixins](docs/concepts.md), [Library Comparison](docs/comparison.md), and [Axiomatic Verification](docs/verification.md).
-* 📖 [**7-Tier User Guide**](docs/guide/index.md): Deductive tour from Magmas & Monoids to Semirings, Rings, Exact Fields, Affine Varieties, Clifford & Lie Algebras, Hopf Algebras, Categories, and Topological Sheaves.
-* 🍳 [**All 50 Recipes & GUI Lab**](docs/recipes.md): Complete index of runnable scripts, Jupyter notebooks, and the DearPyGui laboratory.
+* 📖 [**7-Tier User Guide**](docs/guide/index.md): Deductive tour from Magmas & Monoids to Semirings, Rings, Exact Fields, Classical & Tropical Varieties, Clifford & Lie Algebras, Hopf Algebras, Categories, Topological Sheaves, and the 100-Structure Registry & CLI.
+* 🍳 [**All 51 Recipes & GUI Lab**](docs/recipes.md): Complete index of runnable scripts, Jupyter notebooks, and the DearPyGui laboratory.
 * 📜 [**Enhancement Proposals**](docs/eps.md): Architectural design records and roadmap (`EP-0099`+).
 
 ---
