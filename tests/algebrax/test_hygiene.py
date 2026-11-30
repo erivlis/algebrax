@@ -14,6 +14,7 @@ import algebrax.verification as verification_mod
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_DIR = REPO_ROOT / 'src' / 'algebrax'
+GUIDE_DIR = REPO_ROOT / 'docs' / 'guide'
 TESTS_DIR = REPO_ROOT / 'tests'
 VERIFICATION_DOC = REPO_ROOT / 'docs' / 'verification.md'
 
@@ -27,8 +28,21 @@ def test_no_ep_references_in_src() -> None:
         for lineno, line in enumerate(text.splitlines(), start=1):
             if pattern.search(line):
                 rel = py_file.relative_to(REPO_ROOT)
-                offenders.append(f"{rel}:{lineno}: {line.strip()}")
+                offenders.append(f'{rel}:{lineno}: {line.strip()}')
     assert not offenders, 'Found EP-XXXX references in src/:\n' + '\n'.join(offenders)
+
+
+def test_no_ep_references_in_user_guide() -> None:
+    """Assert zero internal EP-XXXX / EXP-XXXX identifiers leak into end-user docs/guide/."""
+    pattern = re.compile(r'\b(?:EP|EXP)-\d{4}\b')
+    offenders: list[str] = []
+    for md_file in sorted(GUIDE_DIR.rglob('*.md')):
+        text = md_file.read_text(encoding='utf-8')
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if pattern.search(line):
+                rel = md_file.relative_to(REPO_ROOT)
+                offenders.append(f'{rel}:{lineno}: {line.strip()}')
+    assert not offenders, 'Found EP/EXP references in docs/guide/:\n' + '\n'.join(offenders)
 
 
 def test_rep_has_zero_verification_imports() -> None:
@@ -41,13 +55,13 @@ def test_rep_has_zero_verification_imports() -> None:
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     if alias.name == 'algebrax.verification' or alias.name.startswith('algebrax.verification.'):
-                        offenders.append(f"{py_file.relative_to(REPO_ROOT)}:{node.lineno}: import {alias.name}")
+                        offenders.append(f'{py_file.relative_to(REPO_ROOT)}:{node.lineno}: import {alias.name}')
             elif (
                 isinstance(node, ast.ImportFrom)
                 and node.module
                 and (node.module == 'algebrax.verification' or node.module.startswith('algebrax.verification.'))
             ):
-                offenders.append(f"{py_file.relative_to(REPO_ROOT)}:{node.lineno}: from {node.module} import ...")
+                offenders.append(f'{py_file.relative_to(REPO_ROOT)}:{node.lineno}: from {node.module} import ...')
     assert not offenders, 'Found forbidden rep -> verification imports:\n' + '\n'.join(offenders)
 
 
@@ -79,10 +93,10 @@ def test_verification_doc_traceability_paths_resolve() -> None:
         ]
         resolved = next((p for p in candidates if p.is_file()), None)
         if resolved is None:
-            missing.append(f"{raw_file}::{func_name} (file not found)")
+            missing.append(f'{raw_file}::{func_name} (file not found)')
             continue
         if func_name not in _get_test_funcs(resolved):
-            missing.append(f"{raw_file}::{func_name} (function not found in {resolved.relative_to(REPO_ROOT)})")
+            missing.append(f'{raw_file}::{func_name} (function not found in {resolved.relative_to(REPO_ROOT)})')
 
     assert not missing, 'Unresolved verification traceability references:\n' + '\n'.join(missing)
 
@@ -91,7 +105,7 @@ def test_public_exports_and_clean_cuts() -> None:
     """Assert public __all__ hygiene, matrix re-export parity, RichDisplayable, and clean-cut removals."""
     # No private leading-underscore helpers in analysis.__all__
     private_analysis = [name for name in analysis_mod.__all__ if name.startswith('_')]
-    assert not private_analysis, f"Private names leaked in algebrax.analysis.__all__: {private_analysis}"
+    assert not private_analysis, f'Private names leaked in algebrax.analysis.__all__: {private_analysis}'
 
     # Matrix re-export parity
     expected_matrix_exports = {'block', 'hstack', 'vstack', 'slice_matrix', 'element_wise_binary_op', 'cg_solve'}
