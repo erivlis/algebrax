@@ -8,7 +8,7 @@
 | **Status**      | **Active** *(Pure Exploration — Living Cartographic Study)*                                                                                                               |
 | **Type**        | Architectural, Cartographic & Research Exploration                                                                                                                        |
 | **Created**     | 2026-11-29                                                                                                                                                                |
-| **Updated**     | 2026-11-29                                                                                                                                                                |
+| **Updated**     | 2026-11-30                                                                                                                                                                |
 | **Related EPs** | [EP-0120](../../../docs/proposals/EP-0120-algebraic-web-explorer.md), [EP-0255](../../../docs/proposals/EP-0255-unified-algebraic-structure-registry-and-cli.md), [EP-0001](../../../docs/proposals/EP-0001-roadmap.md) |
 | **Companion Essay** | [*The Executable Atlas*](../../../docs/essays/the_executable_atlas.md) ([haiku](../../../docs/essays/the_executable_atlas.haiku.md)) |
 
@@ -232,6 +232,21 @@ Instead of greeting users with five unrelated tabs that omit Phases 6–12 (Lie,
 
 ---
 
+### 3.3 Python Package Landscape: Candidate Oracles, Not a Coverage Map
+
+The curated [Awesome Python Math Packages](./sources/web/github_vascosch92_awesome_python_math_packages.md) directory is a source of possible independent implementations, not a normative map of mathematical coverage. The shortlist below maps the most relevant candidates to the existing 12-continent Oracle and the Terra frontiers in [`EXP-0014`](../EXP-0014-uncharted-continents-and-protocol-shells/README.md). These are candidates for operation-level evaluation, not yet adopted or validated oracles.
+
+| Candidate | Relevant Oracle continent(s) | Related Terra(s) | Differential-oracle fit and boundary |
+|:---|:---|:---|:---|
+| [`python-graphblas`](https://github.com/python-graphblas/python-graphblas) | Core Storage & Sparse Linear; Semirings, Kleene & Automata | I (weighted automata); VIII (relation algebra) | **First candidate to evaluate.** Compare sparse matrix operations over matching semirings, including graph/relation composition where semantics align. It cannot certify laws or stand in for all of Terra VIII. |
+| [`galois`](https://github.com/mhostetter/galois) | Rings, Fields & Polynomials | III (coding theory, finite fields) | Candidate for finite-field arithmetic and related matrix operations; verify domain, representation, and supported operation overlap first. |
+| [`python-flint`](https://github.com/flintlib/python-flint) | Rings, Fields & Polynomials | II (exact PID algebra; limited overlap to check); III (number theory) | Candidate for selected exact integer and polynomial computations, not a general homological-algebra oracle. |
+| [`mpmath`](https://github.com/mpmath/mpmath) | No direct continent mapping; adjacent to numerical work in Harmonic Analysis & Spectral | None directly | Useful only for selected arbitrary-precision numerical cross-checks; it does not model AlgebraX's structural abstractions. |
+| [`symmetria`](https://github.com/VascoSch92/symmetria) | Groups, Lie & Clifford; Representations, Quivers & Quantum | V (symmetric groups and combinatorics) | Candidate for symmetric-group and permutation computations where the APIs and conventions overlap. |
+| [`icepool`](https://github.com/HighDiceRoller/icepool) | Probability, Moments & Free Probability | VI (free probability; limited overlap) | Candidate for exact discrete/dice probability checks, not for non-commutative free-probability operations. |
+
+This catalog supplies no clear direct candidate for Terra IV (higher categories, topos, and operads) or Terra VII (universal algebra and equational rewriting). That is a gap in this shortlist, not evidence that no independent implementations exist. Keep all candidates optional; the highest-value next step is a small, isolated `python-graphblas` compatibility experiment before integrating it into differential tests.
+
 ## 4. The Verdict / Actionable Design (Pure Exploration Posture)
 
 Because we are intentionally staying in **pure exploration mode**, this compendium recommends **no premature EPs yet**. Instead, it establishes a concrete, falsifiable **Three-Tier Visual Cartography Escape Hatch** for future discussion:
@@ -258,7 +273,7 @@ Because we are intentionally staying in **pure exploration mode**, this compendi
 - [*The Executable Atlas*](../../../docs/essays/the_executable_atlas.md) ([haiku](../../../docs/essays/the_executable_atlas.haiku.md)) — Inaugural architectural essay articulating AlgebraX's `2 + 3 → 1` North Star.
 - [`EP-0120`](../../../docs/proposals/EP-0120-algebraic-web-explorer.md) — *The Algebraic Web Explorer & Interactive Visual Studio* (`Draft`, primary downstream consumer & constraint partner).
 - [`EP-0255`](../../../docs/proposals/EP-0255-unified-algebraic-structure-registry-and-cli.md) — *Unified Algebraic Structure Registry, Structure Cards & CLI Overhaul* (`Accepted`, supplies the reified `catalog --format json` manifest).
-- [`EXP-0014`](../EXP-0014-uncharted-continents-and-protocol-shells/README.md) — *Uncharted Continents & Protocol Shells* (`Active`, companion living atlas of missing domains Terra I–VII).
+- [`EXP-0014`](../EXP-0014-uncharted-continents-and-protocol-shells/README.md) — *Uncharted Continents & Protocol Shells* (`Active`, companion living atlas of missing domains Terra I–VIII).
 - [`EXP-0012`](../EXP-0012-subtraction-free-idempotent-corners/README.md) & [`EXP-0013`](../EXP-0013-lattice-and-order-continent/README.md) — Frontier & Phase 12 explorations reflected in the Oracle's roadmap bridges.
 
 ### Bundled Provenance & Prototype Artifacts
@@ -276,8 +291,9 @@ Because we are intentionally staying in **pure exploration mode**, this compendi
 | [`sources/diagrams/noether_duality_compass.mmd`](./sources/diagrams/noether_duality_compass.mmd) | **Paradigm 4**: Zensical-ready Mermaid diagram pairing AlgebraX's 8 live & planned Noether dualities. |
 | [`sources/graphinate_adapter_sketch.py`](./sources/graphinate_adapter_sketch.py) | Illustrative optional Escape-Hatch blueprint composing `oracle_model + code_delta_model` via `erivlis/graphinate` (`NetworkxBuilder`, `D3Builder`, `MermaidBuilder`, `GraphQLBuilder` offline 3D WebGL server; `ruff` clean). |
 | [`sources/external_references.md`](./sources/external_references.md) | Master annotated bibliography & canonical URL/DOI/arXiv index mapping every external reference to its verbatim local archive. |
+| [`sources/web/github_vascosch92_awesome_python_math_packages.md`](./sources/web/github_vascosch92_awesome_python_math_packages.md) | Verbatim CC0 snapshot of the upstream README, captured 2026-11-30 from commit `5d2d34c440bb96f491e3e9af0c59986056da5400` (README blob `aeafd5ad00c1587a8a6d77fb061495e43d67939b`); source for the package-landscape note and candidate shortlist. |
 | [`sources/papers/`](./sources/papers/) | 8 verbatim archived academic paper pages & abstracts (OpenMathMap CICM 2013, UCSD Map of Science PLOS ONE 2012, Dagstuhl 21152, Penrose SIGGRAPH 2020, LeanArchitect, KnowTeX, TheoremSearch, TheoremGraph). |
-| [`sources/web/`](./sources/web/) | 14 verbatim archived repository, taxonomy & web portal snapshots (`erivlis/Graphinate`, `leanblueprint`, `plastexdepgraph`, `MathlibExplorer`, `LeanArchitect`, `TheoremSearch`, Penrose, D2, Cytoscape.js, MSC2020, `scimaps.org`, Quanta *Map of Mathematics*). |
+| [`sources/web/`](./sources/web/) | 15 verbatim archived repository, taxonomy & web portal snapshots, including this Python math-package directory. |
 | [`sources/research_notes/`](./sources/research_notes/) | 3 verbatim web-search research digests preserving complete discovery provenance (academic maps/blueprints, MSC/Börner bibliometrics, Penrose/D2/Cytoscape comparison). |
 | [`mockups/continent_atlas_concept_mockup.jpg`](./mockups/continent_atlas_concept_mockup.jpg) | Generative AI aesthetic moodboard (Cartographic Atlas) — bundled as empirical evidence for Section 2.4's raster-vs-programmatic Dennis Point. |
 | [`mockups/transit_map_concept_mockup.jpg`](./mockups/transit_map_concept_mockup.jpg) | Generative AI aesthetic moodboard (Subway Transit Map) — bundled as empirical evidence for Section 2.4's raster-vs-programmatic Dennis Point. |

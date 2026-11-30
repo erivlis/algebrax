@@ -8,7 +8,7 @@
 | **Status**      | Active                                                                                                                                                                                                                                  |
 | **Type**        | Architectural & Research Exploration                                                                                                                                                                                                    |
 | **Created**     | 2026-11-28                                                                                                                                                                                                                              |
-| **Updated**     | 2026-11-29                                                                                                                                                                                                                              |
+| **Updated**     | 2026-11-30                                                                                                                                                                                                                              |
 | **Related EPs** | [EP-0005](../../../docs/proposals/EP-0005-universal-algebraic-protocol-architecture.md), [EP-0099](../../../docs/proposals/EP-0099-expansion-roadmap.md), [EP-0250](../../../docs/proposals/EP-0250-protocol-integrity-law-witnesses-and-algebraic-soundness.md), [EP-0260](../../../docs/proposals/EP-0260-lattice-protocol-soundness-finite-posets-and-lattices.md), [EP-0262](../../../docs/proposals/EP-0262-non-classical-and-quantum-logics-heyting-mv-and-orthomodular.md), [EP-0264](../../../docs/proposals/EP-0264-quantales-scott-domains-and-subtraction-free-non-associative-quantales.md) |
 
 ---
@@ -120,6 +120,14 @@ Running `sources/codebase_surface_audit.py` across `src/algebrax/` surfaced two 
 * **Architectural Boundary (`03G` vs. `06` — The Dennis Point):** Because [`EP-0262`](../../../docs/proposals/EP-0262-non-classical-and-quantum-logics-heyting-mv-and-orthomodular.md) (Heyting, MV, Orthomodular, Residuated lattices) is still `Draft`, Terra VIII establishes a crisp MSC2020 separation so `algebrax.lattice` (`06`: order, lattices, FCA, matroids, quantales) does **not** bloat into an Epoch II `semiring`-style catch-all. When Terra VIII graduates to a deep-dive exploration, decide cleanly whether `EP-0262`'s algebraic logic layer bridges into or co-locates with a dedicated `algebrax.logic` (`03G`) continent.
 
 ---
+
+### 2.9 External Python Package Landscape Signal (`2026-11-30`)
+
+The curated [Awesome Python Math Packages](../EXP-0015-visual-cartography-of-mathematical-continents/sources/web/github_vascosch92_awesome_python_math_packages.md) directory is a useful ecosystem signpost, not a census. Its coverage is weighted toward numerical and scientific computing; its Algebra entries emphasize geometric algebra, quaternions, and finite fields. It lists no dedicated categories for universal algebra, semirings, lattices, relation algebra, or axiom/law verification. Those omissions suggest these areas are underrepresented in this particular catalog, not that no Python implementations exist.
+
+The most relevant overlap is `python-graphblas`, whose sparse linear algebra and semiring model makes it a promising **differential reference** for selected AlgebraX sparse-semiring operations, especially graph and relation composition. It should be evaluated on matching operations and semantics; it is not a proof oracle for algebraic laws or for Terra VIII as a whole. Other candidates and their limits are recorded in [`EXP-0015`](../EXP-0015-visual-cartography-of-mathematical-continents/README.md).
+
+Do not treat the catalog as a coverage target or ingest it wholesale. The absence of a category is a research lead, not proof of uncontested territory; retain AlgebraX's focus on unified structure and falsifiable laws rather than breadth matching.
 
 ## 3. Architectural Synthesis & Constraint Alignment (Grand Council Review)
 
