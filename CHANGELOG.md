@@ -1,3 +1,9 @@
+## v0.18.0 (2026-11-30)
+
+### Feat
+
+- add tropical variety structures, verification, and registry entries
+
 ## v0.17.0 (2026-11-30)
 
 ### Feat
