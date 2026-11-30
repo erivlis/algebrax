@@ -57,7 +57,7 @@ assert eval_cup == eval_dual == 12.0
 
 ## 3. Protocol Architecture & Mixin Composition
 
-Following the **Law of Flat Protocol Composition** (EP-0194 / EP-0005), coalgebras and Hopf algebras are assembled with zero diamond inheritance from atomic operational mixins:
+Following the **Law of Flat Protocol Composition**, coalgebras and Hopf algebras are assembled with zero diamond inheritance from atomic operational mixins:
 
 | Protocol | Mathematical Signature | Composed Atomic Mixins | Key Axioms |
 |:---|:---|:---|:---|

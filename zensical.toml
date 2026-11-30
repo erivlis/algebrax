@@ -96,7 +96,9 @@ nav = [
             "essays/the_executable_atlas.md",
         ] },
     ] },
-    { Proposals = [
+    { Development = [
+        "development/architecture.md",
+        "development/contributing.md",
         "eps.md"
     ] }
 ]

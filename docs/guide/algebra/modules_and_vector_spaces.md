@@ -78,7 +78,7 @@ All two-sorted protocols place `HasScale[R, M]` first in their base tuple alongs
 
 ---
 
-## 4. Non-Associative & Quantum Algebras (EP-0204)
+## 4. Non-Associative & Quantum Algebras
 
 Beyond Lie algebras, modern quantum mechanics, division algebra classification (Hurwitz's theorem), and Hamiltonian mechanics rely on structured non-associative algebras:
 

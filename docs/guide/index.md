@@ -61,7 +61,7 @@ Abstract mathematical vocabulary exists to tell you **what operations are legal*
 Jump directly to the guide matching your engineering domain:
 
 - 🚀 **The Graph & Network Engineer**: Jump straight to [Semirings & Optimization](semirings/optimization.md) for shortest paths, widest bottleneck capacity, and transitive closures, or [Spectral Graph Theory](transforms/spectral.md) & [Discrete Calculus](analysis/discrete_calculus.md) for Laplacians, Fiedler cuts, Ramanujan expander verification, and Hecke walk operators.
-- 🎯 **The Exact Math, Gröbner, Varieties, $p$-Adic & Crypto Solver**: Jump straight to [Exact Matrix Solvers](algebra/exact_matrix_solvers.md), [Polynomials, Gröbner Ideals & Quotients](algebra/polynomials_and_quotients.md), [Affine Varieties, Coordinate Rings & Stickelberger Solvers](algebra/varieties_and_geometry.md), and [Rings & Fields](algebra/rings_and_fields.md) for drift-free rational LU, exact multivariate Gröbner bases ($F_4$ & Buchberger), Stickelberger polynomial root solvers, finite-field elliptic curves, Galois field $\operatorname{GF}(p^m)$ arithmetic, and non-archimedean $p$-adic fields $\mathbb{Q}_p$.
+- 🎯 **The Exact Math, Gröbner, Varieties, $p$-Adic & Crypto Solver**: Jump straight to [Exact Matrix Solvers](algebra/exact_matrix_solvers.md), [Polynomials, Gröbner Ideals & Quotients](algebra/polynomials_and_quotients.md), [Classical & Tropical Varieties, Coordinate Rings & Stickelberger Solvers](algebra/varieties_and_geometry.md), and [Rings & Fields](algebra/rings_and_fields.md) for drift-free rational LU, exact multivariate Gröbner bases ($F_4$ & Buchberger), Stickelberger polynomial root solvers, piecewise-linear tropical curves & Dressians $\operatorname{Trop}(\operatorname{Gr}(k, n))$, finite-field elliptic curves, Galois field $\operatorname{GF}(p^m)$ arithmetic, and non-archimedean $p$-adic fields $\mathbb{Q}_p$.
 - 🛰️ **The Robotics, 3D & Physics Engineer**: Jump straight to [Clifford Geometric Algebra](algebra/clifford_geometric_algebra.md), [Affine Varieties & Stickelberger Kinematics](algebra/varieties_and_geometry.md), [Lie Algebras](algebra/lie_algebras.md), [Lie Representations & Clebsch–Gordan](algebra/lie_representations.md), and [Quantum Groups & Braids](algebra/quantum_groups_and_braids.md) for gimbal-lock-free rotor rotations, exact inverse kinematics varieties, BCH dynamics, angular-momentum coupling, universal $R$-matrices, and Jones knot invariants.
 - 🌐 **The Data & Shape Explorer**: Jump straight to [Simplicial Homology](topology/homology.md), [Cohomology Rings](topology/cohomology.md), [Discrete Exterior Calculus](topology/dec.md), [Quiver Representations & Gabriel's ADE Theorem](algebra/quivers_and_gabriel.md), and [Topological K-Theory & Chern Classes](topology/k_theory.md) for persistent barcodes, quiver persistence modules, cellular sheaves, Hodge star operators, Helmholtz–Hodge flow decomposition, quantized Chern invariants, and simplicial path groupoids $\Pi_1(K)$.
 
@@ -71,7 +71,7 @@ Jump directly to the guide matching your engineering domain:
 
 1. **[Single-Operation Structures](algebra/magmas_and_monoids.md)**: Atomic operational mixins (`Has*`), magmas, semigroups, bands, monoids, and [groups & permutation symmetries](algebra/groups_and_symmetries.md).
 2. **[Two-Operation Systems](algebra/lattices_and_order.md)**: Order-theoretic [lattices & Boolean algebras](algebra/lattices_and_order.md) and the [33 built-in semirings & algebras](semirings/index.md).
-3. **[Additive Inverses (Rings, Ideals, Varieties & Fields)](algebra/rings_and_fields.md)**: [Rings, Grothendieck completions, exact `GaloisField` & $p$-adic fields](algebra/rings_and_fields.md), [homomorphisms, multivariate polynomials, exact Gröbner ideals & canonical quotients](algebra/polynomials_and_quotients.md), [affine algebraic varieties, coordinate rings & Stickelberger solvers](algebra/varieties_and_geometry.md), and [exact sparse matrix solvers](algebra/exact_matrix_solvers.md).
+3. **[Additive Inverses (Rings, Ideals, Varieties & Fields)](algebra/rings_and_fields.md)**: [Rings, Grothendieck completions, exact `GaloisField` & $p$-adic fields](algebra/rings_and_fields.md), [homomorphisms, multivariate polynomials, exact Gröbner ideals & canonical quotients](algebra/polynomials_and_quotients.md), [classical & tropical algebraic varieties, Newton polytopes, coordinate rings & Stickelberger solvers](algebra/varieties_and_geometry.md), and [exact sparse matrix solvers](algebra/exact_matrix_solvers.md).
 4. **[Two-Sorted Systems (Modules, Algebras & Tensors)](algebra/modules_and_vector_spaces.md)**: [Semimodules, modules & vector spaces](algebra/modules_and_vector_spaces.md), [Clifford geometric algebras](algebra/clifford_geometric_algebra.md), [Lie algebras, Langlands duals & Hecke algebras](algebra/lie_algebras.md), [coalgebras & Hopf algebras](algebra/coalgebras_and_hopf.md), [group representations & character tables](algebra/representations.md), [induced representations & Frobenius–Mackey theory](algebra/induced_representations.md), [Lie representations & Clebsch–Gordan tensors](algebra/lie_representations.md), [invariant theory, Molien series & cubic Casimir](algebra/invariant_theory.md), [quantum groups, Yang–Baxter & braids](algebra/quantum_groups_and_braids.md), [quiver representations, path algebras & Gabriel's ADE theorem](algebra/quivers_and_gabriel.md), and sparse [tensors & einsum](tensor/einsum.md).
 5. **[Discrete Geometry & Topology](topology/homology.md)**: Simplicial homology, graded cohomology rings, persistent homology barcodes, Discrete Exterior Calculus (DEC), [cellular sheaves & fiber bundles](topology/sheaf.md), and [topological K-theory & characteristic Chern classes](topology/k_theory.md).
 6. **[Categories, Automata & Dynamics](discrete/category.md)**: Matrix categories $\mathbf{Mat}(\mathcal{S})$, Lawvere metric spaces, Cartesian Closed Categories, semiring coeffects, path groupoids $\Pi_1(K)$, Kleisli composition, weighted finite automata, information theory, spectral graph theory, Ramanujan expanders, and discrete graph calculus.
@@ -87,7 +87,7 @@ AlgebraX ships a read-only, pure-data structure catalog at **`algebrax.registry`
 import algebrax as ax
 
 # Read-only MappingProxyType views
-cat = ax.registry.catalog()           # All 98 concrete 0-cell structures
+cat = ax.registry.catalog()           # All 100 concrete 0-cell structures
 entry = ax.registry.get('GaloisField') # Case-insensitive key, class name, or alias
 print(entry.domain, entry.kind, [p.__name__ for p in entry.protocols])
 
@@ -107,15 +107,6 @@ The unified 4-subcommand CLI is backed directly by `algebrax.registry` and `alge
 - **`python -m algebrax describe <name> [--format text|json|html]`**: Inspect a structure's import path, AMDS signature, protocols, law witnesses, and constructor requirements (or render an HTML card via `display.structure_card`).
 - **`python -m algebrax inspect <file|-> [--semiring NAME] [--power N] [--dot FILE] [--format text|json|html]`**: Inspect and operate on sparse JSON matrices using any zero-arg semiring (parameterized semirings exit non-zero with required parameter diagnostics).
 - **`python -m algebrax verify [name] [--semiring NAME] [--all] [--domain ...] [--kind ...] [--format text|json]`**: Run protocol-aware axiom and law-witness verification (`algebrax.verification.verify_structure`) on one or all registered structures.
-
-### Registration Checklist for New Structures (Phases 9–12)
-
-Whenever a new concrete 0-cell algebraic structure class or canonical factory family is added in future proposals (`EP-0222`, `EP-0230`–`EP-0232`, `EP-0240`–`EP-0243`, `EP-0260`–`EP-0264`), complete this four-step checklist (enforced by CI in `tests/algebrax/test_registry_invariants.py`):
-
-1. **AMDS Docstring (`EP-0002`)**: Include a raw docstring (`r"""..."""`) with an `Algebraic Signature:` block (`I-3`).
-2. **Registry Entry (`src/algebrax/registry.py`)**: Register a `StructureEntry` via `_make_entry(...)` with a canonical `example=` factory if `zero_arg=False` (`I-1`, `I-4`, `I-5`).
-3. **Verification Fixture (`src/algebrax/verification/_registry_bridge.py`)**: Add a `StructureFixture` so `verify_structure(key)` empirically verifies every declared protocol and `Law*` witness (`I-2`).
-4. **Non-0-Cell Classification**: If a new exported class is a carrier, 1-cell morphism/functor/sheaf, ideal, or solver rather than a 0-cell structure provider, add it explicitly to `EXPLICIT_EXCLUSIONS` in `tests/algebrax/test_registry_invariants.py`.
 
 
 

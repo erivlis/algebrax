@@ -46,19 +46,24 @@ pip install algebrax
   probabilities, statistical moments, or symbolic rule provenance with identical code.
 * 🎯 **Exact Drift-Free Linear Solvers, Gröbner Ideals, Varieties & $p$-Adic Fields (`algebrax.matrix`, `algebrax.algebra`, `algebrax.variety`)**: Gaussian
   elimination, LU, QR, SVD, Cholesky, determinants, matrix inversion, multivariate polynomials $k[x_1, \dots, x_n]$,
-  exact Gröbner bases (Buchberger & Faugère $F_4$), and affine algebraic varieties (`AffineVariety`, `PolynomialMap`,
+  exact Gröbner bases (Buchberger & Faugère $F_4$), affine algebraic varieties (`AffineVariety`, `PolynomialMap`,
   Stickelberger companion matrix root solvers, finite-field elliptic curves, `CoordinateHopfAlgebra`, and algebraic
-  $K$-theory bridges) parameterized over exact `Field[V]` implementations — including rationals (`StandardField(Fraction)`),
+  $K$-theory bridges), and piecewise-linear tropical varieties (`TropicalPolynomialAlgebra`, `TropicalHypersurface`,
+  dual Newton polytope subdivisions, Noether/Minkowski balancing, and Dressian $\operatorname{Trop}(\operatorname{Gr}(k, n))$
+  Plücker relations) — parameterized over exact `Field[V]` implementations including rationals (`StandardField(Fraction)`),
   prime fields (`ModularField(p)`), finite extension fields (`GaloisField`), and non-archimedean $p$-adic numbers
-  (`PAdicField(p)` bridging directly to `TropicalSemiring`).
-* 🌌 **Geometry, Symmetry, Langlands Duality & Algebraic Topology**: Multivector Clifford algebras $Cl(p,q,r)$ (`clifford`),
-  classical & exceptional Lie algebras, Langlands dual root systems & `IwahoriHeckeAlgebra` (`lie`), finite fields
-  $\operatorname{GF}(p^m)$ (`algebra.GaloisField`, `galois`), and unified algebraic topology (`topology`: homology,
-  cohomology cup products, persistent barcodes, DEC, cellular sheaves, fiber bundles, topological K-theory & Chern
-  classes, and path groupoids $\Pi_1(K)$).
-* 🧪 **Axiomatic Law Verification (`algebrax.verification`)**: Automated axiom suites and multi-layered verification
-  cross-checked against NumPy, SciPy, SymPy, Hypothesis, Schwartz–Zippel PIT, Ramanujan expander checks, and `z3-solver`
-  SMT proofs.
+  (`PAdicField(p)`).
+* 🌌 **Geometry, Symmetry, Representation Theory & Algebraic Topology**: Multivector Clifford algebras $Cl(p,q,r)$
+  (`clifford`), classical & exceptional Lie algebras, Langlands dual root systems & `IwahoriHeckeAlgebra` (`lie`),
+  finite fields $\operatorname{GF}(p^m)$ (`algebra.GaloisField`, `galois`), full representation theory (`rep`:
+  finite-group characters, Frobenius induction, Clebsch–Gordan tensors, Molien invariants, $U_q(\mathfrak{sl}_2)$
+  quantum groups, Jones knot invariants, quivers & Gabriel's ADE theorem), and unified algebraic topology (`topology`:
+  homology, cohomology cup products, persistent barcodes, DEC, cellular sheaves, fiber bundles, topological K-theory &
+  Chern classes, and path groupoids $\Pi_1(K)$).
+* 🧪 **Unified 100-Structure Registry, CLI & Axiomatic Verification (`algebrax.registry`, `algebrax.verification`)**:
+  Discover, inspect, and verify all **100** built-in 0-cell algebraic structures via `ax.registry` or the
+  `python -m algebrax` CLI (`catalog`, `describe`, `inspect`, `verify`), cross-checked against NumPy, SciPy, SymPy,
+  Hypothesis, Schwartz–Zippel PIT, Ramanujan expander checks, and `z3-solver` SMT proofs.
 
 ---
 
@@ -119,6 +124,24 @@ print(solve(a, b, field=ModularField(11)))
 # Output: {'x': 4, 'y': 2}
 ```
 
+### 3. Explore & Verify the 100-Structure Registry (Python & CLI)
+
+Browse, inspect, and empirically verify all **100** built-in 0-cell algebraic structures from Python or the terminal:
+
+```python
+import algebrax as ax
+
+print(len(ax.registry.catalog()))  # 100 concrete 0-cell structures
+entry = ax.registry.get('TropicalHypersurface')
+print(entry.domain, [p.__name__ for p in entry.protocols])
+```
+
+```shell
+python -m algebrax catalog --domain variety
+python -m algebrax describe TropicalHypersurface
+python -m algebrax verify TropicalHypersurface
+```
+
 ---
 
 ## Architecture & Module Map
@@ -127,8 +150,8 @@ print(solve(a, b, field=ModularField(11)))
 |:-------|:-----------|:-----------|
 | **Algebraic Foundations** | `algebra`, `semiring`, `group`, `lattice` | 28 algebraic mixins, `Semiring`/`StarSemiring`/`KleeneAlgebra`, `Ring`/`Field`/`GaloisField`/`PAdicField`, `MultivariatePolynomialAlgebra`, `GroebnerIdeal` ($F_4$ & Buchberger), `GrothendieckRing`, `HopfAlgebra`, `PathAlgebra`, `ActionAlgebra`, `Ideal` & `QuotientRing` |
 | **Linear & Tensor Computing** | `matrix`, `tensor`, `trie` | Sparse `dot`/`power`/`closure`, LU/QR/SVD/Cholesky, exact `Field` solvers, `einsum`, Clebsch–Gordan 3-tensors, `AlgebraicTrie` |
-| **Geometry, Symmetry, Representations & Topology** | `variety`, `clifford`, `lie`, `rep`, `galois`, `topology` | Affine algebraic varieties (`AffineVariety`, `PolynomialMap`, Stickelberger solvers, `CoordinateHopfAlgebra`), Clifford $Cl(p,q,r)$ rotors, Lie algebras ($\mathfrak{so}(3)$, $\mathfrak{e}_8$, BCH, Langlands duals, `IwahoriHeckeAlgebra`), group/induced/Lie/invariant/quantum ($U_q(\mathfrak{sl}_2)$, Jones)/quiver (Gabriel ADE) representations, $\operatorname{GF}(p^m)$, homology, cohomology, persistence, DEC, sheaves, K-theory & path groupoids $\Pi_1(K)$ |
-| **Dynamics, Categories & Tools** | `category`, `automata`, `transforms`, `analysis`, `probability`, `metrics`, `converters`, `display`, `verification` | 9 categorical mixins, Cartesian Closed Categories, semiring coeffects, Kleisli composition, DFA/NFA, DFT/Walsh–Hadamard/Z-transform, Fiedler/curvature/Ramanujan expanders & RKHS, entropy, NumPy/SciPy bridges, axiom verifiers |
+| **Geometry, Symmetry, Representations & Topology** | `variety`, `clifford`, `lie`, `rep`, `galois`, `topology` | Classical & tropical varieties (`AffineVariety`, `PolynomialMap`, Stickelberger solvers, `CoordinateHopfAlgebra`, `TropicalHypersurface`, `TropicalPolynomialAlgebra`, Newton polytopes & Dressians $\operatorname{Trop}(\operatorname{Gr}(k, n))$), Clifford $Cl(p,q,r)$ rotors, Lie algebras ($\mathfrak{so}(3)$, $\mathfrak{e}_8$, BCH, Langlands duals, `IwahoriHeckeAlgebra`), group/induced/Lie/invariant/quantum ($U_q(\mathfrak{sl}_2)$, Jones)/quiver (Gabriel ADE) representations, $\operatorname{GF}(p^m)$, homology, cohomology, persistence, DEC, sheaves, K-theory & path groupoids $\Pi_1(K)$ |
+| **Dynamics, Categories, Registry & Tools** | `category`, `automata`, `transforms`, `analysis`, `probability`, `metrics`, `converters`, `display`, `registry`, `verification` | 9 categorical mixins, Cartesian Closed Categories, semiring coeffects, Kleisli composition, DFA/NFA, DFT/Walsh–Hadamard/Z-transform, Fiedler/curvature/Ramanujan expanders & RKHS, entropy, NumPy/SciPy bridges, 100-structure `registry` & `python -m algebrax` CLI, axiom verifiers |
 
 ---
 
@@ -138,7 +161,7 @@ Explore the documentation sections:
 
 * 💡 [**Core Concepts & Periodic Table of Mixins**](concepts.md): Learn the mathematical foundations of Atomic Mixins, Magmas, Monoids, Groups, Lattices, Semirings, Rings, Fields, Modules, Algebras, Varieties, and Hopf Duality.
 * ⚖️ [**Library Comparison**](comparison.md): Feature matrix and trade-off analysis comparing AlgebraX vs SciPy, NumPy, Pandas, NetworkX, and SymPy.
-* 🛡️ [**Mathematical Verification & Stamp of Trust**](verification.md): Traceability matrix across differential NumPy/SciPy oracles, Hypothesis axioms, Schwartz–Zippel PIT, and `Z3` formal proofs.
-* 📖 [**7-Tier User Guide**](guide/index.md): Deductive tour from single-operation Magmas and Monoids to Semirings, Rings, Exact Field Solvers, Affine Varieties, Clifford & Lie Algebras, Coalgebras & Hopf Algebras, Categories, and Topological Sheaves.
-* 🍳 [**50 Use Cases, Recipes & GUI Lab**](recipes.md): Executable real-world scripts, synced Jupyter notebooks, and the interactive 12-module DearPyGui laboratory.
+* 🛡️ [**Mathematical Verification & Stamp of Trust**](verification.md): Traceability matrix across differential NumPy/SciPy/SymPy oracles, Hypothesis axioms, Schwartz–Zippel PIT, and `Z3` formal proofs.
+* 📖 [**7-Tier User Guide**](guide/index.md): Deductive tour from single-operation Magmas and Monoids to Semirings, Rings, Exact Field Solvers, Classical & Tropical Varieties, Clifford & Lie Algebras, Coalgebras & Hopf Algebras, Categories, Topological Sheaves, and the 100-Structure Registry & CLI.
+* 🍳 [**51 Use Cases, Recipes & GUI Lab**](recipes.md): Executable real-world scripts, synced Jupyter notebooks, and the interactive 12-module DearPyGui laboratory.
 * 📜 [**Enhancement Proposals**](eps.md): Architectural design records and project roadmap.

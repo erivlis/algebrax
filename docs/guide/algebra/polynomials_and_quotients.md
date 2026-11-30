@@ -84,7 +84,7 @@ assert ft == (4.0, 5.0)
 
 ---
 
-## 4. Homomorphisms, Ideals & The First Isomorphism Theorem (`EP-0201`)
+## 4. Homomorphisms, Ideals & The First Isomorphism Theorem
 
 In abstract algebra, an **ideal** $I \triangleleft R$ is an additive subgroup that *absorbs* multiplication by any element of the ambient ring ($\forall r \in R, x \in I \implies r \cdot x \in I$). Ideals generalize "multiples of $n$" and arise naturally as the **kernels** of structure-preserving **homomorphisms** $\phi: R \to S$:
 
@@ -173,7 +173,7 @@ assert complex_quotient.mul(one_plus_i, one_plus_i) == {1: 2.0}
 
 ---
 
-## 5. Multivariate Polynomials, Monomial Orders & Exact Gröbner Ideals (`EP-0220`)
+## 5. Multivariate Polynomials, Monomial Orders & Exact Gröbner Ideals
 
 In one variable $k[x]$, every ideal is principal and Euclidean division produces a unique remainder. In multiple variables $k[x_1, \dots, x_n]$ ($n \ge 2$), the "leading term" of a polynomial depends on a chosen **admissible monomial order**, and naive division by arbitrary generators can fail to detect ideal membership ($f \in I$) when hidden leading-term cancellations (S-polynomials) occur.
 
@@ -259,5 +259,5 @@ assert all(verify_comm_ring_laws(DualNumberAlgebra(), dual_samples).values())
 - **Higher-Order Divided Power Jets**: Extending $\mathbb{R}[\varepsilon]/(\varepsilon^2)$ to $\mathbb{R}[\varepsilon]/(\varepsilon^{K+1})$ yields `BinomialConvolutionSemiring` and `StatisticalMomentSemiring` for exact single-pass variance, skewness, and kurtosis; see [Statistical Semirings](../semirings/statistical.md).
 - **Lie Algebra Quotients ($\mathfrak{se}(3) / \mathbb{R}^3 \cong \mathfrak{so}(3)$)**: Using `SubspaceLieIdeal` and `QuotientAlgebra`, rigid-body twists in $\mathfrak{se}(n)$ project cleanly onto pure rotational angular velocities in $\mathfrak{so}(n)$ by quotienting out the abelian translational ideal $\mathbb{R}^n$.
 - **Clifford & Galois Quotients**: `QuotientMonoidAlgebraSemiring` serves as the engine underneath [Clifford Geometric Algebras](clifford_geometric_algebra.md) and [Galois Finite Fields $\operatorname{GF}(p^m)$](rings_and_fields.md).
-- **Affine & Tropical Varieties**: `GroebnerIdeal` and `QuotientRing` lay the exact algebraic foundation for [Affine Varieties, Coordinate Rings & Stickelberger Solvers](varieties_and_geometry.md) (`EP-0221`), and tropical polyhedral varieties (`EP-0222`).
+- **Affine & Tropical Varieties**: `GroebnerIdeal` and `QuotientRing` lay the exact algebraic foundation for [Classical & Tropical Varieties, Coordinate Rings & Stickelberger Solvers](varieties_and_geometry.md).
 
