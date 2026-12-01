@@ -1,6 +1,7 @@
 """
 Order theory, finite posets & lattices, Birkhoff duality, Dedekind-MacNeille completion,
-Rota Zeta/Möbius incidence transforms, and pointwise sparse-mapping lattice utilities.
+Galois connections, closure/interior operators, Knaster-Tarski fixed points, Formal Concept
+Analysis (FCA), Rota Zeta/Möbius incidence transforms, and sparse-mapping lattice utilities.
 """
 
 from algebrax.algebra._lattice import (
@@ -23,9 +24,22 @@ from algebrax.lattice._families import (
     subgroup_lattice,
     subspace_lattice_fq,
 )
+from algebrax.lattice._fca import (
+    FormalConcept,
+    FormalContext,
+    Implication,
+)
 from algebrax.lattice._finite import (
     FiniteLattice,
     dedekind_macneille,
+)
+from algebrax.lattice._galois import (
+    ClosureOperator,
+    GaloisConnection,
+    InteriorOperator,
+    greatest_fixpoint,
+    least_fixpoint,
+    tarski_fixpoints,
 )
 from algebrax.lattice._mapping import (
     average,
@@ -49,10 +63,16 @@ from algebrax.lattice._poset import (
 __all__ = [
     'BooleanAlgebra',
     'BoundedLattice',
+    'ClosureOperator',
     'CompleteLattice',
     'DistributiveLattice',
     'FiniteLattice',
     'FinitePoset',
+    'FormalConcept',
+    'FormalContext',
+    'GaloisConnection',
+    'Implication',
+    'InteriorOperator',
     'JoinSemilattice',
     'Lattice',
     'MeetSemilattice',
@@ -67,8 +87,10 @@ __all__ = [
     'exclude',
     'exclusive',
     'geometric_mean',
+    'greatest_fixpoint',
     'harmonic_mean',
     'join',
+    'least_fixpoint',
     'mask',
     'meet',
     'partition_lattice',
@@ -79,4 +101,5 @@ __all__ = [
     'subgroup_lattice',
     'subspace_lattice_fq',
     'symmetric_difference',
+    'tarski_fixpoints',
 ]

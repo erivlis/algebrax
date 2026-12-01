@@ -1,17 +1,27 @@
 r"""
 Order-theoretic and lattice law verifiers: poset axioms, modularity, distributivity,
-completeness, Birkhoff representation duality, and Rota Zeta/Möbius inversion.
+completeness, Birkhoff representation duality, Rota Zeta/Möbius inversion, Galois
+connections, closure/interior operators, Knaster-Tarski fixed points, and FCA bases.
 """
 
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterable
+from collections.abc import Callable, Hashable, Iterable, Sequence
 from typing import Any, TypeVar
 
 from algebrax.algebra._lattice import CompleteLattice, Lattice
 from algebrax.algebra._ring import Ring
+from algebrax.lattice._fca import FormalContext, Implication, _lin_closure, _next_closure_step
 from algebrax.lattice._finite import FiniteLattice
+from algebrax.lattice._galois import (
+    ClosureOperator,
+    GaloisConnection,
+    InteriorOperator,
+    greatest_fixpoint,
+    least_fixpoint,
+    tarski_fixpoints,
+)
 from algebrax.lattice._poset import FinitePoset, _is_ring_zero, _ring_int_scale
 from algebrax.matrix.core import dot as matrix_dot
 from algebrax.typing import SparseVector
@@ -22,8 +32,12 @@ from algebrax.verification._magma_group import (
     verify_lattice_laws,
 )
 
-T = TypeVar('T')
+T = TypeVar('T', bound=Hashable)
 V = TypeVar('V')
+A = TypeVar('A', bound=Hashable)
+B = TypeVar('B', bound=Hashable)
+G = TypeVar('G', bound=Hashable)
+M = TypeVar('M', bound=Hashable)
 
 
 def _resolve_lattice_samples(
@@ -236,4 +250,208 @@ def verify_rota_mobius_inversion(
         'zeta_mobius_left_inverse': left_inv,
         'mobius_inverts_zeta_transform': semiring_elements_equal(recovered_z, sig, tol),
         'zeta_inverts_mobius_transform': semiring_elements_equal(recovered_m, sig, tol),
+    }
+
+
+def verify_galois_connection(conn: GaloisConnection[A, B]) -> dict[str, bool]:
+    r"""Verify monotone Galois connection laws, unit/counit inequalities, and fixed-point isomorphism.
+
+    Checks monotonicity of `lower` and `upper`, the adjunction equivalence
+    $f(a) \le_Q b \iff a \le_P g(b)$, unit/counit bounds ($a \le_P g(f(a))$, $f(g(b)) \le_Q b$),
+    and the canonical order isomorphism $\operatorname{Fix}(g \circ f) \cong \operatorname{Fix}(f \circ g)$.
+    """
+    if not isinstance(conn, GaloisConnection):
+        raise TypeError(f'Expected GaloisConnection, got {type(conn).__name__}.')
+
+    src = conn.source
+    tgt = conn.target
+    f = conn.lower
+    g = conn.upper
+
+    lower_monotone = all(tgt.leq(f(u), f(v)) for u, v in src.covers())
+    upper_monotone = all(src.leq(g(u), g(v)) for u, v in tgt.covers())
+    adj_ok = conn.is_valid()
+    unit_ok = all(src.leq(a, g(f(a))) for a in src.elements)
+    counit_ok = all(tgt.leq(f(g(b)), b) for b in tgt.elements)
+
+    fix_c = [a for a in src.elements if g(f(a)) == a]
+    fix_k = [b for b in tgt.elements if f(g(b)) == b]
+    fix_k_set = set(fix_k)
+    fix_c_set = set(fix_c)
+    iso_ok = (
+        len(fix_c) == len(fix_k)
+        and all(f(a) in fix_k_set and g(f(a)) == a for a in fix_c)
+        and all(g(b) in fix_c_set and f(g(b)) == b for b in fix_k)
+        and all(src.leq(a1, a2) == tgt.leq(f(a1), f(a2)) for a1, a2 in itertools.product(fix_c, repeat=2))
+    )
+
+    return {
+        'lower_monotone': lower_monotone,
+        'upper_monotone': upper_monotone,
+        'adjunction_equivalence': adj_ok,
+        'unit_inflationary': unit_ok,
+        'counit_deflationary': counit_ok,
+        'closed_open_isomorphism': iso_ok,
+    }
+
+
+def verify_closure_operator(op: ClosureOperator[T]) -> dict[str, bool]:
+    r"""Verify Moore closure axioms: extensivity, monotonicity, idempotence, and meet-closure."""
+    if not isinstance(op, ClosureOperator):
+        raise TypeError(f'Expected ClosureOperator, got {type(op).__name__}.')
+
+    poset = op.poset
+    elems = poset.elements
+
+    extensive = all(poset.leq(x, op(x)) for x in elems)
+    monotone = all(poset.leq(op(u), op(v)) for u, v in poset.covers())
+    idempotent = all(op(op(x)) == op(x) for x in elems)
+
+    # Moore meet-closure: whenever two closed elements have a greatest lower bound in P, it is closed
+    down_to_idx = {m: idx for idx, m in enumerate(poset._down_masks)}
+    closed_indices = [i for i, ci in enumerate(op._map_idx) if ci == i]
+    moore_ok = True
+    for idx_a, ia in enumerate(closed_indices):
+        down_a = poset._down_masks[ia]
+        for ib in closed_indices[idx_a + 1 :]:
+            glb = down_to_idx.get(down_a & poset._down_masks[ib])
+            if glb is not None and op._map_idx[glb] != glb:
+                moore_ok = False
+                break
+        if not moore_ok:
+            break
+
+    return {
+        'extensive': extensive,
+        'monotone': monotone,
+        'idempotent': idempotent,
+        'moore_meet_closed': moore_ok,
+    }
+
+
+def verify_interior_operator(op: InteriorOperator[T]) -> dict[str, bool]:
+    r"""Verify kernel/interior axioms: contractivity, monotonicity, idempotence, and join-closure."""
+    if not isinstance(op, InteriorOperator):
+        raise TypeError(f'Expected InteriorOperator, got {type(op).__name__}.')
+
+    poset = op.poset
+    elems = poset.elements
+
+    contractive = all(poset.leq(op(x), x) for x in elems)
+    monotone = all(poset.leq(op(u), op(v)) for u, v in poset.covers())
+    idempotent = all(op(op(x)) == op(x) for x in elems)
+
+    # Dual Moore join-closure: whenever two open elements have a least upper bound in P, it is open
+    up_to_idx = {m: idx for idx, m in enumerate(poset._up_masks)}
+    open_indices = [i for i, ki in enumerate(op._map_idx) if ki == i]
+    join_ok = True
+    for idx_a, ia in enumerate(open_indices):
+        up_a = poset._up_masks[ia]
+        for ib in open_indices[idx_a + 1 :]:
+            lub = up_to_idx.get(up_a & poset._up_masks[ib])
+            if lub is not None and op._map_idx[lub] != lub:
+                join_ok = False
+                break
+        if not join_ok:
+            break
+
+    return {
+        'contractive': contractive,
+        'monotone': monotone,
+        'idempotent': idempotent,
+        'join_closed': join_ok,
+    }
+
+
+def verify_tarski_fixpoints(lattice: FiniteLattice[T], f: Callable[[T], T]) -> dict[str, bool]:
+    r"""Verify Knaster-Tarski fixed-point theorem for an endomorphism $f: L \to L$."""
+    if not isinstance(lattice, FiniteLattice):
+        raise TypeError(f'Expected FiniteLattice, got {type(lattice).__name__}.')
+
+    try:
+        fp_lat = tarski_fixpoints(lattice, f)
+    except ValueError:
+        return {
+            'monotone': False,
+            'fixpoints_exact': False,
+            'complete_lattice': False,
+            'least_fixpoint_matches_bot': False,
+            'greatest_fixpoint_matches_top': False,
+        }
+
+    expected_fps = {x for x in lattice.elements if f(x) == x}
+    fixpoints_exact = set(fp_lat.elements) == expected_fps
+    complete_ok = all(verify_complete_lattice_laws(fp_lat).values())
+    lfp_ok = fp_lat.bot == least_fixpoint(lattice, f)
+    gfp_ok = fp_lat.top == greatest_fixpoint(lattice, f)
+
+    return {
+        'monotone': True,
+        'fixpoints_exact': fixpoints_exact,
+        'complete_lattice': complete_ok,
+        'least_fixpoint_matches_bot': lfp_ok,
+        'greatest_fixpoint_matches_top': gfp_ok,
+    }
+
+
+def verify_duquenne_guigues_basis(
+    ctx: FormalContext[G, M],
+    basis: Sequence[Implication[M]] | None = None,
+    *,
+    max_checks: int = 10_000,
+) -> dict[str, bool]:
+    r"""Verify soundness, completeness, and non-redundancy (minimality) of an FCA implication basis."""
+    if not isinstance(ctx, FormalContext):
+        raise TypeError(f'Expected FormalContext, got {type(ctx).__name__}.')
+
+    rules = ctx.duquenne_guigues_basis() if basis is None else tuple(basis)
+
+    non_trivial_disjoint = all(bool(r.conclusion) and r.premise.isdisjoint(r.conclusion) for r in rules)
+    encoded: list[tuple[int, int]] = [
+        (ctx._encode_attributes(r.premise), ctx._encode_attributes(r.conclusion)) for r in rules
+    ]
+
+    # Soundness: every object satisfying premise P must satisfy conclusion Q
+    sound = True
+    for row_mask in ctx._obj_int:
+        for prem_m, conc_m in encoded:
+            if (row_mask & prem_m) == prem_m and (row_mask & conc_m) != conc_m:
+                sound = False
+                break
+        if not sound:
+            break
+
+    # Completeness: every basis-closed attribute set must be context-closed (NextClosure check)
+    def lin_close(mask: int) -> int:
+        return _lin_closure(mask, encoded)
+
+    complete = True
+    checked = 0
+    cur: int | None = lin_close(0)
+    while cur is not None:
+        if ctx._close_intent_mask(cur) != cur:
+            complete = False
+            break
+        checked += 1
+        if checked > max_checks:
+            raise ValueError(
+                f'Implication basis completeness check exceeded max_checks={max_checks} closed sets. '
+                'Pass a larger max_checks to override.'
+            )
+        cur = _next_closure_step(cur, ctx._n_attr, lin_close)
+
+    # Minimality (non-redundancy): no implication is derivable from the remaining rules
+    minimal = True
+    for idx, (prem_m, conc_m) in enumerate(encoded):
+        others = encoded[:idx] + encoded[idx + 1 :]
+        derived = _lin_closure(prem_m, others)
+        if (derived & conc_m) == conc_m:
+            minimal = False
+            break
+
+    return {
+        'non_trivial_disjoint': non_trivial_disjoint,
+        'sound': sound,
+        'complete': complete,
+        'minimal': minimal,
     }
