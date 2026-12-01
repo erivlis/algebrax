@@ -87,7 +87,7 @@ AlgebraX ships a read-only, pure-data structure catalog at **`algebrax.registry`
 import algebrax as ax
 
 # Read-only MappingProxyType views
-cat = ax.registry.catalog()           # All 100 concrete 0-cell structures
+cat = ax.registry.catalog()           # All 109 concrete 0-cell structures
 entry = ax.registry.get('GaloisField') # Case-insensitive key, class name, or alias
 print(entry.domain, entry.kind, [p.__name__ for p in entry.protocols])
 

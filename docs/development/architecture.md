@@ -24,7 +24,7 @@ AlgebraX treats native Python `dict` (and `Mapping`) as the canonical sparse car
 The core runtime depends solely on Python `>=3.11` and `mappingtools` — zero C/C++ compilation required. Optional bridges (`numpy`, `scipy`, `PIL`) live strictly behind lazy imports in `algebrax.converters` and differential verification tests.
 
 ### The Law of Flat Protocol Composition
-All algebraic, categorical, and geometric protocols in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` are `@runtime_checkable` `typing.Protocol` definitions composed flatly from **41 orthogonal atomic operational mixins** (`28` algebraic + `9` categorical + `4` geometric) with zero diamond inheritance ([`EP-0005`](../proposals/EP-0005-universal-algebraic-protocol-architecture.md)).
+All algebraic, categorical, and geometric protocols in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` are `@runtime_checkable` `typing.Protocol` definitions composed flatly from **43 orthogonal atomic operational mixins** (`30` algebraic + `9` categorical + `4` geometric, plus `14` equational `Law*` witnesses) with zero diamond inheritance ([`EP-0005`](../proposals/EP-0005-universal-algebraic-protocol-architecture.md)).
 
 - **Structural over Nominal**: Concrete structures never inherit from a monolithic `Structure` base class; conformance is checked structurally via `isinstance(obj, Protocol)`.
 - **Law Markers (`Law*`)**: Semantic axioms that cannot be expressed as method signatures (e.g., `LawCommutative`, `LawIdempotent`, `LawAssociative`) are declared via marker protocols and verified empirically by `algebrax.verification`.

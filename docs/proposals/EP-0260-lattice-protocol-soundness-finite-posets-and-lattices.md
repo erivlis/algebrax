@@ -2,7 +2,7 @@
 title: "EP-0260: Lattice Protocol Soundness, Package Promotion & Finite Posets/Lattices"
 description: "Harden lattice protocols with equational law witnesses, promote algebrax.lattice to a backward-compatible package, and deliver bitmask FinitePoset, FiniteLattice, Birkhoff duality, Dedekind-MacNeille completion, and Rota Mobius transforms."
 icon: lucide/network
-status: draft
+status: final
 ---
 
 # EP-0260: Lattice Protocol Soundness, Package Promotion & Finite Posets/Lattices
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                    |
 | **Sponsor**       | Core Maintainers                                                                               |
 | **Delegate**      | 🧩 Russell (Protocol Soundness), ⚖️ Noether (Order & Birkhoff Duality) & ⚡ Shannon (Bitmasks) |
-| **Status**        | Draft                                                                                          |
+| **Status**        | Final                                                                                          |
 | **Type**          | Standards Track                                                                                |
 | **Created**       | 2026-11-28                                                                                     |
-| **Updated**       | 2026-11-28                                                                                     |
+| **Updated**       | 2026-12-01                                                                                     |
 | **Replaces**      | —                                                                                              |
 | **Superseded-By** | —                                                                                              |
 
@@ -278,12 +278,14 @@ Canonical families in `_families.py`:
 
 ## Open Questions
 
-- [ ] Should `FiniteLattice` expose explicit certified factory constructors (e.g., `as_distributive() -> FiniteDistributiveLattice` declaring `LawDistributive`) or keep law witnesses exclusively on specialized algebraic lattice classes (`FiniteHeytingAlgebra`, `FiniteBooleanAlgebra`)?
-- [ ] What default element-count guardrail should `subgroup_lattice(group)` and `partition_lattice(n)` enforce (`n <= 8` for Bell $B_8 = 4140$) before requiring an explicit `max_elements` override?
+- [x] **Resolved:** Keep `FiniteLattice` flat (declaring `LawComplete` and exposing constructive `is_modular()`/`is_distributive()` + `find_n5_witness()`/`find_m3_witness()`), reserving `LawModular`/`LawDistributive` witnesses for specialized algebraic lattice classes (`EP-0262`) and user-certified implementations.
+- [x] **Resolved:** Enforce a uniform `max_elements: int = 1000` guardrail across `partition_lattice`, `subgroup_lattice`, and `subspace_lattice_fq` (covering up to $B_7 = 877$ by default while requiring an explicit override for larger combinatorial explosions such as $B_8 = 4140$).
 
 ---
 
 ## Change Log
 
+* **2026-12-01:**
+    * Promoted to **Final**: implemented order mixins & law witnesses (`HasImplication`, `HasOrthocomplement`, `LawModular`, `LawDistributive`, `LawOrthomodular`, `LawComplete`), hardened `ModularLattice`/`DistributiveLattice`/`CompleteLattice`/`BooleanAlgebra` protocols, promoted `algebrax.lattice` to a 100% backward-compatible package (`_mapping`, `_poset`, `_finite`, `_families`), added `algebrax.verification._lattice` & 9 `lattice`-domain registry entries, added `tests/algebrax/test_lattice_order.py`, and upgraded `docs/guide/algebra/lattices_and_order.md`.
 * **2026-11-28:**
     * Initial Draft authored from `EXP-0013` as Phase 12 Wave 1 (scheduled ahead of Phase 10 `EP-0231`).
