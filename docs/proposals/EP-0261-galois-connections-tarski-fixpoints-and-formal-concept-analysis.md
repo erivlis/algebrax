@@ -2,7 +2,7 @@
 title: "EP-0261: Galois Connections, Tarski Fixed Points & Formal Concept Analysis"
 description: "Introduce monotone and antitone Galois connections, Moore closure and interior operators, Knaster-Tarski fixed-point lattices, and bitmask NextClosure Formal Concept Analysis with Duquenne-Guigues implication bases."
 icon: lucide/git-compare
-status: draft
+status: final
 ---
 
 # EP-0261: Galois Connections, Tarski Fixed Points & Formal Concept Analysis
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                |
 | **Sponsor**       | Core Maintainers                                                                           |
 | **Delegate**      | ⚡ Shannon (Bitmask NextClosure), ⚖️ Noether (Adjoint Duality) & 🔬 Popper (Basis Proofs)  |
-| **Status**        | Draft                                                                                      |
+| **Status**        | Final                                                                                      |
 | **Type**          | Standards Track                                                                            |
 | **Created**       | 2026-11-28                                                                                 |
-| **Updated**       | 2026-11-28                                                                                 |
+| **Updated**       | 2026-12-01                                                                                 |
 | **Replaces**      | —                                                                                          |
 | **Superseded-By** | —                                                                                          |
 
@@ -177,8 +177,9 @@ class FormalContext(Generic[G, M]):
 
 - `verify_galois_connection(conn)`: checks monotonicity of `lower`/`upper`, adjunction equivalence, unit/counit inequalities ($a \le g(f(a))$, $f(g(b)) \le b$), and isomorphism $\operatorname{Fix}(g \circ f) \cong \operatorname{Fix}(f \circ g)$.
 - `verify_closure_operator(op)`: checks extensivity, monotonicity, idempotence, and Moore intersection closure.
+- `verify_interior_operator(op)`: dual checks for contractivity, monotonicity, idempotence, and join closure of open elements.
 - `verify_tarski_fixpoints(lattice, f)`: verifies monotonicity of `f`, completeness of the returned fixed-point lattice, and exact match of `bot == least_fixpoint` / `top == greatest_fixpoint`.
-- `verify_duquenne_guigues_basis(ctx, basis)`: verifies soundness on all objects, completeness against `ctx.closure`, and non-redundancy (minimality) of every pseudo-intent implication.
+- `verify_duquenne_guigues_basis(ctx, basis)`: verifies soundness on all objects, exact NextClosure completeness against `ctx.closure`, non-triviality/disjointness ($P \cap Q = \emptyset$, $Q \neq \emptyset$), and non-redundancy (minimality) of every pseudo-intent implication.
 
 ---
 
@@ -190,15 +191,19 @@ Strictly additive inside `src/algebrax/lattice/` and `src/algebrax/verification/
 
 ## How to Teach This / Documentation Plan
 
-1. Add a dedicated section to `docs/guide/algebra/lattices_and_order.md` covering Galois connections, Knaster–Tarski fixed points, and Formal Concept Analysis (with a worked example mining implications from AlgebraX's algebraic structures).
-2. Add a Jupyter recipe demonstrating NextClosure concept lattice construction and Duquenne–Guigues implication discovery.
+1. Add a dedicated section to `docs/guide/algebra/lattices_and_order.md` covering Galois connections, Knaster–Tarski fixed points, and Formal Concept Analysis (with a worked example mining implications from AlgebraX's live algebraic structure registry via `FormalContext.from_registry`).
+2. Register the 5 verification oracles in `docs/verification.md` (Section 2.12).
 
 ---
 
 ## Reference Implementation
 
+- **Galois Connections, Closure/Interior Operators & Tarski:** `src/algebrax/lattice/_galois.py`
+- **Formal Concept Analysis (Bitmask NextClosure & Duquenne–Guigues):** `src/algebrax/lattice/_fca.py`
+- **Package Exports:** `src/algebrax/lattice/__init__.py`
+- **Verification Oracles:** `src/algebrax/verification/_lattice.py` & `src/algebrax/verification/__init__.py`
+- **Test Suite:** `tests/algebrax/test_galois_fca.py`
 - **Research Compendium:** [`references/explorations/EXP-0013-lattice-and-order-continent/README.md`](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0013-lattice-and-order-continent/README.md) (Section 2.2, Region II)
-- **Zero-Dependency Prototype:** [`playground/lattice_continent_prototype.py`](https://github.com/erivlis/algebrax/blob/main/playground/lattice_continent_prototype.py) (`GaloisConnection`, `FormalContext`, `next_closure`, `duquenne_guigues_basis`, `tarski_fixpoints`)
 
 ---
 
@@ -215,8 +220,10 @@ Strictly additive inside `src/algebrax/lattice/` and `src/algebrax/verification/
 
 ## Open Questions
 
-- [ ] Should `FormalContext.duquenne_guigues_basis()` accept an optional `max_implications: int | None` safety cutoff for large pathological contexts (since pseudo-intent enumeration can be exponential in worst-case contexts)?
-- [ ] Should `FormalContext.from_registry(entries)` live in `algebrax.lattice._fca` or as a bridge helper in `algebrax.registry` to keep module coupling minimal?
+- [x] Should `FormalContext.duquenne_guigues_basis()` accept an optional `max_implications: int | None` safety cutoff for large pathological contexts (since pseudo-intent enumeration can be exponential in worst-case contexts)?
+  *Resolved*: Yes. `pseudo_intents` and `duquenne_guigues_basis` accept `max_implications: int | None = 10_000`, `concepts` accepts `max_concepts: int | None = 10_000`, `concept_lattice` accepts `max_concepts: int | None = 1000`, and `galois_connection` accepts `max_elements: int = 1024`.
+- [x] Should `FormalContext.from_registry(entries)` live in `algebrax.lattice._fca` or as a bridge helper in `algebrax.registry` to keep module coupling minimal?
+  *Resolved*: Placed on `FormalContext.from_registry(entries=None, ...)` in `algebrax.lattice._fca`, using a lazy `algebrax.registry.catalog` import only when `entries is None` so `algebrax.registry` retains strict zero-leakage fresh-process import isolation.
 
 ---
 
@@ -224,3 +231,5 @@ Strictly additive inside `src/algebrax/lattice/` and `src/algebrax/verification/
 
 * **2026-11-28:**
     * Initial Draft authored from `EXP-0013` as Phase 12 Wave 2.
+* **2026-12-01:**
+    * Promoted to **Final**: implemented `src/algebrax/lattice/_galois.py` (`GaloisConnection`, `ClosureOperator`, `InteriorOperator`, `tarski_fixpoints`, `least_fixpoint`, `greatest_fixpoint`), `src/algebrax/lattice/_fca.py` (`FormalConcept`, `Implication`, `FormalContext` with bitmask NextClosure, Duquenne–Guigues basis, guardrails, `from_incidence`, and lazy `from_registry`), 5 verification oracles (`verify_galois_connection`, `verify_closure_operator`, `verify_interior_operator`, `verify_tarski_fixpoints`, `verify_duquenne_guigues_basis`), comprehensive tests (`tests/algebrax/test_galois_fca.py`), user guide section (`docs/guide/algebra/lattices_and_order.md`), and verification matrix entry.

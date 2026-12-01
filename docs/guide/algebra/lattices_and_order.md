@@ -183,13 +183,128 @@ assert poset.mobius_transform(cumulative) == signal  # inclusion-exclusion recov
 
 ---
 
-## 5. Falsifiability: Law Verification & Counterexamples
+## 5. Galois Connections, Tarski Fixed Points & Formal Concept Analysis
+
+### Monotone & Antitone Galois Connections (`GaloisConnection`)
+
+A **monotone Galois connection** (order-theoretic adjunction $f \dashv g$) between finite posets $P$ and $Q$ is a pair
+of maps $f: P \to Q$ (`lower`) and $g: Q \to P$ (`upper`) satisfying
+
+$$
+f(a) \le_Q b \iff a \le_P g(b) \quad \text{for all } a \in P,\; b \in Q.
+$$
+
+An **antitone polarity** ($a \le_P r(b) \iff b \le_Q l(a)$) is constructed directly via `GaloisConnection.antitone(...)`
+as a monotone adjunction $P \rightleftarrows Q^{\mathrm{op}}$. Every valid connection induces a **Moore closure
+operator** $c = g \circ f$ (`ClosureOperator`) on $P$ and a dual **interior/kernel operator** $k = f \circ g$
+(`InteriorOperator`) on $Q$, whose fixed-point sets form isomorphic complete lattices.
+
+```python
+from algebrax.lattice import ClosureOperator, GaloisConnection, InteriorOperator, chain_lattice
+
+# Ceiling-half / double adjunction on finite chains: ceil(n / 2) <= m  <=>  n <= 2m
+c7 = chain_lattice(7)  # 0..6
+c4 = chain_lattice(4)  # 0..3
+conn = GaloisConnection(c7, c4, lower=lambda n: (n + 1) // 2, upper=lambda m: 2 * m)
+
+assert conn.is_valid()
+assert conn.is_galois_insertion()  # f(g(m)) == m for all m in C_4
+assert conn.dual().dual() == conn
+
+# Induced closure c = g o f rounds odd elements up to the next even element
+c_op = conn.closure_operator()
+assert isinstance(c_op, ClosureOperator)
+assert c_op.closed_elements() == (0, 2, 4, 6)
+assert len(c_op.closed_lattice()) == 4
+
+# Dual interior operator k = f o g on target C_4 (identity for a Galois insertion)
+k_op = conn.interior_operator()
+assert isinstance(k_op, InteriorOperator)
+assert k_op.open_elements() == (0, 1, 2, 3)
+
+# Antitone polarity via complementation on a Boolean power set
+b2 = power_set_lattice(('a', 'b'))
+polarity = GaloisConnection.antitone(b2, b2, left=lambda s: b2.top - s, right=lambda s: b2.top - s)
+assert polarity.is_valid()
+```
+
+### Knaster–Tarski Fixed-Point Lattices (`tarski_fixpoints`)
+
+By the **Knaster–Tarski theorem**, the fixed points $\{x \in L \mid f(x) = x\}$ of any monotone endomorphism
+$f: L \to L$ on a complete lattice form a complete lattice of their own (not necessarily a sublattice of $L$, though
+ordered by $L$'s partial order).
+
+```python
+from algebrax.lattice import greatest_fixpoint, least_fixpoint, tarski_fixpoints
+
+# Double negation ~~ on the 3-element chain C_3 = {0 < 1 < 2} extracts its Boolean skeleton {0, 2}
+c3 = chain_lattice(3)
+double_neg = lambda x: 0 if x == 0 else 2
+
+skeleton = tarski_fixpoints(c3, double_neg)
+assert skeleton.elements == (0, 2)
+assert least_fixpoint(c3, double_neg) == 0
+assert greatest_fixpoint(c3, double_neg) == 2
+
+# Monotone projection d -> lcm(d, 2) on the divisor lattice D_12
+even_divisors = tarski_fixpoints(d12, lambda d: d12.join(d, 2))
+assert set(even_divisors.elements) == {2, 4, 6, 12}
+```
+
+### Formal Concept Analysis (`FormalContext`)
+
+A **formal context** $\mathbb{K} = (G, M, I)$ relates objects $G$ to binary attributes $M$ via packed integer bitmasks.
+`FormalContext` implements Ganter's **NextClosure** algorithm to enumerate all **formal concepts** $(A, B)$ with
+$A' = B$ and $B' = A$, assemble the concept lattice, and extract the minimal canonical **Duquenne–Guigues** implication
+basis $P \Rightarrow Q$.
+
+```python
+import algebrax.registry as reg
+from algebrax.lattice import FormalContext
+
+ctx = FormalContext(
+    objects=('Monoid', 'Group', 'AbelianGroup', 'Ring', 'CommRing', 'Field'),
+    attributes=('assoc', 'comm', 'one', 'inv', 'zero', 'neg'),
+    incidence={
+        'Monoid': {'assoc', 'one'},
+        'Group': {'assoc', 'one', 'inv'},
+        'AbelianGroup': {'assoc', 'comm', 'one', 'inv'},
+        'Ring': {'assoc', 'one', 'zero', 'neg'},
+        'CommRing': {'assoc', 'comm', 'one', 'zero', 'neg'},
+        'Field': {'assoc', 'comm', 'one', 'inv', 'zero', 'neg'},
+    },
+)
+
+assert ctx.extent(['inv', 'zero']) == frozenset({'Field'})
+assert ctx.closure(['neg']) == frozenset({'assoc', 'one', 'zero', 'neg'})
+
+concept_lat = ctx.concept_lattice()
+assert len(concept_lat) == len(ctx.concepts())
+
+dg_basis = ctx.duquenne_guigues_basis()
+assert any(imp.premise == frozenset() and imp.conclusion == frozenset({'assoc', 'one'}) for imp in dg_basis)
+
+# Self-introspect AlgebraX's live algebraic structure registry directly
+combined = {**reg.catalog(domain='arithmetic'), **reg.catalog(domain='algebraic')}
+reg_ctx = FormalContext.from_registry(combined, include_protocols=True, include_laws=True)
+assert {'CommRing', 'DivisionRing', 'LawCommutative'} <= reg_ctx.closure(['Field'])
+```
+
+Guardrails (`max_concepts`, `max_implications`, `max_elements`) bound exponential worst-case blowups on pathological
+incidence tables.
+
+---
+
+## 6. Falsifiability: Law Verification & Counterexamples
 
 ```python
 from algebrax.verification import (
     verify_boolean_algebra_laws,
     verify_distributive_laws,
+    verify_duquenne_guigues_basis,
+    verify_galois_connection,
     verify_rota_mobius_inversion,
+    verify_tarski_fixpoints,
 )
 
 samples = [
@@ -201,9 +316,12 @@ samples = [
 audit = verify_boolean_algebra_laws(ba, samples)
 assert all(audit.values())
 
-# Finite lattices and posets are audited exhaustively
+# Finite lattices, posets, adjunctions, fixed points, and FCA bases are audited exhaustively
 assert all(verify_distributive_laws(d12).values())
 assert all(verify_rota_mobius_inversion(poset).values())
+assert all(verify_galois_connection(conn).values())
+assert all(verify_tarski_fixpoints(c3, double_neg).values())
+assert all(verify_duquenne_guigues_basis(ctx, dg_basis).values())
 
 # Counterexample: Standard (+, *) fails the Lattice Absorption Law a ∧ (a ∨ b) = a
 # 2 * (2 + 3) = 10 != 2!
@@ -215,9 +333,10 @@ From the command line, `python -m algebrax catalog --domain lattice` lists the r
 
 ---
 
-## 6. Frontier Horizons & Cross-Domain Bridges
+## 7. Frontier Horizons & Cross-Domain Bridges
 
 - **Distributive Lattices $\to$ Semirings**: Every bounded distributive lattice $\langle V, \vee, \wedge, \bot, \top \rangle$ is simultaneously an idempotent commutative semiring where $\oplus = \vee, \ \otimes = \wedge, \ \mathbf{0} = \bot, \ \mathbf{1} = \top$ (e.g., `BooleanSemiring` and `BottleneckSemiring`).
 - **Poset Sheaves**: A [Cellular Sheaf](../topology/sheaf.md) assigns vector spaces to the face poset (a graded lattice) of a simplicial complex.
 - **Groups $\to$ Lattices**: `subgroup_lattice` projects any `FiniteGroup` onto its lattice of subgroups $\operatorname{Sub}(G)$; `subspace_lattice_fq` does the same for vector spaces over $\mathbb{F}_p$.
 - **Order Ideals $\leftrightarrow$ Distributive Lattices**: `FinitePoset.order_ideal_lattice()` and `FiniteLattice.birkhoff_dual()` are mutually inverse (Birkhoff's representation theorem).
+- **Galois Adjunctions & Self-Introspection**: `FormalContext.from_registry()` feeds AlgebraX's live algebraic catalog into bitmask NextClosure to mine canonical protocol and law implications automatically, while `GaloisConnection` and `tarski_fixpoints` provide the adjunction and fixed-point substrate for non-classical logics and abstract interpretation.
