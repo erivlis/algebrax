@@ -21,6 +21,16 @@ from algebrax.algebra._action import ActionAlgebra
 from algebrax.algebra._field import Field, StandardField
 from algebrax.algebra._group import AddCommGroup, CommGroup, Group
 from algebrax.algebra._hopf import Bialgebra, Coalgebra, HopfAlgebra
+from algebrax.algebra._lattice import (
+    BooleanAlgebra,
+    BoundedLattice,
+    CompleteLattice,
+    DistributiveLattice,
+    JoinSemilattice,
+    Lattice,
+    MeetSemilattice,
+    ModularLattice,
+)
 from algebrax.algebra._mixins import (
     LawAddAssociative,
     LawAddCommutative,
@@ -28,10 +38,14 @@ from algebrax.algebra._mixins import (
     LawAnticommutative,
     LawAssociative,
     LawCommutative,
+    LawComplete,
+    LawDistributive,
     LawIdempotent,
     LawJordan,
     LawLie,
     LawMalcev,
+    LawModular,
+    LawOrthomodular,
 )
 from algebrax.algebra._module import Algebra, NonAssocAlgebra
 from algebrax.algebra._non_assoc import AlternativeAlgebra, JordanAlgebra, MalcevAlgebra
@@ -48,10 +62,20 @@ from algebrax.verification._hopf_normed import (
     verify_inner_product_space_laws,
     verify_normed_space_laws,
 )
+from algebrax.verification._lattice import (
+    verify_complete_lattice_laws,
+    verify_distributive_laws,
+    verify_modular_laws,
+)
 from algebrax.verification._magma_group import (
     verify_add_comm_group_laws,
+    verify_boolean_algebra_laws,
+    verify_bounded_lattice_laws,
     verify_comm_group_laws,
     verify_group_laws,
+    verify_join_semilattice_laws,
+    verify_lattice_laws,
+    verify_meet_semilattice_laws,
 )
 from algebrax.verification._ring_field import (
     verify_algebra_laws,
@@ -106,34 +130,44 @@ def _verify_quiver_laws(quiver: Any) -> dict[str, bool]:
     }
 
 
-PROTOCOL_VERIFIERS: Mapping[type[Any], Callable[..., dict[str, bool]]] = MappingProxyType({
-    Semiring: verify_semiring_laws,
-    StarSemiring: verify_star_semiring_laws,
-    KleeneAlgebra: verify_kleene_algebra_laws,
-    ActionAlgebra: verify_action_algebra_laws,
-    NonAssocRing: verify_non_assoc_ring_laws,
-    Ring: verify_ring_laws,
-    CommRing: verify_comm_ring_laws,
-    DivisionRing: verify_division_ring_laws,
-    Field: verify_field_laws,
-    Algebra: verify_algebra_laws,
-    NonAssocAlgebra: verify_non_assoc_algebra_laws,
-    JordanAlgebra: verify_jordan_laws,
-    AlternativeAlgebra: verify_alternative_laws,
-    MalcevAlgebra: verify_malcev_laws,
-    AddCommGroup: verify_add_comm_group_laws,
-    Group: verify_group_laws,
-    CommGroup: verify_comm_group_laws,
-    Coalgebra: verify_coalgebra_laws,
-    Bialgebra: verify_bialgebra_laws,
-    HopfAlgebra: verify_hopf_algebra_laws,
-    NormedSpace: verify_normed_space_laws,
-    InnerProductSpace: verify_inner_product_space_laws,
-    Category: verify_category_laws,
-    Groupoid: verify_path_groupoid_laws,
-    Quiver: _verify_quiver_laws,
-    GeometricVariety: verify_affine_variety_laws,
-})
+PROTOCOL_VERIFIERS: Mapping[type[Any], Callable[..., dict[str, bool]]] = MappingProxyType(
+    {
+        Semiring: verify_semiring_laws,
+        StarSemiring: verify_star_semiring_laws,
+        KleeneAlgebra: verify_kleene_algebra_laws,
+        ActionAlgebra: verify_action_algebra_laws,
+        NonAssocRing: verify_non_assoc_ring_laws,
+        Ring: verify_ring_laws,
+        CommRing: verify_comm_ring_laws,
+        DivisionRing: verify_division_ring_laws,
+        Field: verify_field_laws,
+        Algebra: verify_algebra_laws,
+        NonAssocAlgebra: verify_non_assoc_algebra_laws,
+        JordanAlgebra: verify_jordan_laws,
+        AlternativeAlgebra: verify_alternative_laws,
+        MalcevAlgebra: verify_malcev_laws,
+        AddCommGroup: verify_add_comm_group_laws,
+        Group: verify_group_laws,
+        CommGroup: verify_comm_group_laws,
+        Coalgebra: verify_coalgebra_laws,
+        Bialgebra: verify_bialgebra_laws,
+        HopfAlgebra: verify_hopf_algebra_laws,
+        NormedSpace: verify_normed_space_laws,
+        InnerProductSpace: verify_inner_product_space_laws,
+        Category: verify_category_laws,
+        Groupoid: verify_path_groupoid_laws,
+        Quiver: _verify_quiver_laws,
+        GeometricVariety: verify_affine_variety_laws,
+        JoinSemilattice: verify_join_semilattice_laws,
+        MeetSemilattice: verify_meet_semilattice_laws,
+        Lattice: verify_lattice_laws,
+        BoundedLattice: verify_bounded_lattice_laws,
+        ModularLattice: verify_modular_laws,
+        DistributiveLattice: verify_distributive_laws,
+        CompleteLattice: verify_complete_lattice_laws,
+        BooleanAlgebra: verify_boolean_algebra_laws,
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -166,14 +200,12 @@ def _verify_eq_semiring_laws(inst: Any, samples: tuple[Any, ...], tol: float) ->
     eq = lambda x, y: _eq_with_structure(inst, x, y, tol)  # noqa: E731
     z, o = inst.zero, inst.one
     add_assoc = all(
-        eq(inst.add(inst.add(a, b), c), inst.add(a, inst.add(b, c)))
-        for a, b, c in itertools.product(elems, repeat=3)
+        eq(inst.add(inst.add(a, b), c), inst.add(a, inst.add(b, c))) for a, b, c in itertools.product(elems, repeat=3)
     )
     add_comm = all(eq(inst.add(a, b), inst.add(b, a)) for a, b in itertools.product(elems, repeat=2))
     add_id = all(eq(inst.add(a, z), a) and eq(inst.add(z, a), a) for a in elems)
     mul_assoc = all(
-        eq(inst.mul(inst.mul(a, b), c), inst.mul(a, inst.mul(b, c)))
-        for a, b, c in itertools.product(elems, repeat=3)
+        eq(inst.mul(inst.mul(a, b), c), inst.mul(a, inst.mul(b, c))) for a, b, c in itertools.product(elems, repeat=3)
     )
     mul_id = all(eq(inst.mul(a, o), a) and eq(inst.mul(o, a), a) for a in elems)
     left_dist = all(
@@ -205,8 +237,7 @@ def _verify_eq_ring_laws(inst: Any, samples: tuple[Any, ...], tol: float, *, com
     eq = lambda x, y: _eq_with_structure(inst, x, y, tol)  # noqa: E731
     res = _verify_eq_semiring_laws(inst, tuple(elems), tol)
     res['add_inverse'] = all(
-        eq(inst.add(a, inst.neg(a)), inst.zero) and eq(inst.add(inst.neg(a), a), inst.zero)
-        for a in elems
+        eq(inst.add(a, inst.neg(a)), inst.zero) and eq(inst.add(inst.neg(a), a), inst.zero) for a in elems
     )
     if commutative:
         res['mul_commutativity'] = all(
@@ -240,8 +271,7 @@ def verify_law_witnesses(
     for law in law_list:
         if law is LawCommutative:
             results['LawCommutative'] = all(
-                eq(instance.mul(a, b), instance.mul(b, a))
-                for a, b in itertools.product(elems, repeat=2)
+                eq(instance.mul(a, b), instance.mul(b, a)) for a, b in itertools.product(elems, repeat=2)
             )
         elif law is LawAssociative:
             results['LawAssociative'] = all(
@@ -255,18 +285,14 @@ def verify_law_witnesses(
             )
         elif law is LawAddCommutative:
             results['LawAddCommutative'] = all(
-                eq(instance.add(a, b), instance.add(b, a))
-                for a, b in itertools.product(elems, repeat=2)
+                eq(instance.add(a, b), instance.add(b, a)) for a, b in itertools.product(elems, repeat=2)
             )
         elif law is LawIdempotent:
             results['LawIdempotent'] = all(eq(instance.add(a, a), a) for a in elems)
         elif law is LawAnticommutative:
             zero = instance.zero
-            results['LawAnticommutative'] = all(
-                eq(instance.mul(a, a), zero) for a in elems
-            ) and all(
-                eq(instance.mul(a, b), instance.neg(instance.mul(b, a)))
-                for a, b in itertools.product(elems, repeat=2)
+            results['LawAnticommutative'] = all(eq(instance.mul(a, a), zero) for a in elems) and all(
+                eq(instance.mul(a, b), instance.neg(instance.mul(b, a))) for a, b in itertools.product(elems, repeat=2)
             )
         elif law is LawJordan:
             j_res = verify_jordan_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
@@ -304,6 +330,34 @@ def verify_law_witnesses(
                     for a, b, c in itertools.product(elems, repeat=3)
                 )
                 results['LawLie'] = jacobi_ok
+        elif law is LawModular:
+            mod_res = verify_modular_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
+            results['LawModular'] = all(mod_res.values())
+        elif law is LawDistributive:
+            dist_res = verify_distributive_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
+            results['LawDistributive'] = all(dist_res.values())
+        elif law is LawOrthomodular:
+            ortho = instance.ortho
+            join = instance.join
+            meet = instance.meet
+            involution_ok = all(eq(ortho(ortho(a)), a) for a in elems)
+            antitone_ok = all(
+                eq(join(ortho(b), ortho(a)), ortho(a))
+                for a, b in itertools.product(elems, repeat=2)
+                if eq(join(a, b), b)
+            )
+            bounds_ok = True
+            if hasattr(instance, 'bot') and hasattr(instance, 'top'):
+                bot = instance.bot
+                top = instance.top
+                bounds_ok = all(eq(join(a, ortho(a)), top) and eq(meet(a, ortho(a)), bot) for a in elems)
+            oml_ok = all(
+                eq(join(a, meet(ortho(a), b)), b) for a, b in itertools.product(elems, repeat=2) if eq(join(a, b), b)
+            )
+            results['LawOrthomodular'] = involution_ok and antitone_ok and bounds_ok and oml_ok
+        elif law is LawComplete:
+            comp_res = verify_complete_lattice_laws(instance, elems, tol=tol, min_count=min(1, len(elems)))
+            results['LawComplete'] = all(comp_res.values())
 
     return results
 
@@ -647,6 +701,17 @@ def _tropical_hypersurface_fixture() -> StructureFixture:
     )
 
 
+def _lattice_fixture(lat: Any) -> StructureFixture:
+    """Build a bounded fixture from a FiniteLattice's elements (up to 6, always retaining bot and top)."""
+    all_elems = lat.elements
+    if len(all_elems) <= 6:
+        return StructureFixture(instance=lat, samples=all_elems)
+    bot = lat.bot
+    top = lat.top
+    mid = [e for e in all_elems if e != bot and e != top][:4]
+    return StructureFixture(instance=lat, samples=(bot, *mid, top))
+
+
 @cache
 def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
     """Return canonical fixture builders keyed by `algebrax.registry` entry key."""
@@ -679,6 +744,16 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         direct_product,
         quaternion_group,
         symmetric_group,
+    )
+    from algebrax.lattice._families import (
+        chain_lattice,
+        diamond_m3,
+        divisor_lattice,
+        partition_lattice,
+        pentagon_n5,
+        power_set_lattice,
+        subgroup_lattice,
+        subspace_lattice_fq,
     )
     from algebrax.lie.classical import clifford_lie_algebra, se_n, sl_n, so_n, sp_n, su_n, u_n
     from algebrax.lie.exceptional import e6, e7, e8, f4, g2
@@ -783,9 +858,7 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
             scalars=StandardField(int),
             scalar_samples=(0, 1, -2, 3),
         ),
-        'Provenance': lambda: StructureFixture(
-            ProvenanceSemiring(), ({}, {(): 1}, {('x',): 2}, {('x', 'y'): 1})
-        ),
+        'Provenance': lambda: StructureFixture(ProvenanceSemiring(), ({}, {(): 1}, {('x',): 2}, {('x', 'y'): 1})),
         'QuotientMonoidAlgebraSemiring': lambda: StructureFixture(
             QuotientMonoidAlgebraSemiring(StandardSemiring[int]()), ({}, {0: 1}, {1: 2})
         ),
@@ -965,6 +1038,16 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         'plucker_grassmannian_variety': _plucker_fixture,
         'TropicalPolynomialAlgebra': _tropical_poly_fixture,
         'TropicalHypersurface': _tropical_hypersurface_fixture,
+        # 12. Lattices & Order Theory
+        'FiniteLattice': lambda: _lattice_fixture(diamond_m3()),
+        'diamond_m3': lambda: _lattice_fixture(diamond_m3()),
+        'pentagon_n5': lambda: _lattice_fixture(pentagon_n5()),
+        'chain_lattice': lambda: _lattice_fixture(chain_lattice(4)),
+        'divisor_lattice': lambda: _lattice_fixture(divisor_lattice(12)),
+        'power_set_lattice': lambda: _lattice_fixture(power_set_lattice((0, 1))),
+        'partition_lattice': lambda: _lattice_fixture(partition_lattice(3)),
+        'subgroup_lattice': lambda: _lattice_fixture(subgroup_lattice(symmetric_group(3))),
+        'subspace_lattice_fq': lambda: _lattice_fixture(subspace_lattice_fq(2, 2)),
     }
     return MappingProxyType(builders)
 
@@ -1068,6 +1151,19 @@ def _dispatch_protocol(
     if proto in (Semiring, StarSemiring, KleeneAlgebra, ActionAlgebra):
         verifier = PROTOCOL_VERIFIERS[proto]
         return verifier(inst, samples, tol=tol)
+    if proto in (
+        JoinSemilattice,
+        MeetSemilattice,
+        Lattice,
+        BoundedLattice,
+        ModularLattice,
+        DistributiveLattice,
+        CompleteLattice,
+        BooleanAlgebra,
+    ):
+        verifier = PROTOCOL_VERIFIERS[proto]
+        min_c = min(2 if proto is BooleanAlgebra else (1 if proto is CompleteLattice else 3), len(samples))
+        return verifier(inst, samples, tol=tol, min_count=min_c)
     return None
 
 

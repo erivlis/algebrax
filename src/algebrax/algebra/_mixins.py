@@ -13,11 +13,13 @@ Algebraic Signatures:
     HasStar:       $\langle V, ^* \rangle$
     HasPlus:       $\langle V, ^+ \rangle$
     HasResiduals:  $\langle V, \backslash, / \rangle$
-    HasJoin:       $\langle V, \vee \rangle$
-    HasMeet:       $\langle V, \wedge \rangle$
-    HasBounds:     $\langle V, \bot, \top \rangle$
-    HasComplement: $\langle V, \neg \rangle$
-    HasOp:         $\langle V, \operatorname{op} \rangle$
+    HasJoin:           $\langle V, \vee \rangle$
+    HasMeet:           $\langle V, \wedge \rangle$
+    HasBounds:         $\langle V, \bot, \top \rangle$
+    HasComplement:     $\langle V, \neg \rangle$
+    HasImplication:    $\langle V, \to \rangle$
+    HasOrthocomplement:$\langle V, ^\perp \rangle$
+    HasOp:             $\langle V, \operatorname{op} \rangle$
     HasIdentity:   $\langle V, \operatorname{identity} \rangle$
     HasBracket:    $\langle V, [\cdot, \cdot] \rangle$
     HasNorm:       $\langle V, \|\cdot\| \rangle$
@@ -31,7 +33,8 @@ Algebraic Signatures:
 Law Witnesses:
     LawCommutative, LawAnticommutative, LawAssociative,
     LawAddAssociative, LawAddCommutative,
-    LawJordan, LawAlternative, LawMalcev, LawLie, LawIdempotent
+    LawJordan, LawAlternative, LawMalcev, LawLie, LawIdempotent,
+    LawModular, LawDistributive, LawOrthomodular, LawComplete
 """
 
 from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
@@ -143,7 +146,6 @@ class HasScale(Protocol[R, M]):
     def smul(self, r: R, m: M) -> M: ...
 
 
-
 @runtime_checkable
 class HasStar(Protocol[V]):
     r"""Kleene closure operation $a^* = \mathbf{1} \oplus a \oplus a^2 \oplus \cdots$.
@@ -230,6 +232,28 @@ class HasComplement(Protocol[V]):
     """
 
     def complement(self, a: V) -> V: ...
+
+
+@runtime_checkable
+class HasImplication(Protocol[V]):
+    r"""Relative pseudo-complement / residuated implication $a \to b$.
+
+    Algebraic Signature:
+        $\langle V, \to \rangle$
+    """
+
+    def implies(self, a: V, b: V) -> V: ...
+
+
+@runtime_checkable
+class HasOrthocomplement(Protocol[V]):
+    r"""Order-reversing involutive orthocomplement $a^\perp$ satisfying $a^{\perp\perp} = a$.
+
+    Algebraic Signature:
+        $\langle V, ^\perp \rangle$
+    """
+
+    def ortho(self, a: V) -> V: ...
 
 
 @runtime_checkable
@@ -476,3 +500,38 @@ class LawIdempotent(Protocol):
     def is_idempotent(self) -> Literal[True]:
         return True
 
+
+@runtime_checkable
+class LawModular(Protocol):
+    r"""Equational axiom witness: lattice modularity ($a \le c \implies a \vee (b \wedge c) = (a \vee b) \wedge c$)."""
+
+    @property
+    def is_modular_law(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawDistributive(Protocol):
+    r"""Equational axiom witness: lattice distributivity ($a \wedge (b \vee c) = (a \wedge b) \vee (a \wedge c)$)."""
+
+    @property
+    def is_distributive_law(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawOrthomodular(Protocol):
+    r"""Equational axiom witness: orthomodular law ($a \le b \implies b = a \vee (a^\perp \wedge b)$)."""
+
+    @property
+    def is_orthomodular_law(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawComplete(Protocol):
+    r"""Order axiom witness: all subsets admit a supremum ($\bigvee S$) and infimum ($\bigwedge S$)."""
+
+    @property
+    def is_complete_law(self) -> Literal[True]:
+        return True

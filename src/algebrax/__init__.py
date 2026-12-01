@@ -38,7 +38,8 @@ Submodules & Domain Taxonomy
    - `analysis`: Graph calculus & spectral theory (`gradient`, `divergence`, `fiedler_vector`, `pagerank`).
    - `probability`: Information theory & Markov chains (`entropy`, `kl_divergence`, `bayes_update`).
    - `automata`: Finite state machines (`simulate_dfa`, `simulate_nfa`).
-   - `lattice`: Set-theoretic & fuzzy logic key/value operations (`join`, `meet`, `combine`).
+   - `lattice`: Order theory, finite posets & lattices, Birkhoff duality, Rota Möbius transforms,
+     and sparse mapping operations (`FinitePoset`, `FiniteLattice`, `dedekind_macneille`, `join`, `meet`).
    - `algebra`: Pure algebraic hierarchy mixins & domain algebras (`Ring`, `Field`, `HopfAlgebra`, `PathAlgebra`).
    - `group`: Finite groups, coset/quotient laws & permutation symmetries (`FiniteGroup`, `symmetric_group`).
    - `rep`: Representation theory across finite groups, induction/Mackey, Lie weights & Clebsch-Gordan,

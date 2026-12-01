@@ -325,6 +325,8 @@ def _collect_instance_card_data(obj: Any) -> tuple[list[str], list[tuple[str, st
     if has_id and not has_zero:
         rows.append(('Identity:', html.escape(str(id_val)), '#0369a1'))
     has_bot, bot_val = _noncallable_attr(obj, 'bottom')
+    if not has_bot:
+        has_bot, bot_val = _noncallable_attr(obj, 'bot')
     if has_bot:
         rows.append(('Bottom (&perp;):', html.escape(str(bot_val)), '#475569'))
     has_top, top_val = _noncallable_attr(obj, 'top')

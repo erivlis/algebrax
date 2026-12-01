@@ -166,10 +166,14 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawAnticommutative,
         LawAssociative,
         LawCommutative,
+        LawComplete,
+        LawDistributive,
         LawIdempotent,
         LawJordan,
         LawLie,
         LawMalcev,
+        LawModular,
+        LawOrthomodular,
     )
 
     law_types: tuple[type[Any], ...] = (
@@ -179,10 +183,14 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawAnticommutative,
         LawAssociative,
         LawCommutative,
+        LawComplete,
+        LawDistributive,
         LawIdempotent,
         LawJordan,
         LawLie,
         LawMalcev,
+        LawModular,
+        LawOrthomodular,
     )
     return MappingProxyType({law.__name__: law for law in law_types})
 
@@ -197,10 +205,12 @@ def _build_protocols() -> Mapping[str, type[Any]]:
     from algebrax.algebra._lattice import (
         BooleanAlgebra,
         BoundedLattice,
+        CompleteLattice,
         DistributiveLattice,
         JoinSemilattice,
         Lattice,
         MeetSemilattice,
+        ModularLattice,
     )
     from algebrax.algebra._magma import (
         AddMagma,
@@ -256,6 +266,7 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         CommMonoid,
         CommRing,
         CommSemiring,
+        CompleteLattice,
         DistributiveLattice,
         DivisionRing,
         Field,
@@ -272,6 +283,7 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         Magma,
         MalcevAlgebra,
         MeetSemilattice,
+        ModularLattice,
         Module,
         Monoid,
         NonAssocAlgebra,
@@ -300,9 +312,7 @@ def _protocol_mixin_spec(proto: type[Any]) -> frozenset[type[Any]]:
     return frozenset(
         base
         for base in proto.__mro__
-        if base is not proto
-        and getattr(base, '_is_protocol', False)
-        and base.__name__.startswith(('Has', 'Law'))
+        if base is not proto and getattr(base, '_is_protocol', False) and base.__name__.startswith(('Has', 'Law'))
     )
 
 
@@ -321,13 +331,12 @@ def _non_inferable_protocols() -> frozenset[type[Any]]:
     """Return lawless isomer protocols and non-structurally-inferable protocols."""
     protos = _build_protocols()
     excluded_names = (
-        # The 7 lawless isomer protocols
+        # Lawless isomer protocols (DistributiveLattice now carries LawModular + LawDistributive)
         'Semigroup',
         'Band',
         'CommMonoid',
         'AddCommMonoid',
         'OpCommMonoid',
-        'DistributiveLattice',
         'VectorSpace',
         # Additional lawless / semantically distinct protocols
         'AddSemigroup',
@@ -359,14 +368,10 @@ def _derive_protocols_and_laws(
 
     mro_set = set(product_type.__mro__)
     mro_mixins = frozenset(
-        base
-        for base in mro_set
-        if getattr(base, '_is_protocol', False) and base.__name__.startswith(('Has', 'Law'))
+        base for base in mro_set if getattr(base, '_is_protocol', False) and base.__name__.startswith(('Has', 'Law'))
     )
 
-    derived_laws = tuple(
-        law for law in canonical_laws.values() if law in mro_mixins
-    )
+    derived_laws = tuple(law for law in canonical_laws.values() if law in mro_mixins)
 
     matched_protos: list[type[Any]] = []
     seen: set[type[Any]] = set()
@@ -457,6 +462,8 @@ def _infer_kind_and_domain(cls: type[Any], derived_protocols: tuple[type[Any], .
         return 'algebra', 'algebraic'
     if 'Ring' in proto_names or 'CommRing' in proto_names:
         return 'ring', 'algebraic'
+    if 'Lattice' in proto_names or 'BoundedLattice' in proto_names or 'CompleteLattice' in proto_names:
+        return 'lattice', 'lattice'
     if 'Semiring' in proto_names:
         return 'semiring', 'custom'
     mod = getattr(cls, '__module__', '')
@@ -723,6 +730,19 @@ def _ex_tropical_hypersurface() -> Any:
     return TropicalHypersurface(conic, n_vars=2)
 
 
+def _ex_finite_lattice() -> Any:
+    from algebrax.lattice._families import diamond_m3
+
+    return diamond_m3()
+
+
+def _ex_subgroup_lattice() -> Any:
+    from algebrax.group.canonical import symmetric_group
+    from algebrax.lattice._families import subgroup_lattice
+
+    return subgroup_lattice(symmetric_group(3))
+
+
 @cache
 def _build_catalog() -> Mapping[str, StructureEntry]:
     """Build the immutable master catalog of all built-in 0-cell AlgebraX structures."""
@@ -768,6 +788,17 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
         symmetric_group,
     )
     from algebrax.group.finite import FiniteCommGroup, FiniteGroup
+    from algebrax.lattice._families import (
+        chain_lattice,
+        diamond_m3,
+        divisor_lattice,
+        partition_lattice,
+        pentagon_n5,
+        power_set_lattice,
+        subgroup_lattice,
+        subspace_lattice_fq,
+    )
+    from algebrax.lattice._finite import FiniteLattice
     from algebrax.lie.classical import clifford_lie_algebra, se_n, sl_n, so_n, sp_n, su_n, u_n
     from algebrax.lie.core import LieAlgebra
     from algebrax.lie.exceptional import e6, e7, e8, f4, g2
@@ -1655,6 +1686,90 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
             tags={'tropical', 'web-explorer'},
             example=_ex_tropical_hypersurface,
         ),
+        # ------------------------------------------------------------------
+        # 12. Lattices & Order Theory
+        # ------------------------------------------------------------------
+        _make_entry(
+            'FiniteLattice',
+            FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'order'},
+            example=_ex_finite_lattice,
+        ),
+        _make_entry(
+            'diamond_m3',
+            diamond_m3,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'modular', 'order'},
+            aliases=('M3', 'M_3'),
+        ),
+        _make_entry(
+            'pentagon_n5',
+            pentagon_n5,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'non-modular', 'order'},
+            aliases=('N5', 'N_5'),
+        ),
+        _make_entry(
+            'chain_lattice',
+            chain_lattice,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'distributive', 'order'},
+            example=lambda: chain_lattice(4),
+        ),
+        _make_entry(
+            'divisor_lattice',
+            divisor_lattice,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'distributive', 'order'},
+            aliases=('D12',),
+            example=lambda: divisor_lattice(12),
+        ),
+        _make_entry(
+            'power_set_lattice',
+            power_set_lattice,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'distributive', 'boolean', 'order'},
+            example=lambda: power_set_lattice((0, 1)),
+        ),
+        _make_entry(
+            'partition_lattice',
+            partition_lattice,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'geometric', 'order'},
+            example=lambda: partition_lattice(3),
+        ),
+        _make_entry(
+            'subgroup_lattice',
+            subgroup_lattice,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'group', 'order'},
+            example=_ex_subgroup_lattice,
+        ),
+        _make_entry(
+            'subspace_lattice_fq',
+            subspace_lattice_fq,
+            product_type=FiniteLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'modular', 'geometric', 'order'},
+            example=lambda: subspace_lattice_fq(2, 2),
+        ),
     ]
 
     return MappingProxyType({entry.key: entry for entry in entries})
@@ -1716,14 +1831,7 @@ def catalog(
     With no arguments, returns the full cached catalog directly with zero allocation.
     """
     full = _build_catalog()
-    if (
-        domain is None
-        and kind is None
-        and protocol is None
-        and law is None
-        and tag is None
-        and zero_arg is None
-    ):
+    if domain is None and kind is None and protocol is None and law is None and tag is None and zero_arg is None:
         return full
 
     dom_l = domain.lower() if domain is not None else None
@@ -1885,8 +1993,6 @@ def extend_catalog(
         if not isinstance(entry, StructureEntry):
             raise TypeError(f"Expected StructureEntry for key '{key}', got {type(entry).__name__}.")
         if not override and key in merged:
-            raise ValueError(
-                f"Duplicate catalog key '{key}'. Pass override=True to replace an existing entry."
-            )
+            raise ValueError(f"Duplicate catalog key '{key}'. Pass override=True to replace an existing entry.")
         merged[key] = entry
     return MappingProxyType(merged)
