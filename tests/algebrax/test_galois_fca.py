@@ -437,3 +437,151 @@ def test_formal_context_from_registry_self_introspection() -> None:
     law_ctx = FormalContext.from_registry(include_protocols=False, include_laws=True)
     assert len(law_ctx.objects) >= 100
     assert all(verify_duquenne_guigues_basis(law_ctx).values())
+
+
+# =============================================================================
+# 5. Council Hardening Regressions (Equality, Canonicality, Symmetry & Oracles)
+# =============================================================================
+
+
+def test_council_hardening_equality_canonicality_composition_and_fast_witnesses() -> None:
+    """Verify all Council hardening invariants across _galois, _fca, and verification._lattice."""
+    # 1. Order-independent semantic __eq__ / __hash__ (zero false positives or false negatives)
+    p1 = FinitePoset(('a', 'b'), (('a', 'b'),))
+    p2 = FinitePoset(('b', 'a'), (('a', 'b'),))
+    assert p1 == p2
+
+    # ClosureOperator: same map x -> 'b' on permuted equal posets must compare equal
+    c_b1 = ClosureOperator(p1, lambda _: 'b')
+    c_b2 = ClosureOperator(p2, lambda _: 'b')
+    assert c_b1 == c_b2
+    assert hash(c_b1) == hash(c_b2)
+    # Different maps with identical raw index tuples (0, 0) must NOT compare equal
+    c_false_pos_1 = ClosureOperator(p1, lambda _: 'a', validate=False)
+    c_false_pos_2 = ClosureOperator(p2, lambda _: 'b', validate=False)
+    assert c_false_pos_1 != c_false_pos_2
+
+    # InteriorOperator: same map x -> 'a' equal; different maps with same raw indices unequal
+    k_a1 = InteriorOperator(p1, lambda _: 'a')
+    k_a2 = InteriorOperator(p2, lambda _: 'a')
+    assert k_a1 == k_a2
+    assert hash(k_a1) == hash(k_a2)
+    k_false_pos_1 = InteriorOperator(p1, lambda _: 'b', validate=False)
+    k_false_pos_2 = InteriorOperator(p2, lambda _: 'a', validate=False)
+    assert k_false_pos_1 != k_false_pos_2
+
+    # GaloisConnection: same adjunction on permuted posets equal; distinct raw-equal maps unequal
+    gc1 = GaloisConnection(p1, p1, lower=lambda x: x, upper=lambda y: y)
+    gc2 = GaloisConnection(p2, p2, lower=lambda x: x, upper=lambda y: y)
+    assert gc1 == gc2
+    assert hash(gc1) == hash(gc2)
+    gc_fp1 = GaloisConnection(p1, p1, lower=lambda _: 'a', upper=lambda _: 'a', validate=False)
+    gc_fp2 = GaloisConnection(p2, p2, lower=lambda _: 'b', upper=lambda _: 'b', validate=False)
+    assert gc_fp1 != gc_fp2
+
+    # FormalContext: permuted object & attribute orders compare equal with identical hash
+    ctx1 = FormalContext(('g1', 'g2'), ('m1', 'm2'), {'g1': {'m1'}, 'g2': {'m1', 'm2'}})
+    ctx2 = FormalContext(('g2', 'g1'), ('m2', 'm1'), {'g1': {'m1'}, 'g2': {'m1', 'm2'}})
+    assert ctx1 == ctx2
+    assert hash(ctx1) == hash(ctx2)
+
+    # 2. Duquenne-Guigues canonicality catches suboptimal split & non-pseudo-intent bases
+    empty_obj_ctx = FormalContext((), ('a', 'b'), ())
+    split_basis = (
+        Implication(frozenset(), frozenset({'a'})),
+        Implication(frozenset(), frozenset({'b'})),
+    )
+    split_report = verify_duquenne_guigues_basis(empty_obj_ctx, split_basis)
+    assert split_report['sound'] is True
+    assert split_report['complete'] is True
+    assert split_report['minimal'] is True
+    assert split_report['pseudo_intent_premises'] is False
+    assert split_report['full_conclusions'] is False
+
+    # Context where canonical DG has {a} => {b}, {d} => {a, b, c}, {a, b, c} => {d};
+    # non-pseudo-intent rule {a, c} => {d} is sound, complete & minimal yet non-canonical.
+    non_stem_ctx = FormalContext(
+        ('o1', 'o2', 'o3', 'o4', 'o5', 'o6'),
+        ('a', 'b', 'c', 'd'),
+        {'o1': set(), 'o2': {'b'}, 'o3': {'c'}, 'o4': {'a', 'b'}, 'o5': {'a', 'b', 'c', 'd'}, 'o6': {'b', 'c'}},
+    )
+    non_stem_basis = (
+        Implication(frozenset({'a'}), frozenset({'b'})),
+        Implication(frozenset({'d'}), frozenset({'a', 'b', 'c'})),
+        Implication(frozenset({'a', 'c'}), frozenset({'d'})),
+    )
+    non_stem_report = verify_duquenne_guigues_basis(non_stem_ctx, non_stem_basis)
+    assert non_stem_report['sound'] is True
+    assert non_stem_report['complete'] is True
+    assert non_stem_report['minimal'] is True
+    assert non_stem_report['pseudo_intent_premises'] is False
+    assert non_stem_report['full_conclusions'] is False
+    assert all(verify_duquenne_guigues_basis(non_stem_ctx, max_checks=None).values())
+    with pytest.raises(ValueError, match='max_checks'):
+        verify_duquenne_guigues_basis(non_stem_ctx, max_checks=0)
+
+    # 3. Verifier independence (corrupted cache) & Tarski codomain error propagation
+    c3 = chain_lattice(3)
+    bad_gc = GaloisConnection(c3, c3, lower=lambda x: min(x + 1, 2), upper=lambda y: y, validate=False)
+    bad_gc._witness_computed = True
+    bad_gc._witness_cache = None
+    assert verify_galois_connection(bad_gc)['adjunction_equivalence'] is False
+
+    with pytest.raises(ValueError, match='not an element'):
+        verify_tarski_fixpoints(c3, lambda _: 999)
+
+    # 4. Guardrail None opt-out in FormalContext
+    assert ctx1.concepts(max_concepts=None) == ctx1.concepts()
+    assert len(ctx1.concept_lattice(max_concepts=None)) == len(ctx1.concepts())
+    assert ctx1.pseudo_intents(max_implications=None) == ctx1.pseudo_intents()
+    assert ctx1.duquenne_guigues_basis(max_implications=None) == ctx1.duquenne_guigues_basis()
+
+    # 5. Coinsertion symmetry, GaloisConnection.compose (with permuted middle poset), & invalid operator guards
+    c7 = chain_lattice(7)
+    c4 = chain_lattice(4)
+    c4_perm = FinitePoset((3, 1, 2, 0), ((0, 1), (1, 2), (2, 3)))
+    c2 = chain_lattice(2)
+    conn1 = GaloisConnection(c7, c4, lower=lambda n: (n + 1) // 2, upper=lambda m: 2 * m)
+    conn2 = GaloisConnection(c4_perm, c2, lower=lambda m: 0 if m == 0 else 1, upper=lambda k: 0 if k == 0 else 3)
+
+    assert conn1.is_galois_insertion()
+    assert not conn1.is_galois_coinsertion()
+    assert conn1.dual().is_galois_coinsertion()
+    assert 'Galois Coinsertion' in conn1.dual()._repr_html_()
+
+    composed = conn2.compose(conn1)
+    assert composed.is_valid()
+    assert all(verify_galois_connection(composed).values())
+    assert composed.dual() == conn1.dual().compose(conn2.dual())
+    with pytest.raises(ValueError, match=r'other\.target must equal self\.source'):
+        conn1.compose(conn2)
+
+    with pytest.raises(ValueError, match='invalid ClosureOperator'):
+        c_false_pos_1.closed_lattice()
+    with pytest.raises(ValueError, match='invalid InteriorOperator'):
+        k_false_pos_1.open_lattice()
+
+    # 6. Fast-path find_adjunction_witness across all 4 failure branches (unit, counit, f-mono, g-mono)
+    # Branch 1 (unit violation): f(x) = 0, g(y) = 0 on C_3 -> 1 </= g(f(1)) = 0
+    unit_bad = GaloisConnection(c3, c3, lower=lambda _: 0, upper=lambda _: 0, validate=False)
+    w_u = unit_bad.find_adjunction_witness()
+    assert w_u is not None
+    assert c3.leq(unit_bad.lower(w_u[0]), w_u[1]) != c3.leq(w_u[0], unit_bad.upper(w_u[1]))
+
+    # Branch 2 (unit holds, counit violation): f(x) = 2, g(y) = 2 on C_3 -> f(g(0)) = 2 </= 0
+    counit_bad = GaloisConnection(c3, c3, lower=lambda _: 2, upper=lambda _: 2, validate=False)
+    w_c = counit_bad.find_adjunction_witness()
+    assert w_c is not None
+    assert c3.leq(counit_bad.lower(w_c[0]), w_c[1]) != c3.leq(w_c[0], counit_bad.upper(w_c[1]))
+
+    # Branch 3 (unit & counit hold, f non-monotone): swap 0 <-> 1 on C_3
+    f_mono_bad = GaloisConnection(c3, c3, lower=lambda x: (1, 0, 2)[x], upper=lambda y: (1, 0, 2)[y], validate=False)
+    w_f = f_mono_bad.find_adjunction_witness()
+    assert w_f is not None
+    assert c3.leq(f_mono_bad.lower(w_f[0]), w_f[1]) != c3.leq(w_f[0], f_mono_bad.upper(w_f[1]))
+
+    # Branch 4 (unit, counit & f-mono hold, g non-monotone): f = 0 constant, g = (2, 1, 2, 2)
+    g_mono_bad = GaloisConnection(c3, c4, lower=lambda _: 0, upper=lambda y: (2, 1, 2, 2)[y], validate=False)
+    w_g = g_mono_bad.find_adjunction_witness()
+    assert w_g is not None
+    assert c4.leq(g_mono_bad.lower(w_g[0]), w_g[1]) != c3.leq(w_g[0], g_mono_bad.upper(w_g[1]))

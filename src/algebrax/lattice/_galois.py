@@ -21,6 +21,7 @@ from algebrax.lattice._poset import FinitePoset, _compute_down_masks
 T = TypeVar('T', bound=Hashable)
 A = TypeVar('A', bound=Hashable)
 B = TypeVar('B', bound=Hashable)
+C = TypeVar('C', bound=Hashable)
 
 
 def _as_poset(obj: FinitePoset[T] | FiniteLattice[T], name: str = 'poset') -> FinitePoset[T]:
@@ -123,7 +124,7 @@ class ClosureOperator(Generic[T]):
         subgroup/subspace span generation, and modal necessity operators.
     """
 
-    __slots__ = ('_map_idx', '_poset')
+    __slots__ = ('_hash_cache', '_map_idx', '_poset')
 
     def __init__(
         self,
@@ -147,6 +148,7 @@ class ClosureOperator(Generic[T]):
         map_idx = _tabulate_map(p, p, fn, 'c')
         self._poset = p
         self._map_idx = map_idx
+        self._hash_cache: int | None = None
         if validate:
             self._validate_or_raise()
 
@@ -155,6 +157,7 @@ class ClosureOperator(Generic[T]):
         obj = cls.__new__(cls)
         obj._poset = poset
         obj._map_idx = map_idx
+        obj._hash_cache = None
         return obj
 
     def _validate_or_raise(self) -> None:
@@ -214,6 +217,8 @@ class ClosureOperator(Generic[T]):
 
     def closed_lattice(self) -> FiniteLattice[T]:
         r"""Return the induced Moore lattice $(\operatorname{Fix}(c), \vee_c, \wedge)$."""
+        if not self.is_valid():
+            raise ValueError('Cannot construct Moore closed lattice from an invalid ClosureOperator.')
         return FiniteLattice.from_poset(self.closed_poset())
 
     def dual(self) -> InteriorOperator[T]:
@@ -223,10 +228,18 @@ class ClosureOperator(Generic[T]):
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, ClosureOperator):
             return NotImplemented
-        return self._poset == other._poset and self._map_idx == other._map_idx
+        if self._poset != other._poset:
+            return False
+        elems = self._poset._elements
+        return all(elems[ci] == other(elems[i]) for i, ci in enumerate(self._map_idx))
 
     def __hash__(self) -> int:
-        return hash((self._poset, self._map_idx))
+        if self._hash_cache is None:
+            elems = self._poset._elements
+            self._hash_cache = hash(
+                (self._poset, frozenset((elems[i], elems[ci]) for i, ci in enumerate(self._map_idx)))
+            )
+        return self._hash_cache
 
     def __repr__(self) -> str:
         n_closed = sum(1 for i, ci in enumerate(self._map_idx) if ci == i)
@@ -278,7 +291,7 @@ class InteriorOperator(Generic[T]):
         Topological interior, Galois connection counits $f \circ g$, and modal possibility kernels.
     """
 
-    __slots__ = ('_map_idx', '_poset')
+    __slots__ = ('_hash_cache', '_map_idx', '_poset')
 
     def __init__(
         self,
@@ -302,6 +315,7 @@ class InteriorOperator(Generic[T]):
         map_idx = _tabulate_map(p, p, fn, 'k')
         self._poset = p
         self._map_idx = map_idx
+        self._hash_cache: int | None = None
         if validate:
             self._validate_or_raise()
 
@@ -310,6 +324,7 @@ class InteriorOperator(Generic[T]):
         obj = cls.__new__(cls)
         obj._poset = poset
         obj._map_idx = map_idx
+        obj._hash_cache = None
         return obj
 
     def _validate_or_raise(self) -> None:
@@ -369,6 +384,8 @@ class InteriorOperator(Generic[T]):
 
     def open_lattice(self) -> FiniteLattice[T]:
         r"""Return the induced complete lattice $(\operatorname{Fix}(k), \vee, \wedge_k)$."""
+        if not self.is_valid():
+            raise ValueError('Cannot construct open lattice from an invalid InteriorOperator.')
         return FiniteLattice.from_poset(self.open_poset())
 
     def dual(self) -> ClosureOperator[T]:
@@ -378,10 +395,18 @@ class InteriorOperator(Generic[T]):
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, InteriorOperator):
             return NotImplemented
-        return self._poset == other._poset and self._map_idx == other._map_idx
+        if self._poset != other._poset:
+            return False
+        elems = self._poset._elements
+        return all(elems[ki] == other(elems[i]) for i, ki in enumerate(self._map_idx))
 
     def __hash__(self) -> int:
-        return hash((self._poset, self._map_idx))
+        if self._hash_cache is None:
+            elems = self._poset._elements
+            self._hash_cache = hash(
+                (self._poset, frozenset((elems[i], elems[ki]) for i, ki in enumerate(self._map_idx)))
+            )
+        return self._hash_cache
 
     def __repr__(self) -> str:
         n_open = sum(1 for i, ki in enumerate(self._map_idx) if ki == i)
@@ -424,6 +449,7 @@ class GaloisConnection(Generic[A, B]):
     Operations:
         - `lower(a)` / `upper(b)`: Apply left adjoint $f$ and right adjoint $g$.
         - `dual()`: Dual adjunction $g^{\mathrm{op}} \dashv f^{\mathrm{op}}$ on opposite posets.
+        - `compose(other)`: Categorical adjunction composition $(f_2 \circ f_1) \dashv (g_1 \circ g_2)$.
         - `find_adjunction_witness()`: Constructive counterexample $(a, b)$ violating adjunction, or `None`.
         - `closure_operator()` / `interior_operator()`: Induced $g \circ f$ on $P$ and $f \circ g$ on $Q$.
 
@@ -436,6 +462,7 @@ class GaloisConnection(Generic[A, B]):
     """
 
     __slots__ = (
+        '_hash_cache',
         '_lower_idx',
         '_source',
         '_target',
@@ -493,6 +520,7 @@ class GaloisConnection(Generic[A, B]):
         self._upper_idx = upper_idx
         self._witness_computed = False
         self._witness_cache: tuple[A, B] | None = None
+        self._hash_cache: int | None = None
 
     @classmethod
     def antitone(
@@ -530,28 +558,49 @@ class GaloisConnection(Generic[A, B]):
         return self._source._elements[self._upper_idx[ib]]
 
     def find_adjunction_witness(self) -> tuple[A, B] | None:
-        r"""Find a pair $(a, b) \in P \times Q$ violating $f(a) \le_Q b \iff a \le_P g(b)$, or `None`."""
+        r"""Find a pair $(a, b) \in P \times Q$ violating $f(a) \le_Q b \iff a \le_P g(b)$, or `None`.
+
+        Uses the exact characterization *(unit, counit, monotone $f$, monotone $g$)* to check
+        in $O(|P| + |Q| + |E_P| + |E_Q|)$ and synthesize an exact counterexample in $O(1)$ on failure.
+        """
         if self._witness_computed:
             return self._witness_cache
 
         s_up = self._source._up_masks
         t_up = self._target._up_masks
+        s_elems = self._source._elements
+        t_elems = self._target._elements
         l_idx = self._lower_idx
         u_idx = self._upper_idx
-        n_q = self._target._n
 
         witness: tuple[A, B] | None = None
+
+        # 1. Unit a <= g(f(a)): if violated, (a, f(a)) fails since f(a) <= f(a) is True
         for i, fi in enumerate(l_idx):
-            t_up_fi = t_up[fi]
-            s_up_i = s_up[i]
-            for j in range(n_q):
-                lhs = (t_up_fi >> j) & 1
-                rhs = (s_up_i >> u_idx[j]) & 1
-                if lhs != rhs:
-                    witness = (self._source._elements[i], self._target._elements[j])
-                    break
-            if witness is not None:
+            if not ((s_up[i] >> u_idx[fi]) & 1):
+                witness = (s_elems[i], t_elems[fi])
                 break
+
+        # 2. Counit f(g(b)) <= b: if violated, (g(b), b) fails since g(b) <= g(b) is True
+        if witness is None:
+            for j, gj in enumerate(u_idx):
+                if not ((t_up[l_idx[gj]] >> j) & 1):
+                    witness = (s_elems[gj], t_elems[j])
+                    break
+
+        # 3. Monotonicity of f over Hasse covers: with unit holding, u <= v <= g(f(v)) gives witness (u, f(v))
+        if witness is None:
+            mono_f = _first_monotonicity_violation(self._source, self._target, l_idx)
+            if mono_f is not None:
+                u, v = mono_f
+                witness = (u, t_elems[l_idx[self._source._index[v]]])
+
+        # 4. Monotonicity of g over Hasse covers: with counit holding, f(g(x)) <= x <= y gives witness (g(x), y)
+        if witness is None:
+            mono_g = _first_monotonicity_violation(self._target, self._source, u_idx)
+            if mono_g is not None:
+                x, y = mono_g
+                witness = (s_elems[u_idx[self._target._index[x]]], y)
 
         self._witness_cache = witness
         self._witness_computed = True
@@ -567,6 +616,40 @@ class GaloisConnection(Generic[A, B]):
             return False
         l_idx = self._lower_idx
         return all(l_idx[u_j] == j for j, u_j in enumerate(self._upper_idx))
+
+    def is_galois_coinsertion(self) -> bool:
+        r"""Return True iff valid and $g \circ f = \mathrm{id}_P$ (injective lower / surjective upper adjoint)."""
+        if not self.is_valid():
+            return False
+        u_idx = self._upper_idx
+        return all(u_idx[l_i] == i for i, l_i in enumerate(self._lower_idx))
+
+    def compose(self, other: GaloisConnection[C, A]) -> GaloisConnection[C, B]:
+        r"""Compose Galois connections $(\mathrm{self} \circ \mathrm{other})$: $(f_2 \circ f_1) \dashv (g_1 \circ g_2)$.
+
+        For `other` ($f_1 \dashv g_1 : P \rightleftarrows Q$) and `self` ($f_2 \dashv g_2 : Q \rightleftarrows R$),
+        returns the composite adjunction $P \rightleftarrows R$.
+
+        Raises:
+            TypeError: If `other` is not a `GaloisConnection`.
+            ValueError: If `other.target != self.source`.
+        """
+        if not isinstance(other, GaloisConnection):
+            raise TypeError(f'Expected GaloisConnection, got {type(other).__name__}.')
+        if other._target != self._source:
+            raise ValueError('Cannot compose GaloisConnections: other.target must equal self.source.')
+
+        s_index = self._source._index
+        o_t_elems = other._target._elements
+        composed_lower = tuple(self._lower_idx[s_index[o_t_elems[fi]]] for fi in other._lower_idx)
+
+        o_t_index = other._target._index
+        s_elems = self._source._elements
+        composed_upper = tuple(other._upper_idx[o_t_index[s_elems[gk]]] for gk in self._upper_idx)
+
+        obj = GaloisConnection.__new__(GaloisConnection)
+        obj._init_internal(other._source, self._target, composed_lower, composed_upper)
+        return obj
 
     def dual(self) -> GaloisConnection[B, A]:
         r"""Return the dual Galois connection $g^{\mathrm{op}} \dashv f^{\mathrm{op}}$ on opposite posets."""
@@ -598,15 +681,27 @@ class GaloisConnection(Generic[A, B]):
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, GaloisConnection):
             return NotImplemented
-        return (
-            self._source == other._source
-            and self._target == other._target
-            and self._lower_idx == other._lower_idx
-            and self._upper_idx == other._upper_idx
+        if self._source != other._source or self._target != other._target:
+            return False
+        s_elems = self._source._elements
+        t_elems = self._target._elements
+        return all(t_elems[fi] == other.lower(s_elems[i]) for i, fi in enumerate(self._lower_idx)) and all(
+            s_elems[gj] == other.upper(t_elems[j]) for j, gj in enumerate(self._upper_idx)
         )
 
     def __hash__(self) -> int:
-        return hash((self._source, self._target, self._lower_idx, self._upper_idx))
+        if self._hash_cache is None:
+            s_elems = self._source._elements
+            t_elems = self._target._elements
+            self._hash_cache = hash(
+                (
+                    self._source,
+                    self._target,
+                    frozenset((s_elems[i], t_elems[fi]) for i, fi in enumerate(self._lower_idx)),
+                    frozenset((t_elems[j], s_elems[gj]) for j, gj in enumerate(self._upper_idx)),
+                )
+            )
+        return self._hash_cache
 
     def __repr__(self) -> str:
         return f'GaloisConnection(|P|={len(self._source)}, |Q|={len(self._target)}, valid={self.is_valid()})'
@@ -620,6 +715,7 @@ class GaloisConnection(Generic[A, B]):
     def _repr_html_(self) -> str:
         valid = self.is_valid()
         insertion = self.is_galois_insertion() if valid else False
+        coinsertion = self.is_galois_coinsertion() if valid else False
         badge_bg, badge_fg, badge_txt = (
             ('#dcfce7', '#166534', 'Valid Adjunction') if valid else ('#fee2e2', '#991b1b', 'Invalid')
         )
@@ -633,6 +729,12 @@ class GaloisConnection(Generic[A, B]):
                 "<span style='display:inline-block;padding:1px 7px;margin:2px 4px 2px 0;"
                 "border-radius:999px;font-size:11px;font-weight:600;background:#dbeafe;color:#1e40af;'>"
                 'Galois Insertion</span>'
+            )
+        if coinsertion:
+            badges.append(
+                "<span style='display:inline-block;padding:1px 7px;margin:2px 4px 2px 0;"
+                "border-radius:999px;font-size:11px;font-weight:600;background:#f3e8ff;color:#6b21a8;'>"
+                'Galois Coinsertion</span>'
             )
         return (
             "<div style='border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; "

@@ -60,7 +60,7 @@ class FormalConcept(Generic[G, M]):
 
 @dataclass(frozen=True)
 class Implication(Generic[M]):
-    r"""Attribute implication $P \Rightarrow Q$ with $P \cap Q = \emptyset$ and non-empty conclusion $Q$."""
+    r"""Attribute implication $P \Rightarrow Q$ (canonical form: $P \cap Q = \emptyset$, $Q \neq \emptyset$)."""
 
     premise: frozenset[M]
     conclusion: frozenset[M]
@@ -100,6 +100,7 @@ class FormalContext(Generic[G, M]):
         '_attr_ext',
         '_attr_index',
         '_attributes',
+        '_hash_cache',
         '_n_attr',
         '_n_obj',
         '_obj_index',
@@ -178,6 +179,7 @@ class FormalContext(Generic[G, M]):
         self._obj_int = tuple(obj_int)
         self._all_obj_mask = (1 << n_obj) - 1
         self._all_attr_mask = (1 << n_attr) - 1
+        self._hash_cache: int | None = None
 
     @classmethod
     def from_incidence(
@@ -233,7 +235,7 @@ class FormalContext(Generic[G, M]):
             attr_set.update(traits)
 
         attributes = tuple(sorted(attr_set))
-        return cls(objects, attributes, incidence)  # type: ignore[return-value]
+        return FormalContext(objects, attributes, incidence)
 
     @property
     def objects(self) -> tuple[G, ...]:
@@ -320,25 +322,26 @@ class FormalContext(Generic[G, M]):
         r"""Return the Galois attribute closure $B'' = (B')'$."""
         return self._decode_attributes(self._close_intent_mask(self._encode_attributes(attributes)))
 
-    def _enumerate_concept_masks(self, max_concepts: int) -> list[tuple[int, int]]:
-        _validate_positive_int(max_concepts, 'max_concepts')
+    def _enumerate_concept_masks(self, max_concepts: int | None) -> list[tuple[int, int]]:
+        if max_concepts is not None:
+            _validate_positive_int(max_concepts, 'max_concepts')
         pairs: list[tuple[int, int]] = []
         cur: int | None = self._close_intent_mask(0)
         while cur is not None:
             pairs.append((self._extent_mask(cur), cur))
-            if len(pairs) > max_concepts:
+            if max_concepts is not None and len(pairs) > max_concepts:
                 raise ValueError(
-                    f'FormalContext exceeds max_concepts={max_concepts}. Pass a larger max_concepts to override.'
+                    f'FormalContext exceeds max_concepts={max_concepts}. Pass a larger max_concepts or None.'
                 )
             cur = _next_closure_step(cur, self._n_attr, self._close_intent_mask)
         pairs.sort(key=lambda p: (p[0].bit_count(), p[0]))
         return pairs
 
-    def concepts(self, *, max_concepts: int = 10_000) -> tuple[FormalConcept[G, M], ...]:
+    def concepts(self, *, max_concepts: int | None = 10_000) -> tuple[FormalConcept[G, M], ...]:
         r"""Enumerate all formal concepts $(A, B)$ via Ganter's lectic NextClosure algorithm.
 
         Args:
-            max_concepts: Guardrail cap on total concept count (default `10_000`).
+            max_concepts: Guardrail cap on total concept count (`None` disables the cap; default `10_000`).
 
         Raises:
             ValueError: If `max_concepts < 1` or concept count exceeds `max_concepts`.
@@ -346,11 +349,11 @@ class FormalContext(Generic[G, M]):
         pairs = self._enumerate_concept_masks(max_concepts)
         return tuple(FormalConcept(self._decode_objects(ext), self._decode_attributes(inten)) for ext, inten in pairs)
 
-    def concept_lattice(self, *, max_concepts: int = 1000) -> FiniteLattice[FormalConcept[G, M]]:
+    def concept_lattice(self, *, max_concepts: int | None = 1000) -> FiniteLattice[FormalConcept[G, M]]:
         r"""Construct the complete concept lattice $\underline{\mathfrak{B}}(\mathbb{K})$ ordered by extent inclusion.
 
         Args:
-            max_concepts: Guardrail cap on total concept count (default `1000`).
+            max_concepts: Guardrail cap on total concept count (`None` disables the cap; default `1000`).
 
         Raises:
             ValueError: If `max_concepts < 1` or concept count exceeds `max_concepts`.
@@ -364,8 +367,9 @@ class FormalContext(Generic[G, M]):
         down_tuple = _compute_down_masks(up_tuple)
         return FiniteLattice.from_poset(FinitePoset._from_masks(concepts, up_tuple, down_tuple))
 
-    def _enumerate_dg_masks(self, max_implications: int) -> list[tuple[int, int]]:
-        _validate_positive_int(max_implications, 'max_implications')
+    def _enumerate_dg_masks(self, max_implications: int | None) -> list[tuple[int, int]]:
+        if max_implications is not None:
+            _validate_positive_int(max_implications, 'max_implications')
         impl_pairs: list[tuple[int, int]] = []
 
         def lin_close(mask: int) -> int:
@@ -376,28 +380,28 @@ class FormalContext(Generic[G, M]):
             closed = self._close_intent_mask(cur)
             if closed != cur:
                 impl_pairs.append((cur, closed))
-                if len(impl_pairs) > max_implications:
+                if max_implications is not None and len(impl_pairs) > max_implications:
                     raise ValueError(
                         f'Duquenne-Guigues basis exceeds max_implications={max_implications}. '
-                        'Pass a larger max_implications to override.'
+                        'Pass a larger max_implications or None.'
                     )
             cur = _next_closure_step(cur, self._n_attr, lin_close)
         return impl_pairs
 
-    def pseudo_intents(self, *, max_implications: int = 10_000) -> tuple[frozenset[M], ...]:
+    def pseudo_intents(self, *, max_implications: int | None = 10_000) -> tuple[frozenset[M], ...]:
         r"""Return all pseudo-intents of the context in Ganter lectic order.
 
         Args:
-            max_implications: Guardrail cap on pseudo-intent count (default `10_000`).
+            max_implications: Guardrail cap on pseudo-intent count (`None` disables the cap; default `10_000`).
         """
         pairs = self._enumerate_dg_masks(max_implications)
         return tuple(self._decode_attributes(prem) for prem, _ in pairs)
 
-    def duquenne_guigues_basis(self, *, max_implications: int = 10_000) -> tuple[Implication[M], ...]:
+    def duquenne_guigues_basis(self, *, max_implications: int | None = 10_000) -> tuple[Implication[M], ...]:
         r"""Compute the canonical minimum-cardinality Duquenne-Guigues implication basis.
 
         Args:
-            max_implications: Guardrail cap on basis size (default `10_000`).
+            max_implications: Guardrail cap on basis size (`None` disables the cap; default `10_000`).
 
         Returns:
             Tuple of `Implication[M]` rules $P \Rightarrow (P'' \setminus P)$ for every pseudo-intent $P$.
@@ -430,14 +434,25 @@ class FormalContext(Generic[G, M]):
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, FormalContext):
             return NotImplemented
-        return (
-            self._objects == other._objects
-            and self._attributes == other._attributes
-            and self._obj_int == other._obj_int
+        if self._n_obj != other._n_obj or self._n_attr != other._n_attr:
+            return False
+        if self._obj_index.keys() != other._obj_index.keys() or self._attr_index.keys() != other._attr_index.keys():
+            return False
+        return all(
+            self._decode_attributes(self._obj_int[i]) == other._decode_attributes(other._obj_int[other._obj_index[g]])
+            for i, g in enumerate(self._objects)
         )
 
     def __hash__(self) -> int:
-        return hash((self._objects, self._attributes, self._obj_int))
+        if self._hash_cache is None:
+            self._hash_cache = hash(
+                (
+                    frozenset(self._objects),
+                    frozenset(self._attributes),
+                    frozenset((g, self._decode_attributes(self._obj_int[i])) for i, g in enumerate(self._objects)),
+                )
+            )
+        return self._hash_cache
 
     def __repr__(self) -> str:
         nnz = sum(m.bit_count() for m in self._obj_int)

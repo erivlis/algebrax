@@ -257,8 +257,9 @@ def verify_galois_connection(conn: GaloisConnection[A, B]) -> dict[str, bool]:
     r"""Verify monotone Galois connection laws, unit/counit inequalities, and fixed-point isomorphism.
 
     Checks monotonicity of `lower` and `upper`, the adjunction equivalence
-    $f(a) \le_Q b \iff a \le_P g(b)$, unit/counit bounds ($a \le_P g(f(a))$, $f(g(b)) \le_Q b$),
-    and the canonical order isomorphism $\operatorname{Fix}(g \circ f) \cong \operatorname{Fix}(f \circ g)$.
+    $f(a) \le_Q b \iff a \le_P g(b)$ independently (without trusting cached state), unit/counit bounds
+    ($a \le_P g(f(a))$, $f(g(b)) \le_Q b$), and the canonical order isomorphism
+    $\operatorname{Fix}(g \circ f) \cong \operatorname{Fix}(f \circ g)$.
     """
     if not isinstance(conn, GaloisConnection):
         raise TypeError(f'Expected GaloisConnection, got {type(conn).__name__}.')
@@ -270,7 +271,7 @@ def verify_galois_connection(conn: GaloisConnection[A, B]) -> dict[str, bool]:
 
     lower_monotone = all(tgt.leq(f(u), f(v)) for u, v in src.covers())
     upper_monotone = all(src.leq(g(u), g(v)) for u, v in tgt.covers())
-    adj_ok = conn.is_valid()
+    adj_ok = all(tgt.leq(f(a), b) == src.leq(a, g(b)) for a in src.elements for b in tgt.elements)
     unit_ok = all(src.leq(a, g(f(a))) for a in src.elements)
     counit_ok = all(tgt.leq(f(g(b)), b) for b in tgt.elements)
 
@@ -364,13 +365,24 @@ def verify_interior_operator(op: InteriorOperator[T]) -> dict[str, bool]:
 
 
 def verify_tarski_fixpoints(lattice: FiniteLattice[T], f: Callable[[T], T]) -> dict[str, bool]:
-    r"""Verify Knaster-Tarski fixed-point theorem for an endomorphism $f: L \to L$."""
+    r"""Verify Knaster-Tarski fixed-point theorem for an endomorphism $f: L \to L$.
+
+    Raises:
+        TypeError: If `lattice` is not a `FiniteLattice`.
+        ValueError: If `f` maps any element outside `lattice`.
+    """
     if not isinstance(lattice, FiniteLattice):
         raise TypeError(f'Expected FiniteLattice, got {type(lattice).__name__}.')
 
-    try:
-        fp_lat = tarski_fixpoints(lattice, f)
-    except ValueError:
+    f_vals: dict[T, T] = {}
+    for x in lattice.elements:
+        fx = f(x)
+        if fx not in lattice:
+            raise ValueError(f'Endomorphism f({x!r}) = {fx!r} is not an element of the lattice.')
+        f_vals[x] = fx
+
+    monotone = all(lattice.leq(f_vals[u], f_vals[v]) for u, v in lattice.poset.covers())
+    if not monotone:
         return {
             'monotone': False,
             'fixpoints_exact': False,
@@ -379,7 +391,8 @@ def verify_tarski_fixpoints(lattice: FiniteLattice[T], f: Callable[[T], T]) -> d
             'greatest_fixpoint_matches_top': False,
         }
 
-    expected_fps = {x for x in lattice.elements if f(x) == x}
+    fp_lat = tarski_fixpoints(lattice, f)
+    expected_fps = {x for x, fx in f_vals.items() if fx == x}
     fixpoints_exact = set(fp_lat.elements) == expected_fps
     complete_ok = all(verify_complete_lattice_laws(fp_lat).values())
     lfp_ok = fp_lat.bot == least_fixpoint(lattice, f)
@@ -398,11 +411,25 @@ def verify_duquenne_guigues_basis(
     ctx: FormalContext[G, M],
     basis: Sequence[Implication[M]] | None = None,
     *,
-    max_checks: int = 10_000,
+    max_checks: int | None = 10_000,
 ) -> dict[str, bool]:
-    r"""Verify soundness, completeness, and non-redundancy (minimality) of an FCA implication basis."""
+    r"""Verify soundness, completeness, non-redundancy, and canonicality of a Duquenne-Guigues basis.
+
+    Returns a dictionary with six exact checks:
+    - `non_trivial_disjoint`: every rule has non-empty conclusion disjoint from its premise
+      ($Q \neq \emptyset$, $P \cap Q = \emptyset$).
+    - `sound`: every object satisfying premise $P$ also satisfies conclusion $Q$.
+    - `complete`: every basis-closed attribute set is context-closed (NextClosure completeness).
+    - `minimal`: no rule's conclusion is derivable from the remaining rules (non-redundancy).
+    - `pseudo_intent_premises`: premises are distinct and each is closed under all remaining rules.
+    - `full_conclusions`: every rule's conclusion saturates the premise closure ($P \cup Q = P''$).
+    """
     if not isinstance(ctx, FormalContext):
         raise TypeError(f'Expected FormalContext, got {type(ctx).__name__}.')
+    if max_checks is not None:
+        from algebrax.lattice._families import _validate_positive_int
+
+        _validate_positive_int(max_checks, 'max_checks')
 
     rules = ctx.duquenne_guigues_basis() if basis is None else tuple(basis)
 
@@ -433,25 +460,32 @@ def verify_duquenne_guigues_basis(
             complete = False
             break
         checked += 1
-        if checked > max_checks:
+        if max_checks is not None and checked > max_checks:
             raise ValueError(
                 f'Implication basis completeness check exceeded max_checks={max_checks} closed sets. '
-                'Pass a larger max_checks to override.'
+                'Pass a larger max_checks or None.'
             )
         cur = _next_closure_step(cur, ctx._n_attr, lin_close)
 
-    # Minimality (non-redundancy): no implication is derivable from the remaining rules
+    # Minimality (non-redundancy) and canonical Duquenne-Guigues stem conditions
     minimal = True
+    pseudo_intent_premises = len({p for p, _ in encoded}) == len(encoded)
+    full_conclusions = True
     for idx, (prem_m, conc_m) in enumerate(encoded):
+        if (prem_m | conc_m) != ctx._close_intent_mask(prem_m):
+            full_conclusions = False
         others = encoded[:idx] + encoded[idx + 1 :]
         derived = _lin_closure(prem_m, others)
         if (derived & conc_m) == conc_m:
             minimal = False
-            break
+        if derived != prem_m:
+            pseudo_intent_premises = False
 
     return {
         'non_trivial_disjoint': non_trivial_disjoint,
         'sound': sound,
         'complete': complete,
         'minimal': minimal,
+        'pseudo_intent_premises': pseudo_intent_premises,
+        'full_conclusions': full_conclusions,
     }
