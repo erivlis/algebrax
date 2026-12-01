@@ -2,7 +2,7 @@
 title: "EP-0262: Non-Classical & Quantum Logics — Heyting Locales, MV-Algebras & Orthomodular Lattices"
 description: "Add flat Layer-2 protocols and concrete zero-dependency implementations for Heyting algebras, Alexandroff locales, Lukasiewicz MV-algebras, Birkhoff-von Neumann orthomodular quantum lattices, and residuated lattices."
 icon: lucide/sparkles
-status: draft
+status: final
 ---
 
 # EP-0262: Non-Classical & Quantum Logics — Heyting Locales, MV-Algebras & Orthomodular Lattices
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                    |
 | **Sponsor**       | Core Maintainers                                                                               |
 | **Delegate**      | ⚖️ Noether (Residuation & Duality), 🧩 Russell (Flat Logic Protocols) & 🔬 Popper (Z3 Oracles) |
-| **Status**        | Draft                                                                                          |
+| **Status**        | Final                                                                                          |
 | **Type**          | Standards Track                                                                                |
 | **Created**       | 2026-11-28                                                                                     |
-| **Updated**       | 2026-11-28                                                                                     |
+| **Updated**       | 2026-12-01                                                                                     |
 | **Replaces**      | —                                                                                              |
 | **Superseded-By** | —                                                                                              |
 
@@ -205,9 +205,12 @@ Strictly additive. Existing `LukasiewiczSemiring` and `BooleanSemiring` in `alge
 
 ## Reference Implementation
 
+- **Layer-2 Protocols:** `src/algebrax/algebra/_lattice.py` (`HeytingAlgebra`, `Ortholattice`, `OrthomodularLattice`, `ResiduatedLattice`, `MVAlgebra`), exported via `src/algebrax/algebra/__init__.py`
+- **Concrete Non-Classical & Quantum Logic Structures:** `src/algebrax/lattice/_logic.py` (`FiniteHeytingAlgebra`, `alexandroff_locale`, `heyting_chain`, `LukasiewiczMVAlgebra`, `FiniteOrtholattice`, `FiniteOrthomodularLattice`, `benzene_o6`, `chinese_lantern_mo`, `FiniteResiduatedLattice`, `rl6_n5_plus_1`), exported via `src/algebrax/lattice/__init__.py`
+- **Verification Oracles & Registry Integration:** `src/algebrax/verification/_lattice.py` (`verify_heyting_laws`, `verify_mv_algebra_laws`, `verify_ortholattice_laws`, `verify_orthomodular_laws`, `verify_residuated_lattice_laws`), `src/algebrax/verification/_registry_bridge.py`, and `src/algebrax/registry.py`
+- **Test Suite:** `tests/algebrax/test_nonclassical_logic.py`
+- **User Guide:** `docs/guide/algebra/lattices_and_order.md` (Section 6)
 - **Research Compendium:** [`references/explorations/EXP-0013-lattice-and-order-continent/README.md`](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0013-lattice-and-order-continent/README.md) (Sections 2.1 & 2.2, Region III)
-- **Z3 Separation Suite:** [`references/explorations/EXP-0013-lattice-and-order-continent/sources/z3_lattice_verifier.py`](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0013-lattice-and-order-continent/sources/z3_lattice_verifier.py) ($H_3, O_6, RL_6$)
-- **Zero-Dependency Prototype:** [`playground/lattice_continent_prototype.py`](https://github.com/erivlis/algebrax/blob/main/playground/lattice_continent_prototype.py)
 
 ---
 
@@ -222,8 +225,10 @@ Strictly additive. Existing `LukasiewiczSemiring` and `BooleanSemiring` in `alge
 
 ## Open Questions
 
-- [ ] Should `FiniteOrtholattice` expose an `as_orthomodular()` certified view (declaring `LawOrthomodular`) or return a lightweight subclass `FiniteOrthomodularLattice` when `is_orthomodular()` is verified?
-- [ ] Should `LukasiewiczMVAlgebra` also provide a `from_semiring(LukasiewiczSemiring)` classmethod?
+- [x] Should `FiniteOrtholattice` expose an `as_orthomodular()` certified view (declaring `LawOrthomodular`) or return a lightweight subclass `FiniteOrthomodularLattice` when `is_orthomodular()` is verified?
+  *Resolved*: Both work cleanly together. `FiniteOrtholattice` remains strictly an `Ortholattice` (never falsely claiming `LawOrthomodular`), while `FiniteOrthomodularLattice(FiniteOrtholattice[T], LawOrthomodular)` is a certified subclass returned by `as_orthomodular()` (raising `ValueError` with the explicit $O_6$ witness when non-orthomodular) and directly by `chinese_lantern_mo(k)`. Both share semantic equality and hashing so `ol == ol.as_orthomodular()`.
+- [x] Should `LukasiewiczMVAlgebra` also provide a `from_semiring(LukasiewiczSemiring)` classmethod?
+  *Resolved*: Yes. Implemented `LukasiewiczMVAlgebra.from_semiring(semiring=None, *, exact=False, steps=None)` and the inverse `.to_semiring()` bridge without mutating `LukasiewiczSemiring`.
 
 ---
 
@@ -231,3 +236,5 @@ Strictly additive. Existing `LukasiewiczSemiring` and `BooleanSemiring` in `alge
 
 * **2026-11-28:**
     * Initial Draft authored from `EXP-0013` as Phase 12 Wave 3.
+* **2026-12-01:**
+    * Implemented flat Layer-2 protocols (`HeytingAlgebra`, `Ortholattice`, `OrthomodularLattice`, `ResiduatedLattice`, `MVAlgebra`), concrete zero-dependency structures in `algebrax.lattice._logic`, 5 law verifiers in `algebrax.verification._lattice`, registry and verification-bridge integration (10 new catalog entries, 119 total, plus `'BooleanAlgebra'` in `_non_inferable_protocols()`), comprehensive tests in `tests/algebrax/test_nonclassical_logic.py`, and User Guide documentation in `docs/guide/algebra/lattices_and_order.md`. Status promoted to `Final`.

@@ -295,7 +295,120 @@ incidence tables.
 
 ---
 
-## 6. Falsifiability: Law Verification & Counterexamples
+## 6. Non-Classical, Substructural & Quantum Logics
+
+Classical Boolean logic is a single corner of the lattice hierarchy. Dropping excluded middle ($a \vee \neg a = \top$),
+idempotent conjunction ($a \odot a = a$), or distributivity yields four foundational non-classical algebraic logics,
+each backed by a flat `@runtime_checkable` protocol and exact zero-dependency concrete implementations:
+
+| Logic Family | Protocol | Concrete Structure(s) | Key Dropped Classical Axiom | Canonical Landmark |
+| :--- | :--- | :--- | :--- | :--- |
+| **Intuitionistic / Pointless Topology** | `HeytingAlgebra` | `FiniteHeytingAlgebra`, `alexandroff_locale` | Excluded middle $a \vee \neg a = \top$ | $H_3$ (`heyting_chain(3)`) |
+| **Many-Valued (Łukasiewicz)** | `MVAlgebra` | `LukasiewiczMVAlgebra` (`float`, `Fraction`, $\L_n$) | Idempotence $a \odot a = a$ | $\L_3$ (`steps=3`) & $[0, 1]$ |
+| **Orthologic vs. Quantum Logic** | `Ortholattice`, `OrthomodularLattice` | `FiniteOrtholattice`, `FiniteOrthomodularLattice` | Distributivity (replaced by orthomodular law) | $O_6$ (`benzene_o6`) vs. $MO_2$ (`chinese_lantern_mo(2)`) |
+| **Substructural Logic** | `ResiduatedLattice` | `FiniteResiduatedLattice` | Distributivity & $\cdot = \wedge$ | $RL_6 = N_5 \oplus 1$ (`rl6_n5_plus_1`) |
+
+### Intuitionistic Heyting Algebras & Alexandroff Locales
+
+Every finite distributive lattice canonically determines a unique relative pseudo-complement
+$a \to b = \bigvee \{ x \mid a \wedge x \le b \}$. Taking the down-sets $\mathcal{O}(P)$ of any finite poset yields
+its finite Alexandroff open-set locale, while the Knaster–Tarski fixed points of $\neg\neg$ recover the classical
+Boolean skeleton (Glivenko's theorem):
+
+```python
+from algebrax.lattice import (
+    FiniteHeytingAlgebra,
+    FinitePoset,
+    HeytingAlgebra,
+    alexandroff_locale,
+    heyting_chain,
+)
+
+# H_3 = {0 < 1 < 2}: minimal non-Boolean Heyting algebra (excluded middle fails at 1)
+h3 = heyting_chain(3)
+assert isinstance(h3, HeytingAlgebra)
+assert not h3.is_boolean()
+assert h3.implies(1, 0) == 0
+assert h3.join(1, h3.pseudo_complement(1)) == 1  # != 2
+
+# Glivenko's theorem: regular elements {a | ~~a == a} form a Boolean lattice
+skeleton = h3.boolean_skeleton()
+assert set(skeleton.elements) == {0, 2}
+
+# Alexandroff open-set locale O(P) of the 2-chain poset (0 < 1)
+loc = alexandroff_locale(FinitePoset.from_covers(('u', 'v'), (('u', 'v'),)))
+assert len(loc) == 3
+assert loc.double_negation(frozenset({'u'})) == frozenset({'u', 'v'})
+```
+
+### Łukasiewicz MV-Algebras & Exact Rational / Discrete Chains
+
+`LukasiewiczMVAlgebra` bridges `algebrax.semiring.logic.LukasiewiczSemiring` into a full Chang MV-algebra supporting
+continuous `float` $[0, 1]$, exact `Fraction` rationals, and discrete finite chains $\L_n = \{k/n : 0 \le k \le n\}$:
+
+```python
+from fractions import Fraction
+from algebrax.lattice import LukasiewiczMVAlgebra, MVAlgebra
+from algebrax.semiring import LukasiewiczSemiring
+
+mv_float = LukasiewiczMVAlgebra.from_semiring(LukasiewiczSemiring())
+assert isinstance(mv_float, MVAlgebra)
+assert abs(mv_float.mul(0.7, 0.6) - 0.3) < 1e-12
+assert abs(mv_float.implies(0.7, 0.4) - 0.7) < 1e-12
+
+# Exact finite chain L_3 = {0, 1/3, 2/3, 1} with zero floating-point drift
+l3 = LukasiewiczMVAlgebra(steps=3)
+assert l3.mul(Fraction(2, 3), Fraction(2, 3)) == Fraction(1, 3)
+assert l3.implies(Fraction(2, 3), Fraction(1, 3)) == Fraction(2, 3)
+# Wajsberg axiom: (a -> b) -> b == a v b
+assert l3.implies(l3.implies(Fraction(1, 3), Fraction(2, 3)), Fraction(2, 3)) == Fraction(2, 3)
+```
+
+### Quantum Logic ($O_6$ Falsification vs. Spin-$\frac{1}{2}$ $MO_2$) & Residuated Lattices
+
+Birkhoff–von Neumann quantum logic replaces distributivity with the **orthomodular law**
+($a \le b \implies b = a \vee (a^\perp \wedge b)$). `benzene_o6()` constructs the minimal non-orthomodular
+ortholattice with its constructive witness `('a', 'b', 'a')`, whereas `chinese_lantern_mo(2, axis_names=('x', 'z'))`
+models two incompatible spin-$\frac{1}{2}$ measurement axes with symmetric Foulis–Holland compatibility and Sasaki
+projections $\varphi_a(b) = a \wedge (a^\perp \vee b)$ adjoint to the Sasaki hook $a \to_S b = a^\perp \vee (a \wedge b)$.
+Finally, `rl6_n5_plus_1()` constructs $RL_6 = N_5 \oplus 1$, the minimal non-distributive integral commutative
+residuated lattice:
+
+```python
+from algebrax.lattice import (
+    Ortholattice,
+    OrthomodularLattice,
+    ResiduatedLattice,
+    benzene_o6,
+    chinese_lantern_mo,
+    rl6_n5_plus_1,
+)
+
+# Benzene O_6: Ortholattice, NOT OrthomodularLattice
+o6 = benzene_o6()
+assert isinstance(o6, Ortholattice)
+assert not isinstance(o6, OrthomodularLattice)
+assert o6.find_o6_witness() == ('a', 'b', 'a')
+
+# Spin-1/2 MO_2: certified OrthomodularLattice with non-commuting X and Z observables
+mo2 = chinese_lantern_mo(2, axis_names=('x', 'z'))
+assert isinstance(mo2, OrthomodularLattice)
+assert mo2.commutes('x+', 'x-') is True
+assert mo2.commutes('x+', 'z+') is False
+assert mo2.sasaki_projection('x+', 'z+') == 'x+'
+assert mo2.sasaki_hook('x+', 'z+') == 'x-'
+
+# Minimal non-distributive integral commutative residuated lattice RL_6 = N_5 + 1
+rl6 = rl6_n5_plus_1()
+assert isinstance(rl6, ResiduatedLattice)
+assert rl6.is_integral() and rl6.is_commutative_monoid()
+assert not rl6.lattice.is_distributive()
+assert rl6.ldiv('b', 'a') == 'm'
+```
+
+---
+
+## 7. Falsifiability: Law Verification & Counterexamples
 
 ```python
 from algebrax.verification import (
@@ -303,6 +416,11 @@ from algebrax.verification import (
     verify_distributive_laws,
     verify_duquenne_guigues_basis,
     verify_galois_connection,
+    verify_heyting_laws,
+    verify_mv_algebra_laws,
+    verify_ortholattice_laws,
+    verify_orthomodular_laws,
+    verify_residuated_lattice_laws,
     verify_rota_mobius_inversion,
     verify_tarski_fixpoints,
 )
@@ -316,27 +434,32 @@ samples = [
 audit = verify_boolean_algebra_laws(ba, samples)
 assert all(audit.values())
 
-# Finite lattices, posets, adjunctions, fixed points, and FCA bases are audited exhaustively
+# Finite lattices, posets, adjunctions, fixed points, FCA bases, and non-classical logics
 assert all(verify_distributive_laws(d12).values())
 assert all(verify_rota_mobius_inversion(poset).values())
 assert all(verify_galois_connection(conn).values())
 assert all(verify_tarski_fixpoints(c3, double_neg).values())
 assert all(verify_duquenne_guigues_basis(ctx, dg_basis).values())
+assert all(verify_heyting_laws(h3).values())
+assert all(verify_mv_algebra_laws(l3, tol=0.0).values())
+assert all(verify_ortholattice_laws(o6).values())
+assert all(verify_orthomodular_laws(mo2).values())
+assert all(verify_residuated_lattice_laws(rl6).values())
 
 # Counterexample: Standard (+, *) fails the Lattice Absorption Law a ∧ (a ∨ b) = a
 # 2 * (2 + 3) = 10 != 2!
 assert 2 * (2 + 3) != 2
 ```
 
-From the command line, `python -m algebrax catalog --domain lattice` lists the registered lattice structures, and
-`python -m algebrax verify FiniteLattice` runs every applicable axiom check.
+From the command line, `python -m algebrax catalog --domain lattice` lists all registered lattice and non-classical
+logic structures, and `python -m algebrax verify chinese_lantern_mo` runs every applicable axiom check.
 
 ---
 
-## 7. Frontier Horizons & Cross-Domain Bridges
+## 8. Frontier Horizons & Cross-Domain Bridges
 
 - **Distributive Lattices $\to$ Semirings**: Every bounded distributive lattice $\langle V, \vee, \wedge, \bot, \top \rangle$ is simultaneously an idempotent commutative semiring where $\oplus = \vee, \ \otimes = \wedge, \ \mathbf{0} = \bot, \ \mathbf{1} = \top$ (e.g., `BooleanSemiring` and `BottleneckSemiring`).
 - **Poset Sheaves**: A [Cellular Sheaf](../topology/sheaf.md) assigns vector spaces to the face poset (a graded lattice) of a simplicial complex.
 - **Groups $\to$ Lattices**: `subgroup_lattice` projects any `FiniteGroup` onto its lattice of subgroups $\operatorname{Sub}(G)$; `subspace_lattice_fq` does the same for vector spaces over $\mathbb{F}_p$.
-- **Order Ideals $\leftrightarrow$ Distributive Lattices**: `FinitePoset.order_ideal_lattice()` and `FiniteLattice.birkhoff_dual()` are mutually inverse (Birkhoff's representation theorem).
-- **Galois Adjunctions & Self-Introspection**: `FormalContext.from_registry()` feeds AlgebraX's live algebraic catalog into bitmask NextClosure to mine canonical protocol and law implications automatically, while `GaloisConnection` and `tarski_fixpoints` provide the adjunction and fixed-point substrate for non-classical logics and abstract interpretation.
+- **Order Ideals $\leftrightarrow$ Distributive Lattices**: `FinitePoset.order_ideal_lattice()` and `FiniteLattice.birkhoff_dual()` are mutually inverse (Birkhoff's representation theorem), and `alexandroff_locale(P)` equips $\mathcal{O}(P)$ with its canonical Heyting implication.
+- **Galois Adjunctions & Residuation**: `GaloisConnection` and `tarski_fixpoints` unify Heyting implication ($\wedge \dashv \to$), Glivenko double-negation skeletons, Łukasiewicz residuation ($\odot \dashv \to$), Sasaki quantum adjunctions ($\varphi_a \dashv \to_S$), and general residuated lattices ($\cdot \dashv \backslash, /$), while `FormalContext.from_registry()` mines canonical protocol and law implications directly from AlgebraX's live catalog.
