@@ -30,7 +30,6 @@ from algebrax.algebra import (
     AddCommMonoid,
     Band,
     CommMonoid,
-    DistributiveLattice,
     LawCommutative,
     OpCommMonoid,
     Semigroup,
@@ -66,6 +65,7 @@ AUDITED_DOMAIN_MODULES: tuple[str, ...] = (
     'algebrax.variety',
     'algebrax.analysis',
     'algebrax.rep',
+    'algebrax.lattice',
 )
 
 # Strictly documented non-0-cell classes exported in domain packages:
@@ -99,6 +99,7 @@ EXPLICIT_EXCLUSIONS: frozenset[str] = frozenset(
         'DiscreteOrthogonalConnection',
         'FaceInclusion',
         'FilteredSimplicialComplex',
+        'FinitePoset',
         'HodgeDecomposition',
         'MolienSeries',
         'PersistenceInterval',
@@ -216,7 +217,6 @@ def test_invariant_i1_reified_protocol_and_law_types() -> None:
         CommMonoid,
         AddCommMonoid,
         OpCommMonoid,
-        DistributiveLattice,
         VectorSpace,
     }
 
@@ -492,4 +492,3 @@ def test_registry_bridge_popper_vacuity_guards() -> None:
     incomplete = StructureFixture(instance=CliffordAlgebra(2, 0, 0), samples=({}, {(): 1.0}))
     with pytest.raises(ValueError, match='scalars'):
         _dispatch_protocol(Algebra, incomplete, tol=1e-7)
-

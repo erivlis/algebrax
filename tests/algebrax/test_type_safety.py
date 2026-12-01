@@ -166,6 +166,7 @@ def test_structural_protocol_attrs_lattice():
         CommGroup,
         CommMonoid,
         CommRing,
+        CompleteLattice,
         DistributiveLattice,
         DivisionRing,
         Field,
@@ -182,6 +183,7 @@ def test_structural_protocol_attrs_lattice():
         LinearMap,
         Magma,
         MeetSemilattice,
+        ModularLattice,
         Module,
         Monoid,
         NonAssocAlgebra,
@@ -329,15 +331,33 @@ def test_structural_protocol_attrs_lattice():
     assert attrs(MeetSemilattice) == {'meet'}
     assert attrs(JoinSemilattice) < attrs(Lattice) == {'join', 'meet'}
     assert attrs(MeetSemilattice) < attrs(Lattice)
-    assert attrs(Lattice) == attrs(DistributiveLattice)
+    assert attrs(Lattice) < attrs(ModularLattice) == {'join', 'meet', 'is_modular_law'}
+    assert attrs(ModularLattice) < attrs(DistributiveLattice) == {
+        'join',
+        'meet',
+        'is_modular_law',
+        'is_distributive_law',
+    }
     assert attrs(Lattice) < attrs(BoundedLattice) == {'join', 'meet', 'top', 'bot'}
+    assert attrs(BoundedLattice) < attrs(CompleteLattice) == {
+        'join',
+        'meet',
+        'top',
+        'bot',
+        'join_all',
+        'meet_all',
+        'is_complete_law',
+    }
     assert attrs(BoundedLattice) < attrs(BooleanAlgebra) == {
         'join',
         'meet',
         'top',
         'bot',
         'complement',
+        'is_modular_law',
+        'is_distributive_law',
     }
+    assert attrs(DistributiveLattice) < attrs(BooleanAlgebra)
 
     # Ideal & Homomorphism chain (EP-0201)
     assert attrs(Ideal) == {'contains', 'reduce'}

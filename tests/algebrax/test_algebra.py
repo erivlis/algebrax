@@ -28,8 +28,11 @@ from algebrax.algebra import (
     GroupAction,
     JoinSemilattice,
     Lattice,
+    LawDistributive,
+    LawModular,
     Magma,
     MeetSemilattice,
+    ModularLattice,
     Monoid,
     OpCommMonoid,
     OpMagma,
@@ -404,7 +407,7 @@ def test_group_action():
 # =============================================================================
 
 
-class SetSubsetBooleanAlgebra:
+class SetSubsetBooleanAlgebra(LawModular, LawDistributive):
     """
     Power set Boolean algebra over a fixed universe U = frozenset({1, 2, 3}).
     Unboxed carrier is frozenset[int].
@@ -431,7 +434,7 @@ class SetSubsetBooleanAlgebra:
         return self.universe - a
 
 
-class DivisorLattice:
+class DivisorLattice(LawModular, LawDistributive):
     """
     Distributive bounded lattice of divisors of 60.
     join = lcm, meet = gcd, bot = 1, top = 60.
@@ -460,6 +463,7 @@ def test_lattice_hierarchy_protocols():
     assert isinstance(ba, MeetSemilattice)
     assert isinstance(ba, Lattice)
     assert isinstance(ba, BoundedLattice)
+    assert isinstance(ba, ModularLattice)
     assert isinstance(ba, DistributiveLattice)
     assert isinstance(ba, BooleanAlgebra)
 
@@ -468,6 +472,7 @@ def test_lattice_hierarchy_protocols():
     assert isinstance(divs, MeetSemilattice)
     assert isinstance(divs, Lattice)
     assert isinstance(divs, BoundedLattice)
+    assert isinstance(divs, ModularLattice)
     assert isinstance(divs, DistributiveLattice)
 
 
