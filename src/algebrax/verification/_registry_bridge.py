@@ -26,10 +26,15 @@ from algebrax.algebra._lattice import (
     BoundedLattice,
     CompleteLattice,
     DistributiveLattice,
+    HeytingAlgebra,
     JoinSemilattice,
     Lattice,
     MeetSemilattice,
     ModularLattice,
+    MVAlgebra,
+    Ortholattice,
+    OrthomodularLattice,
+    ResiduatedLattice,
 )
 from algebrax.algebra._mixins import (
     LawAddAssociative,
@@ -65,7 +70,12 @@ from algebrax.verification._hopf_normed import (
 from algebrax.verification._lattice import (
     verify_complete_lattice_laws,
     verify_distributive_laws,
+    verify_heyting_laws,
     verify_modular_laws,
+    verify_mv_algebra_laws,
+    verify_ortholattice_laws,
+    verify_orthomodular_laws,
+    verify_residuated_lattice_laws,
 )
 from algebrax.verification._magma_group import (
     verify_add_comm_group_laws,
@@ -166,6 +176,11 @@ PROTOCOL_VERIFIERS: Mapping[type[Any], Callable[..., dict[str, bool]]] = Mapping
         DistributiveLattice: verify_distributive_laws,
         CompleteLattice: verify_complete_lattice_laws,
         BooleanAlgebra: verify_boolean_algebra_laws,
+        HeytingAlgebra: verify_heyting_laws,
+        MVAlgebra: verify_mv_algebra_laws,
+        Ortholattice: verify_ortholattice_laws,
+        OrthomodularLattice: verify_orthomodular_laws,
+        ResiduatedLattice: verify_residuated_lattice_laws,
     }
 )
 
@@ -755,6 +770,15 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         subgroup_lattice,
         subspace_lattice_fq,
     )
+    from algebrax.lattice._logic import (
+        LukasiewiczMVAlgebra,
+        alexandroff_locale,
+        benzene_o6,
+        chinese_lantern_mo,
+        heyting_chain,
+        rl6_n5_plus_1,
+    )
+    from algebrax.lattice._poset import FinitePoset
     from algebrax.lie.classical import clifford_lie_algebra, se_n, sl_n, so_n, sp_n, su_n, u_n
     from algebrax.lie.exceptional import e6, e7, e8, f4, g2
     from algebrax.lie.roots import chevalley_lie_algebra
@@ -1048,6 +1072,17 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         'partition_lattice': lambda: _lattice_fixture(partition_lattice(3)),
         'subgroup_lattice': lambda: _lattice_fixture(subgroup_lattice(symmetric_group(3))),
         'subspace_lattice_fq': lambda: _lattice_fixture(subspace_lattice_fq(2, 2)),
+        # 13. Non-Classical, Substructural & Quantum Logics
+        'FiniteHeytingAlgebra': lambda: _lattice_fixture(heyting_chain(3)),
+        'alexandroff_locale': lambda: _lattice_fixture(alexandroff_locale(FinitePoset.from_covers((0, 1), ((0, 1),)))),
+        'heyting_chain': lambda: _lattice_fixture(heyting_chain(3)),
+        'LukasiewiczMVAlgebra': lambda: StructureFixture(LukasiewiczMVAlgebra(), (0.0, 0.25, 0.5, 0.75, 1.0)),
+        'FiniteOrtholattice': lambda: _lattice_fixture(benzene_o6()),
+        'FiniteOrthomodularLattice': lambda: _lattice_fixture(chinese_lantern_mo(2)),
+        'benzene_o6': lambda: _lattice_fixture(benzene_o6()),
+        'chinese_lantern_mo': lambda: _lattice_fixture(chinese_lantern_mo(2)),
+        'FiniteResiduatedLattice': lambda: _lattice_fixture(rl6_n5_plus_1()),
+        'rl6_n5_plus_1': lambda: _lattice_fixture(rl6_n5_plus_1()),
     }
     return MappingProxyType(builders)
 
@@ -1068,6 +1103,33 @@ def get_structure_fixture(key: str) -> StructureFixture:
     if entry.key not in builders:
         raise KeyError(f"No verification fixture registered for structure '{entry.key}'.")
     return builders[entry.key]()
+
+
+_LATTICE_PROTOCOLS: tuple[type[Any], ...] = (
+    JoinSemilattice,
+    MeetSemilattice,
+    Lattice,
+    BoundedLattice,
+    ModularLattice,
+    DistributiveLattice,
+    CompleteLattice,
+    BooleanAlgebra,
+    HeytingAlgebra,
+    MVAlgebra,
+    Ortholattice,
+    OrthomodularLattice,
+    ResiduatedLattice,
+)
+
+_LATTICE_MIN_COUNTS: dict[type[Any], int] = {
+    CompleteLattice: 1,
+    BooleanAlgebra: 2,
+    HeytingAlgebra: 2,
+    MVAlgebra: 2,
+    Ortholattice: 2,
+    OrthomodularLattice: 2,
+    ResiduatedLattice: 2,
+}
 
 
 def _dispatch_protocol(
@@ -1151,18 +1213,9 @@ def _dispatch_protocol(
     if proto in (Semiring, StarSemiring, KleeneAlgebra, ActionAlgebra):
         verifier = PROTOCOL_VERIFIERS[proto]
         return verifier(inst, samples, tol=tol)
-    if proto in (
-        JoinSemilattice,
-        MeetSemilattice,
-        Lattice,
-        BoundedLattice,
-        ModularLattice,
-        DistributiveLattice,
-        CompleteLattice,
-        BooleanAlgebra,
-    ):
+    if proto in _LATTICE_PROTOCOLS:
         verifier = PROTOCOL_VERIFIERS[proto]
-        min_c = min(2 if proto is BooleanAlgebra else (1 if proto is CompleteLattice else 3), len(samples))
+        min_c = min(_LATTICE_MIN_COUNTS.get(proto, 3), len(samples))
         return verifier(inst, samples, tol=tol, min_count=min_c)
     return None
 

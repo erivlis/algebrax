@@ -1,7 +1,8 @@
 r"""
-Order-theoretic and lattice law verifiers: poset axioms, modularity, distributivity,
-completeness, Birkhoff representation duality, Rota Zeta/Möbius inversion, Galois
-connections, closure/interior operators, Knaster-Tarski fixed points, and FCA bases.
+Order-theoretic, lattice, and non-classical logic law verifiers: poset axioms, modularity,
+distributivity, completeness, Birkhoff representation duality, Rota Zeta/Möbius inversion,
+Galois connections, closure/interior operators, Knaster-Tarski fixed points, FCA bases,
+Heyting algebras, MV-algebras, ortholattices, orthomodular lattices, and residuated lattices.
 """
 
 from __future__ import annotations
@@ -10,7 +11,15 @@ import itertools
 from collections.abc import Callable, Hashable, Iterable, Sequence
 from typing import Any, TypeVar
 
-from algebrax.algebra._lattice import CompleteLattice, Lattice
+from algebrax.algebra._lattice import (
+    CompleteLattice,
+    HeytingAlgebra,
+    Lattice,
+    MVAlgebra,
+    Ortholattice,
+    OrthomodularLattice,
+    ResiduatedLattice,
+)
 from algebrax.algebra._ring import Ring
 from algebrax.lattice._fca import FormalContext, Implication, _lin_closure, _next_closure_step
 from algebrax.lattice._finite import FiniteLattice
@@ -489,3 +498,237 @@ def verify_duquenne_guigues_basis(
         'pseudo_intent_premises': pseudo_intent_premises,
         'full_conclusions': full_conclusions,
     }
+
+
+def verify_heyting_laws(
+    alg: HeytingAlgebra[V],
+    samples: Iterable[V] | None = None,
+    tol: float = 1e-7,
+    min_count: int = 2,
+) -> dict[str, bool]:
+    r"""Verify Heyting algebra axioms: bounded distributive lattice, $\wedge \dashv \to$ adjunction,
+    pseudo-complement consistency, and Glivenko double-negation nucleus laws.
+    """
+    elements = _resolve_lattice_samples(alg, samples, min_count=min_count)
+    res = verify_bounded_lattice_laws(alg, elements, tol=tol, min_count=min_count)
+    dist_res = verify_distributive_laws(alg, elements, tol=tol, min_count=min_count)
+    res.update(dist_res)
+
+    join = alg.join
+    meet = alg.meet
+    implies = alg.implies
+    neg = alg.pseudo_complement
+    bot = alg.bot
+
+    def leq(u: V, v: V) -> bool:
+        return semiring_elements_equal(join(u, v), v, tol)
+
+    adj_ok = all(leq(meet(a, x), b) == leq(x, implies(a, b)) for a, b, x in itertools.product(elements, repeat=3))
+    pcomp_ok = all(semiring_elements_equal(neg(a), implies(a, bot), tol) for a in elements)
+    dn_infl = all(leq(a, neg(neg(a))) for a in elements)
+    dn_idem = all(semiring_elements_equal(neg(neg(neg(neg(a)))), neg(neg(a)), tol) for a in elements)
+    dn_meet = all(
+        semiring_elements_equal(neg(neg(meet(a, b))), meet(neg(neg(a)), neg(neg(b))), tol)
+        for a, b in itertools.product(elements, repeat=2)
+    )
+
+    res['implication_adjunction'] = adj_ok
+    res['pseudo_complement_definition'] = pcomp_ok
+    res['double_negation_inflationary'] = dn_infl
+    res['double_negation_idempotent'] = dn_idem
+    res['double_negation_meet_homomorphism'] = dn_meet
+    return res
+
+
+def verify_mv_algebra_laws(
+    alg: MVAlgebra[V],
+    samples: Iterable[V] | None = None,
+    tol: float = 1e-7,
+    min_count: int = 2,
+) -> dict[str, bool]:
+    r"""Verify Chang/Wajsberg MV-algebra axioms: bounded distributive lattice, commutative monoid
+    $(\odot, \mathbf{1})$, involutive negation, Wajsberg axiom, and $\odot \dashv \to$ residuation.
+    """
+    elements = _resolve_lattice_samples(alg, samples, min_count=min_count)
+    res = verify_bounded_lattice_laws(alg, elements, tol=tol, min_count=min_count)
+    dist_res = verify_distributive_laws(alg, elements, tol=tol, min_count=min_count)
+    res.update(dist_res)
+
+    join = alg.join
+    meet = alg.meet
+    mul = alg.mul
+    implies = alg.implies
+    comp = alg.complement
+    bot = alg.bot
+    top = alg.top
+    one = alg.one
+
+    def eq(u: V, v: V) -> bool:
+        return semiring_elements_equal(u, v, tol)
+
+    def leq(u: V, v: V) -> bool:
+        return eq(join(u, v), v)
+
+    mul_assoc = all(eq(mul(mul(a, b), c), mul(a, mul(b, c))) for a, b, c in itertools.product(elements, repeat=3))
+    mul_comm = all(eq(mul(a, b), mul(b, a)) for a, b in itertools.product(elements, repeat=2))
+    mul_id = eq(one, top) and all(eq(mul(a, one), a) and eq(mul(one, a), a) for a in elements)
+    neg_inv = eq(comp(bot), top) and eq(comp(top), bot) and all(eq(comp(comp(a)), a) for a in elements)
+    wajsberg = all(
+        eq(implies(implies(a, b), b), implies(implies(b, a), a)) and eq(implies(implies(a, b), b), join(a, b))
+        for a, b in itertools.product(elements, repeat=2)
+    )
+    residuation = all(leq(mul(a, x), b) == leq(x, implies(a, b)) for a, b, x in itertools.product(elements, repeat=3))
+    de_morgan = all(
+        eq(comp(join(a, b)), meet(comp(a), comp(b))) and eq(comp(meet(a, b)), join(comp(a), comp(b)))
+        for a, b in itertools.product(elements, repeat=2)
+    )
+
+    res['mul_associativity'] = mul_assoc
+    res['mul_commutativity'] = mul_comm
+    res['mul_identity'] = mul_id
+    res['negation_involution'] = neg_inv
+    res['wajsberg_join_axiom'] = wajsberg
+    res['implication_residuation'] = residuation
+    res['de_morgan_duality'] = de_morgan
+
+    oplus = getattr(alg, 'oplus', None)
+    if callable(oplus):
+        res['strong_disjunction_consistency'] = all(
+            eq(oplus(a, b), implies(comp(a), b)) and eq(oplus(a, b), comp(mul(comp(a), comp(b))))
+            for a, b in itertools.product(elements, repeat=2)
+        )
+    return res
+
+
+def verify_ortholattice_laws(
+    alg: Ortholattice[V],
+    samples: Iterable[V] | None = None,
+    tol: float = 1e-7,
+    min_count: int = 2,
+) -> dict[str, bool]:
+    r"""Verify ortholattice axioms: bounded lattice, involution $(a^\perp)^\perp = a$,
+    complementation, antitonicity, and De Morgan duality.
+    """
+    elements = _resolve_lattice_samples(alg, samples, min_count=min_count)
+    res = verify_bounded_lattice_laws(alg, elements, tol=tol, min_count=min_count)
+
+    join = alg.join
+    meet = alg.meet
+    ortho = alg.ortho
+    bot = alg.bot
+    top = alg.top
+
+    def eq(u: V, v: V) -> bool:
+        return semiring_elements_equal(u, v, tol)
+
+    def leq(u: V, v: V) -> bool:
+        return eq(join(u, v), v)
+
+    involution = all(eq(ortho(ortho(a)), a) for a in elements)
+    complementation = all(eq(join(a, ortho(a)), top) and eq(meet(a, ortho(a)), bot) for a in elements)
+    antitone = all((not leq(a, b)) or leq(ortho(b), ortho(a)) for a, b in itertools.product(elements, repeat=2))
+    de_morgan = all(
+        eq(ortho(join(a, b)), meet(ortho(a), ortho(b))) and eq(ortho(meet(a, b)), join(ortho(a), ortho(b)))
+        for a, b in itertools.product(elements, repeat=2)
+    )
+
+    res['ortho_involution'] = involution
+    res['ortho_complementation'] = complementation
+    res['ortho_antitonicity'] = antitone
+    res['ortho_de_morgan'] = de_morgan
+    return res
+
+
+def verify_orthomodular_laws(
+    alg: OrthomodularLattice[V],
+    samples: Iterable[V] | None = None,
+    tol: float = 1e-7,
+    min_count: int = 2,
+) -> dict[str, bool]:
+    r"""Verify Birkhoff-von Neumann orthomodular lattice axioms: ortholattice laws,
+    orthomodular identity $a \le b \implies b = a \vee (a^\perp \wedge b)$, Sasaki adjunction
+    $\varphi_a(b) \le c \iff b \le a \to_S c$, and compatibility symmetry.
+    """
+    elements = _resolve_lattice_samples(alg, samples, min_count=min_count)
+    res = verify_ortholattice_laws(alg, elements, tol=tol, min_count=min_count)
+
+    join = alg.join
+    meet = alg.meet
+    ortho = alg.ortho
+
+    def eq(u: V, v: V) -> bool:
+        return semiring_elements_equal(u, v, tol)
+
+    def leq(u: V, v: V) -> bool:
+        return eq(join(u, v), v)
+
+    def phi(a: V, b: V) -> V:
+        return meet(a, join(ortho(a), b))
+
+    def hook(a: V, b: V) -> V:
+        return join(ortho(a), meet(a, b))
+
+    def comm(a: V, b: V) -> bool:
+        return eq(join(meet(a, b), meet(a, ortho(b))), a)
+
+    oml = all((not leq(a, b)) or eq(join(a, meet(ortho(a), b)), b) for a, b in itertools.product(elements, repeat=2))
+    sasaki_adj = all(leq(phi(a, b), c) == leq(b, hook(a, c)) for a, b, c in itertools.product(elements, repeat=3))
+    compat_sym = all(comm(a, b) == comm(b, a) for a, b in itertools.product(elements, repeat=2))
+
+    sasaki_proj_fn = getattr(alg, 'sasaki_projection', None)
+    sasaki_hook_fn = getattr(alg, 'sasaki_hook', None)
+    if callable(sasaki_proj_fn):
+        sasaki_adj = sasaki_adj and all(
+            eq(sasaki_proj_fn(a, b), phi(a, b)) for a, b in itertools.product(elements, repeat=2)
+        )
+    if callable(sasaki_hook_fn):
+        sasaki_adj = sasaki_adj and all(
+            eq(sasaki_hook_fn(a, b), hook(a, b)) for a, b in itertools.product(elements, repeat=2)
+        )
+
+    res['orthomodular_law'] = oml
+    res['sasaki_adjunction'] = sasaki_adj
+    res['compatibility_symmetry'] = compat_sym
+    return res
+
+
+def verify_residuated_lattice_laws(
+    alg: ResiduatedLattice[V],
+    samples: Iterable[V] | None = None,
+    tol: float = 1e-7,
+    min_count: int = 2,
+) -> dict[str, bool]:
+    r"""Verify residuated lattice axioms: bounded lattice, associative monoid $(\cdot, \mathbf{1})$,
+    bilateral Galois residuation ($a \cdot x \le b \iff x \le a \backslash b$ and
+    $x \cdot b \le a \iff x \le a / b$), and join preservation.
+    """
+    elements = _resolve_lattice_samples(alg, samples, min_count=min_count)
+    res = verify_bounded_lattice_laws(alg, elements, tol=tol, min_count=min_count)
+
+    join = alg.join
+    mul = alg.mul
+    one = alg.one
+    ldiv = alg.ldiv
+    rdiv = alg.rdiv
+
+    def eq(u: V, v: V) -> bool:
+        return semiring_elements_equal(u, v, tol)
+
+    def leq(u: V, v: V) -> bool:
+        return eq(join(u, v), v)
+
+    mul_assoc = all(eq(mul(mul(a, b), c), mul(a, mul(b, c))) for a, b, c in itertools.product(elements, repeat=3))
+    mul_id = all(eq(mul(a, one), a) and eq(mul(one, a), a) for a in elements)
+    left_res = all(leq(mul(a, x), b) == leq(x, ldiv(a, b)) for a, b, x in itertools.product(elements, repeat=3))
+    right_res = all(leq(mul(x, b), a) == leq(x, rdiv(a, b)) for a, b, x in itertools.product(elements, repeat=3))
+    preserves_join = all(
+        eq(mul(a, join(b, c)), join(mul(a, b), mul(a, c))) and eq(mul(join(a, b), c), join(mul(a, c), mul(b, c)))
+        for a, b, c in itertools.product(elements, repeat=3)
+    )
+
+    res['mul_associativity'] = mul_assoc
+    res['mul_identity'] = mul_id
+    res['left_residuation'] = left_res
+    res['right_residuation'] = right_res
+    res['mul_preserves_join'] = preserves_join
+    return res

@@ -1,7 +1,9 @@
 """
 Order theory, finite posets & lattices, Birkhoff duality, Dedekind-MacNeille completion,
 Galois connections, closure/interior operators, Knaster-Tarski fixed points, Formal Concept
-Analysis (FCA), Rota Zeta/Möbius incidence transforms, and sparse-mapping lattice utilities.
+Analysis (FCA), non-classical & quantum logics (Heyting locales, Lukasiewicz MV-algebras,
+orthomodular quantum lattices, residuated lattices), Rota Zeta/Möbius incidence transforms,
+and sparse-mapping lattice utilities.
 """
 
 from algebrax.algebra._lattice import (
@@ -9,10 +11,15 @@ from algebrax.algebra._lattice import (
     BoundedLattice,
     CompleteLattice,
     DistributiveLattice,
+    HeytingAlgebra,
     JoinSemilattice,
     Lattice,
     MeetSemilattice,
     ModularLattice,
+    MVAlgebra,
+    Ortholattice,
+    OrthomodularLattice,
+    ResiduatedLattice,
 )
 from algebrax.lattice._families import (
     chain_lattice,
@@ -41,6 +48,18 @@ from algebrax.lattice._galois import (
     least_fixpoint,
     tarski_fixpoints,
 )
+from algebrax.lattice._logic import (
+    FiniteHeytingAlgebra,
+    FiniteOrtholattice,
+    FiniteOrthomodularLattice,
+    FiniteResiduatedLattice,
+    LukasiewiczMVAlgebra,
+    alexandroff_locale,
+    benzene_o6,
+    chinese_lantern_mo,
+    heyting_chain,
+    rl6_n5_plus_1,
+)
 from algebrax.lattice._mapping import (
     average,
     combine,
@@ -66,19 +85,32 @@ __all__ = [
     'ClosureOperator',
     'CompleteLattice',
     'DistributiveLattice',
+    'FiniteHeytingAlgebra',
     'FiniteLattice',
+    'FiniteOrtholattice',
+    'FiniteOrthomodularLattice',
     'FinitePoset',
+    'FiniteResiduatedLattice',
     'FormalConcept',
     'FormalContext',
     'GaloisConnection',
+    'HeytingAlgebra',
     'Implication',
     'InteriorOperator',
     'JoinSemilattice',
     'Lattice',
+    'LukasiewiczMVAlgebra',
+    'MVAlgebra',
     'MeetSemilattice',
     'ModularLattice',
+    'Ortholattice',
+    'OrthomodularLattice',
+    'ResiduatedLattice',
+    'alexandroff_locale',
     'average',
+    'benzene_o6',
     'chain_lattice',
+    'chinese_lantern_mo',
     'combine',
     'dedekind_macneille',
     'diamond_m3',
@@ -89,6 +121,7 @@ __all__ = [
     'geometric_mean',
     'greatest_fixpoint',
     'harmonic_mean',
+    'heyting_chain',
     'join',
     'least_fixpoint',
     'mask',
@@ -98,6 +131,7 @@ __all__ = [
     'power_set_lattice',
     'product',
     'ratio',
+    'rl6_n5_plus_1',
     'subgroup_lattice',
     'subspace_lattice_fq',
     'symmetric_difference',

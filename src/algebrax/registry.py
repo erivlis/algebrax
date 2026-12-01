@@ -207,10 +207,15 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         BoundedLattice,
         CompleteLattice,
         DistributiveLattice,
+        HeytingAlgebra,
         JoinSemilattice,
         Lattice,
         MeetSemilattice,
         ModularLattice,
+        MVAlgebra,
+        Ortholattice,
+        OrthomodularLattice,
+        ResiduatedLattice,
     )
     from algebrax.algebra._magma import (
         AddMagma,
@@ -274,12 +279,14 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         Group,
         GroupAction,
         Groupoid,
+        HeytingAlgebra,
         HopfAlgebra,
         InnerProductSpace,
         JoinSemilattice,
         JordanAlgebra,
         KleeneAlgebra,
         Lattice,
+        MVAlgebra,
         Magma,
         MalcevAlgebra,
         MeetSemilattice,
@@ -293,9 +300,12 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         OpMagma,
         OpMonoid,
         OpSemigroup,
+        Ortholattice,
+        OrthomodularLattice,
         PoissonAlgebra,
         Quasigroup,
         Quiver,
+        ResiduatedLattice,
         Ring,
         Semigroup,
         Semimodule,
@@ -345,6 +355,9 @@ def _non_inferable_protocols() -> frozenset[type[Any]]:
         # Total-invertibility protocols: DivisionRing/Field implement partial inv (excluding 0)
         'Group',
         'CommGroup',
+        # Excluded-middle complement protocols: MV-algebras share HasComplement with involutive
+        # negation (a (+) ~a = top) rather than Boolean excluded middle (a v ~a = top)
+        'BooleanAlgebra',
     )
     return frozenset(protos[name] for name in excluded_names if name in protos)
 
@@ -743,6 +756,37 @@ def _ex_subgroup_lattice() -> Any:
     return subgroup_lattice(symmetric_group(3))
 
 
+def _ex_finite_heyting() -> Any:
+    from algebrax.lattice._logic import heyting_chain
+
+    return heyting_chain(3)
+
+
+def _ex_alexandroff_locale() -> Any:
+    from algebrax.lattice._logic import alexandroff_locale
+    from algebrax.lattice._poset import FinitePoset
+
+    return alexandroff_locale(FinitePoset.from_covers((0, 1), ((0, 1),)))
+
+
+def _ex_finite_ortholattice() -> Any:
+    from algebrax.lattice._logic import benzene_o6
+
+    return benzene_o6()
+
+
+def _ex_finite_orthomodular() -> Any:
+    from algebrax.lattice._logic import chinese_lantern_mo
+
+    return chinese_lantern_mo(2)
+
+
+def _ex_finite_residuated() -> Any:
+    from algebrax.lattice._logic import rl6_n5_plus_1
+
+    return rl6_n5_plus_1()
+
+
 @cache
 def _build_catalog() -> Mapping[str, StructureEntry]:
     """Build the immutable master catalog of all built-in 0-cell AlgebraX structures."""
@@ -799,6 +843,18 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
         subspace_lattice_fq,
     )
     from algebrax.lattice._finite import FiniteLattice
+    from algebrax.lattice._logic import (
+        FiniteHeytingAlgebra,
+        FiniteOrtholattice,
+        FiniteOrthomodularLattice,
+        FiniteResiduatedLattice,
+        LukasiewiczMVAlgebra,
+        alexandroff_locale,
+        benzene_o6,
+        chinese_lantern_mo,
+        heyting_chain,
+        rl6_n5_plus_1,
+    )
     from algebrax.lie.classical import clifford_lie_algebra, se_n, sl_n, so_n, sp_n, su_n, u_n
     from algebrax.lie.core import LieAlgebra
     from algebrax.lie.exceptional import e6, e7, e8, f4, g2
@@ -1769,6 +1825,99 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
             domain='lattice',
             tags={'finite', 'exact', 'modular', 'geometric', 'order'},
             example=lambda: subspace_lattice_fq(2, 2),
+        ),
+        # 13. Non-Classical, Substructural & Quantum Logics
+        _make_entry(
+            'FiniteHeytingAlgebra',
+            FiniteHeytingAlgebra,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'distributive', 'heyting', 'intuitionistic', 'locale', 'logic', 'order'},
+            aliases=('heyting',),
+            example=_ex_finite_heyting,
+        ),
+        _make_entry(
+            'alexandroff_locale',
+            alexandroff_locale,
+            product_type=FiniteHeytingAlgebra,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'distributive', 'heyting', 'locale', 'topology', 'logic', 'order'},
+            aliases=('locale',),
+            example=_ex_alexandroff_locale,
+        ),
+        _make_entry(
+            'heyting_chain',
+            heyting_chain,
+            product_type=FiniteHeytingAlgebra,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'distributive', 'heyting', 'intuitionistic', 'logic', 'order'},
+            aliases=('H3',),
+            example=lambda: heyting_chain(3),
+        ),
+        _make_entry(
+            'LukasiewiczMVAlgebra',
+            LukasiewiczMVAlgebra,
+            kind='lattice',
+            domain='lattice',
+            tags={'continuous', 'exact', 'distributive', 'mv', 'many-valued', 'logic', 'order'},
+            aliases=('mv', 'lukasiewicz_mv'),
+        ),
+        _make_entry(
+            'FiniteOrtholattice',
+            FiniteOrtholattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'ortho', 'logic', 'order'},
+            aliases=('ortholattice',),
+            example=_ex_finite_ortholattice,
+        ),
+        _make_entry(
+            'FiniteOrthomodularLattice',
+            FiniteOrthomodularLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'ortho', 'orthomodular', 'quantum', 'logic', 'order'},
+            aliases=('orthomodular',),
+            example=_ex_finite_orthomodular,
+        ),
+        _make_entry(
+            'benzene_o6',
+            benzene_o6,
+            product_type=FiniteOrtholattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'ortho', 'logic', 'order'},
+            aliases=('O6', 'benzene'),
+        ),
+        _make_entry(
+            'chinese_lantern_mo',
+            chinese_lantern_mo,
+            product_type=FiniteOrthomodularLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'modular', 'ortho', 'orthomodular', 'quantum', 'logic', 'order'},
+            aliases=('MO2', 'chinese_lantern'),
+            example=lambda: chinese_lantern_mo(2),
+        ),
+        _make_entry(
+            'FiniteResiduatedLattice',
+            FiniteResiduatedLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'residuated', 'substructural', 'logic', 'order'},
+            aliases=('residuated',),
+            example=_ex_finite_residuated,
+        ),
+        _make_entry(
+            'rl6_n5_plus_1',
+            rl6_n5_plus_1,
+            product_type=FiniteResiduatedLattice,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'residuated', 'substructural', 'logic', 'order'},
+            aliases=('RL6',),
         ),
     ]
 
