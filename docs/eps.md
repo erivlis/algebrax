@@ -278,6 +278,10 @@ subtraction-free non-associative quantales.
 | [EP-0263](proposals/EP-0263-matroids-geometric-lattices-and-tutte-polynomials.md)                        | Matroids, Geometric Lattices, Characteristic & Tutte Polynomials                                | ⚡ Shannon, ⚖️ Noether & 🧭 Explorer      | :material-pencil: Draft |
 | [EP-0264](proposals/EP-0264-quantales-scott-domains-and-subtraction-free-non-associative-quantales.md)   | Quantales, Scott Domains & Subtraction-Free Non-Associative Quantales                           | 🧭 Explorer, ⚖️ Noether & 🔬 Popper       | :material-pencil: Draft |
 
+---
 
+## Algebraic Hierarchy & Protocol Soundness Refinements
 
-
+| EP                                                                                                       | Title                                                                                           | Council Sponsor                           |         Status          |
+|:---------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------|:------------------------------------------|:-----------------------:|
+| [EP-0265](proposals/EP-0265-total-group-invertibility-and-group-with-zero-protocols.md)                  | Total Group Invertibility Witness & GroupWithZero Protocols                                     | ⚖️ Noether, 🧩 Russell & 🔬 Popper        | :material-check-all: Final |

@@ -175,6 +175,7 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawMalcev,
         LawModular,
         LawOrthomodular,
+        LawTotalInv,
     )
 
     law_types: tuple[type[Any], ...] = (
@@ -193,6 +194,7 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawMalcev,
         LawModular,
         LawOrthomodular,
+        LawTotalInv,
     )
     return MappingProxyType({law.__name__: law for law in law_types})
 
@@ -202,7 +204,15 @@ def _build_protocols() -> Mapping[str, type[Any]]:
     """Build immutable view of all canonical Layer-2 @runtime_checkable structure protocols."""
     from algebrax.algebra._action import ActionAlgebra
     from algebrax.algebra._field import Field
-    from algebrax.algebra._group import AddCommGroup, AddGroup, CommGroup, Group, GroupAction
+    from algebrax.algebra._group import (
+        AddCommGroup,
+        AddGroup,
+        CommGroup,
+        CommGroupWithZero,
+        Group,
+        GroupAction,
+        GroupWithZero,
+    )
     from algebrax.algebra._hopf import Bialgebra, Coalgebra, HopfAlgebra
     from algebrax.algebra._lattice import (
         BooleanAlgebra,
@@ -270,6 +280,7 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         Category,
         Coalgebra,
         CommGroup,
+        CommGroupWithZero,
         CommMonoid,
         CommRing,
         CommSemiring,
@@ -280,6 +291,7 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         GeometricVariety,
         Group,
         GroupAction,
+        GroupWithZero,
         Groupoid,
         HeytingAlgebra,
         HopfAlgebra,
@@ -354,9 +366,6 @@ def _non_inferable_protocols() -> frozenset[type[Any]]:
         'AddSemigroup',
         'OpSemigroup',
         'Quasigroup',
-        # Total-invertibility protocols: DivisionRing/Field implement partial inv (excluding 0)
-        'Group',
-        'CommGroup',
     )
     return frozenset(protos[name] for name in excluded_names if name in protos)
 
@@ -454,7 +463,7 @@ def _make_entry(
 def _infer_kind_and_domain(cls: type[Any], derived_protocols: tuple[type[Any], ...]) -> tuple[str, str]:
     """Infer a best-effort (kind, domain) pair for unregistered user-defined structures."""
     proto_names = {p.__name__ for p in derived_protocols}
-    if 'Field' in proto_names:
+    if 'Field' in proto_names or 'DivisionRing' in proto_names:
         return 'field', 'arithmetic'
     if 'HopfAlgebra' in proto_names:
         return 'hopf', 'hopf'
@@ -474,6 +483,8 @@ def _infer_kind_and_domain(cls: type[Any], derived_protocols: tuple[type[Any], .
         return 'algebra', 'algebraic'
     if 'Ring' in proto_names or 'CommRing' in proto_names:
         return 'ring', 'algebraic'
+    if 'GroupWithZero' in proto_names or 'CommGroupWithZero' in proto_names:
+        return 'group', 'group'
     if 'Lattice' in proto_names or 'BoundedLattice' in proto_names or 'CompleteLattice' in proto_names:
         return 'lattice', 'lattice'
     if 'Semiring' in proto_names:
@@ -634,6 +645,20 @@ def _ex_finite_comm_group() -> Any:
     from algebrax.group.canonical import cyclic_group
 
     return cyclic_group(4)
+
+
+def _ex_zero_adjoined_group() -> Any:
+    from algebrax.group.canonical import dihedral_group
+    from algebrax.group.finite import ZeroAdjoinedGroup
+
+    return ZeroAdjoinedGroup(dihedral_group(3))
+
+
+def _ex_zero_adjoined_comm_group() -> Any:
+    from algebrax.group.canonical import cyclic_group
+    from algebrax.group.finite import ZeroAdjoinedCommGroup
+
+    return ZeroAdjoinedCommGroup(cyclic_group(4))
 
 
 def _ex_lie_algebra() -> Any:
@@ -830,7 +855,12 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
         quaternion_group,
         symmetric_group,
     )
-    from algebrax.group.finite import FiniteCommGroup, FiniteGroup
+    from algebrax.group.finite import (
+        FiniteCommGroup,
+        FiniteGroup,
+        ZeroAdjoinedCommGroup,
+        ZeroAdjoinedGroup,
+    )
     from algebrax.lattice._families import (
         chain_lattice,
         diamond_m3,
@@ -1344,6 +1374,24 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
             domain='group',
             tags={'finite'},
             example=_ex_finite_comm_group,
+        ),
+        _make_entry(
+            'ZeroAdjoinedGroup',
+            ZeroAdjoinedGroup,
+            kind='group',
+            domain='group',
+            tags={'pointed'},
+            aliases=('G_0',),
+            example=_ex_zero_adjoined_group,
+        ),
+        _make_entry(
+            'ZeroAdjoinedCommGroup',
+            ZeroAdjoinedCommGroup,
+            kind='group',
+            domain='group',
+            tags={'pointed'},
+            aliases=('CommG_0',),
+            example=_ex_zero_adjoined_comm_group,
         ),
         _make_entry(
             'GrothendieckGroup',

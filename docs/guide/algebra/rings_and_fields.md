@@ -47,8 +47,11 @@ assert F7.mul(3, F7.inv(3)) == 1  # 3 * 5 = 15 === 1 (mod 7)
 | **`NonAssocRing[V]`** | `(HasZero[V], HasAdd[V], HasNeg[V], HasMul[V], Protocol)` | $\langle V, \mathbf{0}, +, -, \cdot \rangle$ | Additive abelian group + distributive (possibly non-associative) product |
 | **`Ring[V]`** | `(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssociative, Protocol)` | $\langle V, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$ | Associative multiplication with identity $\mathbf{1}$ and negation/subtraction |
 | **`CommRing[V]`** | `(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssociative, LawCommutative, Protocol)` | $\langle V, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$ | Commutative multiplication ($a \cdot b = b \cdot a$) |
-| **`DivisionRing[V]`** | `(HasZero[V], HasZeroPred[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], HasInv[V], Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, +, -, \mathbf{1}, \cdot, {}^{-1} \rangle$ | Non-zero multiplicative inverses ($a \cdot a^{-1} = \mathbf{1}$) |
-| **`Field[V]`** | `(HasZero[V], HasZeroPred[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], HasInv[V], Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, +, -, \mathbf{1}, \cdot, {}^{-1} \rangle$ | Commutative division ring enabling full exact linear algebra |
+| **`DivisionRing[V]`** | `(HasZero[V], HasZeroPred[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, +, -, \mathbf{1}, \cdot, {}^{-1} \rangle$ | Non-zero multiplicative inverses ($a \cdot a^{-1} = \mathbf{1}$); refines `GroupWithZero` |
+| **`Field[V]`** | `(HasZero[V], HasZeroPred[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, +, -, \mathbf{1}, \cdot, {}^{-1} \rangle$ | Commutative division ring enabling full exact linear algebra; refines `CommGroupWithZero` |
+
+!!! note "Multiplicative Units & `GroupWithZero`"
+    Because `inv(zero)` raises `ZeroDivisionError`, `DivisionRing` refines `GroupWithZero` and `Field` refines `CommGroupWithZero` rather than total `Group` / `CommGroup` (which require `LawTotalInv`). Thus `isinstance(Q, CommGroupWithZero)` is `True` while `isinstance(Q, Group)` is `False`.
 
 !!! tip "Sound Commutative Constructors"
     Generic constructions (`QuotientRing`, `MonoidAlgebra`, `GrothendieckRing`) only inherit `Ring` so they never falsely advertise `CommRing` over non-commutative bases. When your base structure is provably commutative, use **`CommQuotientRing`**, **`CommMonoidAlgebra`**, or **`CommGrothendieckRing`**, which validate commutativity at construction time and nominally witness `CommRing`.

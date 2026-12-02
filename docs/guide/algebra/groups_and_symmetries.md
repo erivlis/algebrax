@@ -51,15 +51,20 @@ assert group.signature(p) == 1  # Even permutation
 
 ## 3. Atomic Mixins & Protocol Contracts
 
-Groups extend monoids with `HasInv[V]` (multiplicative) or `HasNeg[V]` (additive) plus equational law witnesses (`LawAssociative` / `LawCommutative` or `LawAddAssociative` / `LawAddCommutative`), and provide derived division (`div(a, b) = mul(a, inv(b))`) and subtraction (`sub(a, b) = add(a, neg(b))`):
+Groups extend monoids with `HasInv[V]` (multiplicative) or `HasNeg[V]` (additive) plus equational law witnesses (`LawAssociative`, `LawCommutative`, `LawTotalInv`, or `LawAddAssociative` / `LawAddCommutative`), and provide derived division (`div(a, b) = mul(a, inv(b))`) and subtraction (`sub(a, b) = add(a, neg(b))`):
 
 | Named Protocol | Mixin Composition | Algebraic Signature | Key Operations |
 |:---------------|:------------------|:--------------------|:---------------|
-| `Group[V]` | `(HasOne[V], HasMul[V], HasInv[V], LawAssociative, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | `one`, `mul`, `inv`, `div`, `is_associative` |
-| `CommGroup[V]` | `(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | Commutative group ($a \cdot b = b \cdot a$) |
+| `Group[V]` | `(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawTotalInv, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | `one`, `mul`, `inv`, `div`, `is_associative`, `is_total_inv` |
+| `CommGroup[V]` | `(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, LawTotalInv, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | Commutative total group ($a \cdot b = b \cdot a$) |
+| `GroupWithZero[V]` | `(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, \mathbf{1}, \cdot, ^{-1} \rangle$ | Pointed monoid with absorbing `zero` and `ZeroDivisionError` on `inv(zero)` |
+| `CommGroupWithZero[V]` | `(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, \mathbf{1}, \cdot, ^{-1} \rangle$ | Commutative group with absorbing zero ($a \cdot b = b \cdot a$) |
 | `AddGroup[V]` | `(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, Protocol)` | $\langle V, \mathbf{0}, +, - \rangle$ | `zero`, `add`, `neg`, `sub`, `is_add_associative` |
 | `AddCommGroup[V]` | `(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, LawAddCommutative, Protocol)` | $\langle V, \mathbf{0}, +, - \rangle$ | Additive abelian group ($a + b = b + a$) |
 | `GroupAction[G, X]` | `(Protocol[G, X])` | $\langle G, X, \operatorname{gact} \rangle$ | Left group action $g \cdot (h \cdot x) = (gh) \cdot x$ |
+
+!!! note "Separating Total Groups from Fields & Zero-Pointed Monoids"
+    `Group` and `CommGroup` carry the `LawTotalInv` witness (`is_total_inv = True`), guaranteeing every element in the carrier is invertible. Pointed multiplicative structures such as `DivisionRing`, `Field`, `ZeroAdjoinedGroup`, and `ZeroAdjoinedCommGroup` satisfy `GroupWithZero` / `CommGroupWithZero` (raising `ZeroDivisionError` on `inv(zero)`) without claiming `Group`.
 
 ### Unboxed Sparse Vectors as an `AddCommGroup`
 
@@ -96,11 +101,19 @@ Permutations $\pi \in S_n$ are represented as bijective dictionaries `{i: pi_i}`
 - **`group.invert(p)`**: Computes the inverse bijection $\pi^{-1} = \{v: k\}$.
 - **`group.signature(p)`**: Computes the parity sign $\operatorname{sgn}(\pi) \in \{+1, -1\}$ via cycle decomposition in $O(N)$ time, powering exact symbolic determinants and exterior wedge products.
 
-For structured finite symmetry analysis, `FiniteGroup[G]` implements `Group[G]` and `FiniteCommGroup[G]` refines it for abelian groups (`CommGroup[G]`), automatically promoted across canonical constructors, centers, subgroups, quotients, and direct products (`cyclic_group`, `dihedral_group`, `quaternion_group`, `symmetric_group`, `alternating_group`, `direct_product`):
+For structured finite symmetry analysis, `FiniteGroup[G]` implements `Group[G]` and `FiniteCommGroup[G]` refines it for abelian groups (`CommGroup[G]`), automatically promoted across canonical constructors, centers, subgroups, quotients, and direct products (`cyclic_group`, `dihedral_group`, `quaternion_group`, `symmetric_group`, `alternating_group`, `direct_product`). Wrapping any group with `ZeroAdjoinedGroup` or `ZeroAdjoinedCommGroup` adjoins a disjoint absorbing zero element (`GroupWithZero` / `CommGroupWithZero`):
 
 ```python
-from algebrax.algebra import CommGroup
-from algebrax.group import FiniteCommGroup, cyclic_group, quaternion_group, symmetric_group
+from algebrax.algebra import CommGroup, CommGroupWithZero, Group, GroupWithZero
+from algebrax.group import (
+    FiniteCommGroup,
+    ZeroAdjoinedCommGroup,
+    ZeroAdjoinedGroup,
+    cyclic_group,
+    dihedral_group,
+    quaternion_group,
+    symmetric_group,
+)
 
 s3 = symmetric_group(3)
 assert s3.order == 6
@@ -118,6 +131,12 @@ q8 = quaternion_group()
 assert isinstance(q8.center(), FiniteCommGroup)
 assert isinstance(q8.quotient(q8.center()), FiniteCommGroup)
 assert isinstance(cyclic_group(4), FiniteCommGroup)
+
+# Zero-adjoined pointed groups G^0: satisfy GroupWithZero / CommGroupWithZero, not total Group
+zd3 = ZeroAdjoinedGroup(dihedral_group(3))
+zc4 = ZeroAdjoinedCommGroup(cyclic_group(4), zero='0')
+assert isinstance(zd3, GroupWithZero) and not isinstance(zd3, Group)
+assert isinstance(zc4, CommGroupWithZero) and not isinstance(zc4, CommGroup)
 ```
 
 ---
@@ -125,7 +144,13 @@ assert isinstance(cyclic_group(4), FiniteCommGroup)
 ## 4. Falsifiability: Law Verification & Counterexamples
 
 ```python
-from algebrax.verification import verify_add_comm_group_laws, verify_group_laws
+import pytest
+from algebrax.algebra import CommGroupWithZero, Group
+from algebrax.verification import (
+    verify_add_comm_group_laws,
+    verify_comm_group_with_zero_laws,
+    verify_group_laws,
+)
 
 # Positive verification: SparseVectorGroup satisfies all AddCommGroup axioms
 samples = [{}, {'x': 1.0}, {'y': -2.0}, {'x': 1.0, 'y': 3.0}]
@@ -136,12 +161,14 @@ assert all(res.values())
 res_mul = verify_group_laws(grp, [1.0, 2.0, -0.5, 4.0])
 assert all(res_mul.values())
 
-# Counterexample: (R, *) is a Monoid, but NOT a Group because 0 has no multiplicative inverse
-import pytest
 
-
-class RealMultWithZero:
+# Counterexample: (R, *) is a CommGroupWithZero, NOT a total Group (0 has no inverse)
+class RealMultWithZero(CommGroupWithZero[float]):
+    zero = 0.0
     one = 1.0
+
+    def is_zero(self, a: float) -> bool:
+        return a == 0.0
 
     def mul(self, a: float, b: float) -> float:
         return a * b
@@ -152,8 +179,11 @@ class RealMultWithZero:
         return 1.0 / a
 
 
+rwz = RealMultWithZero()
+assert isinstance(rwz, CommGroupWithZero) and not isinstance(rwz, Group)
+assert all(verify_comm_group_with_zero_laws(rwz, [0.0, 1.0, 2.0, -0.5]).values())
 with pytest.raises(ZeroDivisionError):
-    RealMultWithZero().inv(0.0)
+    rwz.inv(0.0)
 ```
 
 ---

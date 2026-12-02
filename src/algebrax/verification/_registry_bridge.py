@@ -19,7 +19,13 @@ from typing import Any
 from algebrax import registry as _registry
 from algebrax.algebra._action import ActionAlgebra
 from algebrax.algebra._field import Field, StandardField
-from algebrax.algebra._group import AddCommGroup, CommGroup, Group
+from algebrax.algebra._group import (
+    AddCommGroup,
+    CommGroup,
+    CommGroupWithZero,
+    Group,
+    GroupWithZero,
+)
 from algebrax.algebra._hopf import Bialgebra, Coalgebra, HopfAlgebra
 from algebrax.algebra._lattice import (
     BooleanAlgebra,
@@ -52,6 +58,7 @@ from algebrax.algebra._mixins import (
     LawMalcev,
     LawModular,
     LawOrthomodular,
+    LawTotalInv,
 )
 from algebrax.algebra._module import Algebra, NonAssocAlgebra
 from algebrax.algebra._non_assoc import AlternativeAlgebra, JordanAlgebra, MalcevAlgebra
@@ -83,7 +90,9 @@ from algebrax.verification._magma_group import (
     verify_boolean_algebra_laws,
     verify_bounded_lattice_laws,
     verify_comm_group_laws,
+    verify_comm_group_with_zero_laws,
     verify_group_laws,
+    verify_group_with_zero_laws,
     verify_join_semilattice_laws,
     verify_lattice_laws,
     verify_meet_semilattice_laws,
@@ -160,6 +169,8 @@ PROTOCOL_VERIFIERS: Mapping[type[Any], Callable[..., dict[str, bool]]] = Mapping
         AddCommGroup: verify_add_comm_group_laws,
         Group: verify_group_laws,
         CommGroup: verify_comm_group_laws,
+        GroupWithZero: verify_group_with_zero_laws,
+        CommGroupWithZero: verify_comm_group_with_zero_laws,
         Coalgebra: verify_coalgebra_laws,
         Bialgebra: verify_bialgebra_laws,
         HopfAlgebra: verify_hopf_algebra_laws,
@@ -262,6 +273,152 @@ def _verify_eq_ring_laws(inst: Any, samples: tuple[Any, ...], tol: float, *, com
     return res
 
 
+def _verify_law_lie(
+    instance: Any,
+    elems: tuple[Any, ...],
+    scalars: Any | None,
+    scalar_samples: Iterable[Any],
+    tol: float,
+    eq: Any,
+) -> bool:
+    if scalars is not None and tuple(scalar_samples):
+        lie_res = verify_lie_algebra_laws(
+            instance,
+            scalars,
+            tuple(scalar_samples),
+            elems,
+            tol=tol,
+            min_count=min(3, len(elems)),
+        )
+        return all(lie_res.values())
+    zero = instance.zero
+    return all(
+        eq(
+            instance.add(
+                instance.add(
+                    instance.bracket(a, instance.bracket(b, c)),
+                    instance.bracket(b, instance.bracket(c, a)),
+                ),
+                instance.bracket(c, instance.bracket(a, b)),
+            ),
+            zero,
+        )
+        for a, b, c in itertools.product(elems, repeat=3)
+    )
+
+
+def _verify_law_orthomodular(instance: Any, elems: tuple[Any, ...], eq: Any) -> bool:
+    ortho = instance.ortho
+    join = instance.join
+    meet = instance.meet
+    involution_ok = all(eq(ortho(ortho(a)), a) for a in elems)
+    antitone_ok = all(
+        eq(join(ortho(b), ortho(a)), ortho(a)) for a, b in itertools.product(elems, repeat=2) if eq(join(a, b), b)
+    )
+    bounds_ok = True
+    if hasattr(instance, 'bot') and hasattr(instance, 'top'):
+        bot = instance.bot
+        top = instance.top
+        bounds_ok = all(eq(join(a, ortho(a)), top) and eq(meet(a, ortho(a)), bot) for a in elems)
+    oml_ok = all(eq(join(a, meet(ortho(a), b)), b) for a, b in itertools.product(elems, repeat=2) if eq(join(a, b), b))
+    return involution_ok and antitone_ok and bounds_ok and oml_ok
+
+
+def _verify_law_total_inv(instance: Any, elems: tuple[Any, ...], eq: Any) -> bool:
+    one = instance.one
+    mul = instance.mul
+    inv = instance.inv
+    for a in elems:
+        try:
+            a_inv = inv(a)
+        except (ZeroDivisionError, ValueError):
+            return False
+        if not (eq(mul(a_inv, a), one) and eq(mul(a, a_inv), one)):
+            return False
+    return True
+
+
+def _verify_single_law_witness(
+    instance: Any,
+    law: type[Any],
+    elems: tuple[Any, ...],
+    *,
+    scalars: Any | None,
+    scalar_samples: Iterable[Any],
+    tol: float,
+    eq: Any,
+) -> tuple[str, bool] | None:
+    if law is LawCommutative:
+        return (
+            'LawCommutative',
+            all(eq(instance.mul(a, b), instance.mul(b, a)) for a, b in itertools.product(elems, repeat=2)),
+        )
+    if law is LawAssociative:
+        return (
+            'LawAssociative',
+            all(
+                eq(instance.mul(instance.mul(a, b), c), instance.mul(a, instance.mul(b, c)))
+                for a, b, c in itertools.product(elems, repeat=3)
+            ),
+        )
+    if law is LawAddAssociative:
+        return (
+            'LawAddAssociative',
+            all(
+                eq(instance.add(instance.add(a, b), c), instance.add(a, instance.add(b, c)))
+                for a, b, c in itertools.product(elems, repeat=3)
+            ),
+        )
+    if law is LawAddCommutative:
+        return (
+            'LawAddCommutative',
+            all(eq(instance.add(a, b), instance.add(b, a)) for a, b in itertools.product(elems, repeat=2)),
+        )
+    if law is LawIdempotent:
+        return 'LawIdempotent', all(eq(instance.add(a, a), a) for a in elems)
+    if law is LawAnticommutative:
+        zero = instance.zero
+        ok = all(eq(instance.mul(a, a), zero) for a in elems) and all(
+            eq(instance.mul(a, b), instance.neg(instance.mul(b, a))) for a, b in itertools.product(elems, repeat=2)
+        )
+        return 'LawAnticommutative', ok
+    if law is LawJordan:
+        return 'LawJordan', all(verify_jordan_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values())
+    if law is LawAlternative:
+        return (
+            'LawAlternative',
+            all(verify_alternative_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values()),
+        )
+    if law is LawMalcev:
+        return 'LawMalcev', all(verify_malcev_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values())
+    if law is LawLie:
+        return 'LawLie', _verify_law_lie(instance, elems, scalars, scalar_samples, tol, eq)
+    if law is LawModular:
+        return 'LawModular', all(verify_modular_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values())
+    if law is LawDistributive:
+        return (
+            'LawDistributive',
+            all(verify_distributive_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values()),
+        )
+    if law is LawOrthomodular:
+        return 'LawOrthomodular', _verify_law_orthomodular(instance, elems, eq)
+    if law is LawComplete:
+        return (
+            'LawComplete',
+            all(verify_complete_lattice_laws(instance, elems, tol=tol, min_count=min(1, len(elems))).values()),
+        )
+    if law is LawComplemented:
+        bot = instance.bot
+        top = instance.top
+        join = instance.join
+        meet = instance.meet
+        comp = instance.complement
+        return 'LawComplemented', all(eq(join(a, comp(a)), top) and eq(meet(a, comp(a)), bot) for a in elems)
+    if law is LawTotalInv:
+        return 'LawTotalInv', _verify_law_total_inv(instance, elems, eq)
+    return None
+
+
 def verify_law_witnesses(
     instance: Any,
     laws: Iterable[type[Any]],
@@ -285,102 +442,18 @@ def verify_law_witnesses(
     results: dict[str, bool] = {}
 
     for law in law_list:
-        if law is LawCommutative:
-            results['LawCommutative'] = all(
-                eq(instance.mul(a, b), instance.mul(b, a)) for a, b in itertools.product(elems, repeat=2)
-            )
-        elif law is LawAssociative:
-            results['LawAssociative'] = all(
-                eq(instance.mul(instance.mul(a, b), c), instance.mul(a, instance.mul(b, c)))
-                for a, b, c in itertools.product(elems, repeat=3)
-            )
-        elif law is LawAddAssociative:
-            results['LawAddAssociative'] = all(
-                eq(instance.add(instance.add(a, b), c), instance.add(a, instance.add(b, c)))
-                for a, b, c in itertools.product(elems, repeat=3)
-            )
-        elif law is LawAddCommutative:
-            results['LawAddCommutative'] = all(
-                eq(instance.add(a, b), instance.add(b, a)) for a, b in itertools.product(elems, repeat=2)
-            )
-        elif law is LawIdempotent:
-            results['LawIdempotent'] = all(eq(instance.add(a, a), a) for a in elems)
-        elif law is LawAnticommutative:
-            zero = instance.zero
-            results['LawAnticommutative'] = all(eq(instance.mul(a, a), zero) for a in elems) and all(
-                eq(instance.mul(a, b), instance.neg(instance.mul(b, a))) for a, b in itertools.product(elems, repeat=2)
-            )
-        elif law is LawJordan:
-            j_res = verify_jordan_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
-            results['LawJordan'] = all(j_res.values())
-        elif law is LawAlternative:
-            a_res = verify_alternative_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
-            results['LawAlternative'] = all(a_res.values())
-        elif law is LawMalcev:
-            m_res = verify_malcev_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
-            results['LawMalcev'] = all(m_res.values())
-        elif law is LawLie:
-            if scalars is not None and tuple(scalar_samples):
-                lie_res = verify_lie_algebra_laws(
-                    instance,
-                    scalars,
-                    tuple(scalar_samples),
-                    elems,
-                    tol=tol,
-                    min_count=min(3, len(elems)),
-                )
-                results['LawLie'] = all(lie_res.values())
-            else:
-                zero = instance.zero
-                jacobi_ok = all(
-                    eq(
-                        instance.add(
-                            instance.add(
-                                instance.bracket(a, instance.bracket(b, c)),
-                                instance.bracket(b, instance.bracket(c, a)),
-                            ),
-                            instance.bracket(c, instance.bracket(a, b)),
-                        ),
-                        zero,
-                    )
-                    for a, b, c in itertools.product(elems, repeat=3)
-                )
-                results['LawLie'] = jacobi_ok
-        elif law is LawModular:
-            mod_res = verify_modular_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
-            results['LawModular'] = all(mod_res.values())
-        elif law is LawDistributive:
-            dist_res = verify_distributive_laws(instance, elems, tol=tol, min_count=min(3, len(elems)))
-            results['LawDistributive'] = all(dist_res.values())
-        elif law is LawOrthomodular:
-            ortho = instance.ortho
-            join = instance.join
-            meet = instance.meet
-            involution_ok = all(eq(ortho(ortho(a)), a) for a in elems)
-            antitone_ok = all(
-                eq(join(ortho(b), ortho(a)), ortho(a))
-                for a, b in itertools.product(elems, repeat=2)
-                if eq(join(a, b), b)
-            )
-            bounds_ok = True
-            if hasattr(instance, 'bot') and hasattr(instance, 'top'):
-                bot = instance.bot
-                top = instance.top
-                bounds_ok = all(eq(join(a, ortho(a)), top) and eq(meet(a, ortho(a)), bot) for a in elems)
-            oml_ok = all(
-                eq(join(a, meet(ortho(a), b)), b) for a, b in itertools.product(elems, repeat=2) if eq(join(a, b), b)
-            )
-            results['LawOrthomodular'] = involution_ok and antitone_ok and bounds_ok and oml_ok
-        elif law is LawComplete:
-            comp_res = verify_complete_lattice_laws(instance, elems, tol=tol, min_count=min(1, len(elems)))
-            results['LawComplete'] = all(comp_res.values())
-        elif law is LawComplemented:
-            bot = instance.bot
-            top = instance.top
-            join = instance.join
-            meet = instance.meet
-            comp = instance.complement
-            results['LawComplemented'] = all(eq(join(a, comp(a)), top) and eq(meet(a, comp(a)), bot) for a in elems)
+        outcome = _verify_single_law_witness(
+            instance,
+            law,
+            elems,
+            scalars=scalars,
+            scalar_samples=scalar_samples,
+            tol=tol,
+            eq=eq,
+        )
+        if outcome is not None:
+            name, passed = outcome
+            results[name] = passed
 
     return results
 
@@ -413,6 +486,12 @@ def _group_fixture(grp: Any) -> StructureFixture:
     """Build a bounded fixture from a FiniteGroup's elements (up to 6 elements for fast O(n^3) tests)."""
     elems = tuple(grp.elements[:6])
     return StructureFixture(instance=grp, samples=elems)
+
+
+def _zero_adjoined_group_fixture(zgrp: Any) -> StructureFixture:
+    """Build a bounded fixture containing the adjoined zero and up to 5 base group elements."""
+    elems = (zgrp.zero, *zgrp.base_group.elements[:5])
+    return StructureFixture(instance=zgrp, samples=elems)
 
 
 def _variety_fixture(var: Any, points: tuple[tuple[Any, ...], ...] = ()) -> StructureFixture:
@@ -768,6 +847,7 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         quaternion_group,
         symmetric_group,
     )
+    from algebrax.group.finite import ZeroAdjoinedCommGroup, ZeroAdjoinedGroup
     from algebrax.lattice._families import (
         chain_lattice,
         diamond_m3,
@@ -980,6 +1060,8 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         # 5. Groups
         'FiniteGroup': lambda: _group_fixture(dihedral_group(3)),
         'FiniteCommGroup': lambda: _group_fixture(cyclic_group(4)),
+        'ZeroAdjoinedGroup': lambda: _zero_adjoined_group_fixture(ZeroAdjoinedGroup(dihedral_group(3))),
+        'ZeroAdjoinedCommGroup': lambda: _zero_adjoined_group_fixture(ZeroAdjoinedCommGroup(cyclic_group(4))),
         'GrothendieckGroup': lambda: StructureFixture(
             GrothendieckGroup(StandardSemiring(int), normalize_fn=_norm_int_pair),
             ((0, 0), (1, 0), (3, 0), (0, 2)),
@@ -1210,13 +1292,15 @@ def _dispatch_protocol(
         Field,
         Group,
         CommGroup,
+        GroupWithZero,
+        CommGroupWithZero,
         AddCommGroup,
         JordanAlgebra,
         AlternativeAlgebra,
         MalcevAlgebra,
     ):
         verifier = PROTOCOL_VERIFIERS[proto]
-        min_c = min(2 if proto in (DivisionRing, Field) else 3, len(samples))
+        min_c = min(2 if proto in (DivisionRing, Field, GroupWithZero, CommGroupWithZero) else 3, len(samples))
         return verifier(inst, samples, tol=tol, min_count=min_c)
     if proto in (Semiring, StarSemiring, KleeneAlgebra, ActionAlgebra):
         verifier = PROTOCOL_VERIFIERS[proto]

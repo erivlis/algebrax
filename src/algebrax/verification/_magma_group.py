@@ -17,10 +17,12 @@ from algebrax.algebra import (
     BooleanAlgebra,
     BoundedLattice,
     CommGroup,
+    CommGroupWithZero,
     CommMonoid,
     DistributiveLattice,
     Group,
     GroupAction,
+    GroupWithZero,
     JoinSemilattice,
     Lattice,
     Magma,
@@ -57,10 +59,11 @@ def verify_magma_laws(
     r"""Test Magma closure law: $\forall a, b \in M, \ a \cdot b \in M$."""
     elements = _require_samples(samples, min_count=min_count)
     mul = magma.mul
+    none_in_carrier = any(e is None for e in elements)
     closure = True
     try:
         for a, b in itertools.product(elements, repeat=2):
-            if mul(a, b) is None:
+            if mul(a, b) is None and not none_in_carrier:
                 closure = False
                 break
     except Exception:
@@ -197,6 +200,114 @@ def verify_comm_group_laws(
     comm = True
     for a, b in itertools.combinations(elements, 2):
         if not _elements_eq(group, mul(a, b), mul(b, a), tol):
+            comm = False
+            break
+    res['mul_commutativity'] = comm
+    return res
+
+
+def verify_group_with_zero_laws(
+    gwz: GroupWithZero[V],
+    samples: Iterable[V],
+    tol: float = 1e-7,
+    min_count: int = 2,
+) -> dict[str, bool]:
+    r"""Test GroupWithZero laws: monoid laws, zero annihilation, zero predicate consistency,
+    `ZeroDivisionError` contract, and two-sided inverses / quotients for non-zero elements.
+    """
+    elements = _require_samples(samples, min_count=min_count)
+    is_zero = gwz.is_zero
+    non_zero_elements = [x for x in elements if not is_zero(x)]
+    if not non_zero_elements:
+        raise ValueError('GroupWithZero verification requires at least 1 non-zero sample element.')
+
+    res = verify_monoid_laws(gwz, elements, tol, min_count=min_count)
+    zero = gwz.zero
+    one = gwz.one
+    mul = gwz.mul
+    inv = gwz.inv
+    div = gwz.div
+
+    zero_pred_ok = bool(is_zero(zero)) and not bool(is_zero(one))
+    if zero_pred_ok:
+        for a in elements:
+            if bool(is_zero(a)) != _elements_eq(gwz, a, zero, tol):
+                zero_pred_ok = False
+                break
+
+    left_annihil = True
+    right_annihil = True
+    for a in elements:
+        if not _elements_eq(gwz, mul(zero, a), zero, tol):
+            left_annihil = False
+        if not _elements_eq(gwz, mul(a, zero), zero, tol):
+            right_annihil = False
+
+    left_inv = True
+    right_inv = True
+    quotient = True
+    for a in non_zero_elements:
+        try:
+            a_inv = inv(a)
+        except ZeroDivisionError:
+            left_inv = False
+            right_inv = False
+            continue
+        if not _elements_eq(gwz, mul(a_inv, a), one, tol):
+            left_inv = False
+        if not _elements_eq(gwz, mul(a, a_inv), one, tol):
+            right_inv = False
+        if quotient:
+            for b in non_zero_elements:
+                try:
+                    expected_div = mul(a, inv(b))
+                    actual_div = div(a, b)
+                except ZeroDivisionError:
+                    quotient = False
+                    break
+                if not _elements_eq(gwz, actual_div, expected_div, tol):
+                    quotient = False
+                    break
+
+    inv_guard = False
+    try:
+        inv(zero)
+    except ZeroDivisionError:
+        inv_guard = True
+    except Exception:
+        inv_guard = False
+
+    div_guard = False
+    try:
+        div(non_zero_elements[0], zero)
+    except ZeroDivisionError:
+        div_guard = True
+    except Exception:
+        div_guard = False
+
+    res['left_zero_annihilation'] = left_annihil
+    res['right_zero_annihilation'] = right_annihil
+    res['zero_pred_consistency'] = zero_pred_ok
+    res['nonzero_left_inverse'] = left_inv
+    res['nonzero_right_inverse'] = right_inv
+    res['nonzero_quotient_consistency'] = quotient
+    res['zero_division_guard'] = inv_guard and div_guard
+    return res
+
+
+def verify_comm_group_with_zero_laws(
+    gwz: CommGroupWithZero[V],
+    samples: Iterable[V],
+    tol: float = 1e-7,
+    min_count: int = 2,
+) -> dict[str, bool]:
+    r"""Test CommGroupWithZero laws: GroupWithZero laws plus multiplicative commutativity."""
+    elements = _require_samples(samples, min_count=min_count)
+    res = verify_group_with_zero_laws(gwz, elements, tol, min_count=min_count)
+    mul = gwz.mul
+    comm = True
+    for a, b in itertools.combinations(elements, 2):
+        if not _elements_eq(gwz, mul(a, b), mul(b, a), tol):
             comm = False
             break
     res['mul_commutativity'] = comm
@@ -639,9 +750,7 @@ def verify_grothendieck_universal_property(
     monoid_hom, factorization, difference_law = _check_monoid_map_compatibility(
         k0, target_group, monoid_map, m_elements, tol
     )
-    group_hom, equiv_inv = _check_lifted_group_homomorphism(
-        k0, target_group, monoid_map, m_elements, tol
-    )
+    group_hom, equiv_inv = _check_lifted_group_homomorphism(k0, target_group, monoid_map, m_elements, tol)
     return {
         'monoid_homomorphism': monoid_hom,
         'embedding_factorization': factorization,

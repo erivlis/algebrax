@@ -277,8 +277,10 @@ def test_generator_exhaustion_across_all_verifier_families() -> None:
         verify_affine_variety_laws,
         verify_bialgebra_laws,
         verify_category_laws,
+        verify_comm_group_with_zero_laws,
         verify_coordinate_hopf_laws,
         verify_field_laws,
+        verify_group_with_zero_laws,
         verify_hopf_algebra_laws,
         verify_kleene_algebra_laws,
         verify_padic_ultrametric_inequality,
@@ -322,6 +324,8 @@ def test_generator_exhaustion_across_all_verifier_families() -> None:
     assert all(verify_bialgebra_laws(hopf, (r for r in r_vals), (c for c in c_vals)).values())
     assert all(verify_hopf_algebra_laws(hopf, (r for r in r_vals), (c for c in c_vals)).values())
     assert all(verify_field_laws(ModularField(5), (x for x in (0, 1, 2))).values())
+    assert all(verify_group_with_zero_laws(ModularField(5), (x for x in (0, 1, 2))).values())
+    assert all(verify_comm_group_with_zero_laws(ModularField(5), (x for x in (0, 1, 2))).values())
 
     # 3. _rep: generator passed to verify_representation_homomorphism
     s3 = symmetric_group(3)

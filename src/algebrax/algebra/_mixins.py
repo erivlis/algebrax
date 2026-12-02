@@ -31,7 +31,7 @@ Algebraic Signatures:
     HasDerivation: $\langle V, \partial_i \rangle$
 
 Law Witnesses:
-    LawCommutative, LawAnticommutative, LawAssociative,
+    LawCommutative, LawAnticommutative, LawAssociative, LawTotalInv,
     LawAddAssociative, LawAddCommutative,
     LawJordan, LawAlternative, LawMalcev, LawLie, LawIdempotent,
     LawModular, LawDistributive, LawComplemented, LawOrthomodular, LawComplete
@@ -543,4 +543,14 @@ class LawComplete(Protocol):
 
     @property
     def is_complete_law(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawTotalInv(Protocol):
+    r"""Equational axiom witness: multiplicative inversion is total
+    ($\forall a \in V,\, a \cdot a^{-1} = a^{-1} \cdot a = \mathbf{1}$)."""
+
+    @property
+    def is_total_inv(self) -> Literal[True]:
         return True

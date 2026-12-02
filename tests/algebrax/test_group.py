@@ -6,17 +6,22 @@ import pytest
 
 from algebrax.algebra import (
     CommGroup,
+    CommGroupWithZero,
     Group,
+    GroupWithZero,
     HasContains,
     HasInv,
     HasMul,
     HasOne,
     LawAssociative,
     LawCommutative,
+    LawTotalInv,
 )
 from algebrax.group import (
     FiniteCommGroup,
     FiniteGroup,
+    ZeroAdjoinedCommGroup,
+    ZeroAdjoinedGroup,
     alternating_group,
     compose,
     conjugacy_classes,
@@ -28,7 +33,11 @@ from algebrax.group import (
     signature,
     symmetric_group,
 )
-from algebrax.verification import verify_group_laws
+from algebrax.verification import (
+    verify_comm_group_with_zero_laws,
+    verify_group_laws,
+    verify_group_with_zero_laws,
+)
 
 
 def test_compose() -> None:
@@ -224,3 +233,75 @@ def test_permutation_signature_rejects_non_bijections() -> None:
     # None is a valid hashable permutation domain element
     assert signature({None: None}) == 1
 
+
+def test_zero_adjoined_groups_protocols_axioms_and_validation() -> None:
+    """Verify ZeroAdjoinedGroup & ZeroAdjoinedCommGroup protocol separation, operations, and guards."""
+    d3 = dihedral_group(3)
+    c4 = cyclic_group(4)
+
+    zd3 = ZeroAdjoinedGroup(d3)
+    assert isinstance(zd3, GroupWithZero)
+    assert not isinstance(zd3, CommGroupWithZero)
+    assert not isinstance(zd3, Group)
+    assert not isinstance(zd3, CommGroup)
+    assert not isinstance(zd3, LawTotalInv)
+    assert zd3.base_group is d3
+    assert zd3.zero is None
+    assert zd3.is_zero(None) is True
+    assert zd3.is_zero(d3.one) is False
+    assert zd3.one == d3.one
+    assert zd3.name == 'D_6_0'
+
+    # Zero absorption & ZeroDivisionError guard
+    for g in d3.elements:
+        assert zd3.mul(zd3.zero, g) is None
+        assert zd3.mul(g, zd3.zero) is None
+        assert zd3.div(zd3.zero, g) is None
+    with pytest.raises(ZeroDivisionError):
+        zd3.inv(zd3.zero)
+    with pytest.raises(ZeroDivisionError):
+        zd3.div(d3.one, zd3.zero)
+    with pytest.raises(ZeroDivisionError):
+        zd3.div(zd3.zero, zd3.zero)
+
+    # Full GroupWithZero verification passes; CommGroupWithZero rejects non-abelian D_6
+    samples_d3 = (zd3.zero, *d3.elements)
+    assert all(verify_group_with_zero_laws(zd3, samples_d3).values())
+    assert verify_comm_group_with_zero_laws(zd3, samples_d3)['mul_commutativity'] is False  # type: ignore[arg-type]
+
+    # Narrowing non-abelian ZeroAdjoinedGroup fails; abelian ZeroAdjoinedGroup promotes cleanly
+    with pytest.raises(ValueError, match='not abelian'):
+        zd3.as_commutative()
+
+    zc4_raw = ZeroAdjoinedGroup(c4, zero='0', name='C_4^0')
+    zc4_narrowed = zc4_raw.as_commutative()
+    zc4 = ZeroAdjoinedCommGroup(c4, zero='0', name='C_4^0')
+    assert zc4_narrowed == zc4
+    assert hash(zc4_narrowed) == hash(zc4)
+    assert 'ZeroAdjoinedCommGroup' in repr(zc4)
+    assert isinstance(zc4, CommGroupWithZero)
+    assert isinstance(zc4, GroupWithZero)
+    assert not isinstance(zc4, Group)
+    assert not isinstance(zc4, CommGroup)
+    assert zc4.is_associative is True
+    assert zc4.is_commutative is True
+    assert zc4.inv(1) == 3
+    assert zc4.div(1, 2) == 3
+    assert zc4.div('0', 2) == '0'
+    assert all(verify_comm_group_with_zero_laws(zc4, ('0', 0, 1, 2, 3)).values())
+
+    # Raw abelian FiniteGroup is automatically promoted by ZeroAdjoinedCommGroup
+    raw_c2 = FiniteGroup(elements=(1, -1), identity=1, mul_fn=lambda a, b: a * b)
+    z_raw_c2 = ZeroAdjoinedCommGroup(raw_c2, zero=0)  # type: ignore[arg-type]
+    assert isinstance(z_raw_c2.base_group, FiniteCommGroup)
+    assert all(verify_comm_group_with_zero_laws(z_raw_c2, (0, 1, -1)).values())
+
+    # Validation guards: non-Group, zero collisions, and non-abelian ZeroAdjoinedCommGroup
+    with pytest.raises(TypeError, match='Group'):
+        ZeroAdjoinedGroup('not-a-group')  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match='collides'):
+        ZeroAdjoinedGroup(c4, zero=0)
+    with pytest.raises(ValueError, match='collides'):
+        ZeroAdjoinedGroup(c4, zero=2)
+    with pytest.raises(ValueError, match='not abelian'):
+        ZeroAdjoinedCommGroup(d3)  # type: ignore[arg-type]

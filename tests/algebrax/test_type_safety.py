@@ -164,6 +164,7 @@ def test_structural_protocol_attrs_lattice():
         BooleanAlgebra,
         BoundedLattice,
         CommGroup,
+        CommGroupWithZero,
         CommMonoid,
         CommRing,
         CompleteLattice,
@@ -172,11 +173,13 @@ def test_structural_protocol_attrs_lattice():
         Field,
         Group,
         GroupHom,
+        GroupWithZero,
         Homomorphism,
         Ideal,
         JoinSemilattice,
         KleeneAlgebra,
         Lattice,
+        LawTotalInv,
         LeftIdeal,
         LieAlgebraHom,
         LieIdeal,
@@ -223,12 +226,13 @@ def test_structural_protocol_attrs_lattice():
         'is_add_commutative',
     }
 
-    # Multiplicative chain
+    # Multiplicative chain (Total Groups vs. Pointed GroupWithZero)
     assert attrs(Magma) == {'mul'}
     assert attrs(Magma) == attrs(Semigroup)
     assert attrs(Semigroup) < attrs(Monoid) == {'one', 'mul'}
     assert attrs(Monoid) == attrs(CommMonoid)
-    assert attrs(Monoid) < attrs(Group) == {'one', 'mul', 'inv', 'div', 'is_associative'}
+    assert attrs(LawTotalInv) == {'is_total_inv'}
+    assert attrs(Monoid) < attrs(Group) == {'one', 'mul', 'inv', 'div', 'is_associative', 'is_total_inv'}
     assert attrs(Group) < attrs(CommGroup) == {
         'one',
         'mul',
@@ -236,7 +240,45 @@ def test_structural_protocol_attrs_lattice():
         'div',
         'is_associative',
         'is_commutative',
+        'is_total_inv',
     }
+    assert attrs(Monoid) < attrs(GroupWithZero) == {
+        'zero',
+        'is_zero',
+        'one',
+        'mul',
+        'inv',
+        'div',
+        'is_associative',
+    }
+    assert attrs(GroupWithZero) < attrs(CommGroupWithZero) == {
+        'zero',
+        'is_zero',
+        'one',
+        'mul',
+        'inv',
+        'div',
+        'is_associative',
+        'is_commutative',
+    }
+    assert attrs(GroupWithZero) < attrs(DivisionRing)
+    assert attrs(CommGroupWithZero) < attrs(Field)
+    assert not (attrs(Group) <= attrs(GroupWithZero))
+    assert not (attrs(Group) <= attrs(DivisionRing))
+    assert not (attrs(Group) <= attrs(Field))
+    assert not (attrs(CommGroup) <= attrs(CommGroupWithZero))
+    assert not (attrs(CommGroup) <= attrs(Field))
+    from algebrax.algebra import StandardField
+    from algebrax.group import ZeroAdjoinedCommGroup, cyclic_group
+
+    sf = StandardField(float)
+    c3 = cyclic_group(3)
+    c3_0 = ZeroAdjoinedCommGroup(c3)
+    assert isinstance(sf, (GroupWithZero, CommGroupWithZero))
+    assert not isinstance(sf, (Group, CommGroup, LawTotalInv))
+    assert isinstance(c3_0, (GroupWithZero, CommGroupWithZero))
+    assert not isinstance(c3_0, (Group, CommGroup, LawTotalInv))
+    assert isinstance(c3, (Group, CommGroup, LawTotalInv))
 
     # Abstract OpMagma/OpMonoid chain
     assert attrs(OpMagma) == {'op'}

@@ -29,11 +29,17 @@ import algebrax.registry as reg
 from algebrax.algebra import (
     AddCommMonoid,
     Band,
+    CommGroup,
+    CommGroupWithZero,
     CommMonoid,
+    Group,
+    GroupWithZero,
     LawCommutative,
+    LawTotalInv,
     OpCommMonoid,
     Semigroup,
     Semiring,
+    StandardField,
     StarSemiring,
     VectorSpace,
 )
@@ -299,6 +305,36 @@ def test_invariant_i2_popper_negative_control_false_law_fails() -> None:
     assert isinstance(fixture.instance, CliffordAlgebra)
     res = verify_law_witnesses(fixture.instance, (LawCommutative,), fixture.samples)
     assert res == {'LawCommutative': False}
+
+
+def test_invariant_i2_group_vs_group_with_zero_honesty() -> None:
+    """Registry separates Group/CommGroup (LawTotalInv) from Field/ZeroAdjoinedGroup (GroupWithZero)."""
+    assert LawTotalInv in reg.laws().values()
+    assert GroupWithZero in reg.protocols().values()
+    assert CommGroupWithZero in reg.protocols().values()
+    non_inf = reg._non_inferable_protocols()
+    assert Group not in non_inf
+    assert CommGroup not in non_inf
+
+    sf_entry = reg.get('StandardField')
+    assert CommGroupWithZero in sf_entry.protocols
+    assert GroupWithZero in sf_entry.protocols
+    assert Group not in sf_entry.protocols
+    assert CommGroup not in sf_entry.protocols
+    assert verify_law_witnesses(StandardField(float), (LawTotalInv,), (0.0, 1.0, 2.0)) == {'LawTotalInv': False}
+
+    zg_entry = reg.get('ZeroAdjoinedGroup')
+    assert zg_entry.kind == 'group'
+    assert zg_entry.domain == 'group'
+    assert GroupWithZero in zg_entry.protocols
+    assert Group not in zg_entry.protocols
+    assert LawTotalInv not in zg_entry.laws
+
+    zcg_entry = reg.get('ZeroAdjoinedCommGroup')
+    assert CommGroupWithZero in zcg_entry.protocols
+    assert GroupWithZero in zcg_entry.protocols
+    assert CommGroup not in zcg_entry.protocols
+    assert Group not in zcg_entry.protocols
 
 
 # ---------------------------------------------------------------------------

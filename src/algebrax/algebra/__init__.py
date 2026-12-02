@@ -27,8 +27,10 @@ from algebrax.algebra._group import (
     AddCommGroup,
     AddGroup,
     CommGroup,
+    CommGroupWithZero,
     Group,
     GroupAction,
+    GroupWithZero,
 )
 from algebrax.algebra._helpers import (
     fold_add,
@@ -141,6 +143,7 @@ from algebrax.algebra._mixins import (
     LawMalcev,
     LawModular,
     LawOrthomodular,
+    LawTotalInv,
 )
 from algebrax.algebra._module import (
     Algebra,
@@ -238,6 +241,7 @@ __all__ = [
     'Coalgebra',
     'CommGrothendieckRing',
     'CommGroup',
+    'CommGroupWithZero',
     'CommMonoid',
     'CommMonoidAlgebra',
     'CommQuotientRing',
@@ -261,6 +265,7 @@ __all__ = [
     'GroupAction',
     'GroupHom',
     'GroupHopfAlgebra',
+    'GroupWithZero',
     'HasAdd',
     'HasAntipode',
     'HasBasis',
@@ -318,6 +323,7 @@ __all__ = [
     'LawMalcev',
     'LawModular',
     'LawOrthomodular',
+    'LawTotalInv',
     'LeftIdeal',
     'LieAlgebraHom',
     'LieIdeal',

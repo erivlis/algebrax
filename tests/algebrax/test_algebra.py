@@ -22,17 +22,22 @@ from algebrax.algebra import (
     BooleanAlgebra,
     BoundedLattice,
     CommGroup,
+    CommGroupWithZero,
     CommMonoid,
     DistributiveLattice,
+    Field,
     Group,
     GroupAction,
+    GroupWithZero,
     JoinSemilattice,
     Lattice,
     LawComplemented,
     LawDistributive,
     LawModular,
+    LawTotalInv,
     Magma,
     MeetSemilattice,
+    ModularField,
     ModularLattice,
     Monoid,
     OpCommMonoid,
@@ -41,6 +46,7 @@ from algebrax.algebra import (
     OpSemigroup,
     Quasigroup,
     Semigroup,
+    StandardField,
     fold_add,
     fold_mul,
     fold_op,
@@ -56,10 +62,12 @@ from algebrax.verification import (
     verify_band_laws,
     verify_boolean_algebra_laws,
     verify_comm_group_laws,
+    verify_comm_group_with_zero_laws,
     verify_comm_monoid_laws,
     verify_distributive_lattice_laws,
     verify_group_action_laws,
     verify_group_laws,
+    verify_group_with_zero_laws,
     verify_join_semilattice_laws,
     verify_lattice_laws,
     verify_magma_laws,
@@ -628,3 +636,58 @@ def test_semiring_fulfills_additive_and_multiplicative_monoids():
     assert verify_add_comm_monoid_laws(s, samples)['add_commutativity'] is True
     assert verify_comm_monoid_laws(s, samples)['mul_associativity'] is True
     assert verify_comm_monoid_laws(s, samples)['mul_commutativity'] is True
+
+
+def test_group_with_zero_and_law_total_inv_separation() -> None:
+    """Fields and GroupWithZero structures satisfy CommGroupWithZero/GroupWithZero but NOT Group."""
+    q_field = StandardField(float)
+    f7 = ModularField(7)
+
+    for fld in (q_field, f7):
+        assert isinstance(fld, Field)
+        assert isinstance(fld, GroupWithZero)
+        assert isinstance(fld, CommGroupWithZero)
+        assert not isinstance(fld, Group)
+        assert not isinstance(fld, CommGroup)
+        assert not isinstance(fld, LawTotalInv)
+
+    assert all(verify_comm_group_with_zero_laws(q_field, [0.0, 1.0, 2.0, -0.5]).values())
+    assert all(verify_comm_group_with_zero_laws(f7, [0, 1, 2, 3, 5]).values())
+
+    # Total groups carry LawTotalInv and are NOT GroupWithZero
+    grp = NonZeroFloatMultiplicativeGroup()
+    assert isinstance(grp, LawTotalInv)
+    assert isinstance(grp, CommGroup)
+    assert not isinstance(grp, GroupWithZero)
+    assert not isinstance(grp, CommGroupWithZero)
+
+    # Popper falsification: broken zero annihilation, missing ZeroDivisionError, and bad nonzero inverse
+    class BrokenAnnihilationGWZ(StandardField[float]):
+        def mul(self, a: float, b: float) -> float:
+            if a == 0.0 and b != 0.0:
+                return 1.0  # Breaks 0 * b = 0
+            return a * b
+
+    res_ann = verify_group_with_zero_laws(BrokenAnnihilationGWZ(float), [0.0, 1.0, 2.0])
+    assert res_ann['left_zero_annihilation'] is False
+
+    class MissingZeroGuardGWZ(StandardField[float]):
+        def inv(self, a: float) -> float:
+            return 0.0 if a == 0.0 else 1.0 / a  # Meadow convention violates ZeroDivisionError contract
+
+    res_guard = verify_group_with_zero_laws(MissingZeroGuardGWZ(float), [0.0, 1.0, 2.0])
+    assert res_guard['zero_division_guard'] is False
+
+    class BrokenInvGWZ(StandardField[float]):
+        def inv(self, a: float) -> float:
+            if a == 0.0:
+                raise ZeroDivisionError('zero')
+            return a  # Broken nonzero inverse
+
+    res_inv = verify_group_with_zero_laws(BrokenInvGWZ(float), [0.0, 2.0, 4.0])
+    assert res_inv['nonzero_left_inverse'] is False
+    assert res_inv['nonzero_right_inverse'] is False
+
+    # Vacuity guard: samples containing only zero must raise ValueError
+    with pytest.raises(ValueError, match='non-zero'):
+        verify_group_with_zero_laws(f7, [0, 0])
