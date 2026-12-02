@@ -87,7 +87,7 @@ class LawTotalInv(Protocol):
      - **Nonzero two-sided inverses**: $\forall a \in V,\ \neg\operatorname{is\_zero}(a) \implies a \cdot a^{-1} = a^{-1} \cdot a = \mathbf{1}$ and $a / b = a \cdot b^{-1}$ when $\neg\operatorname{is\_zero}(b)$.
      - **Zero-division guard**: `is_zero(b)` MUST cause `inv(b)` and `div(a, b)` to raise `ZeroDivisionError`.
    - `class CommGroupWithZero(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, Protocol)` adding `LawCommutative` (`is_commutative -> Literal[True]`).
-3. **Concrete Pointed Unit Constructions (`src/algebrax/group/finite.py`)**:
+3. **Concrete Pointed Unit Constructions (`src/algebrax/group/pointed.py`)**:
    - `ZeroAdjoinedGroup(GroupWithZero[V | Z], Generic[V, Z])`: slotted wrapper adjoining a reflexive, disjoint absorbing zero element (default `None`) to any `Group[V]`, validating `zero` disjointness from `group.one` and `HasContains`, raising `ZeroDivisionError` on `inv(zero)` / `div(a, zero)`, and supporting `as_commutative()`.
    - `ZeroAdjoinedCommGroup(ZeroAdjoinedGroup[V, Z], CommGroupWithZero[V | Z], Generic[V, Z])`: abelian specialization strictly requiring a `CommGroup[V]` (or abelian `FiniteGroup` promoted via `as_commutative()`).
 
@@ -152,7 +152,7 @@ Implemented across:
 - `src/algebrax/algebra/_mixins.py` (`LawTotalInv`)
 - `src/algebrax/algebra/_group.py` (`Group`, `CommGroup`, `GroupWithZero`, `CommGroupWithZero`)
 - `src/algebrax/algebra/__init__.py`
-- `src/algebrax/group/finite.py` (`ZeroAdjoinedGroup`, `ZeroAdjoinedCommGroup`), `src/algebrax/group/__init__.py`
+- `src/algebrax/group/pointed.py` (`ZeroAdjoinedGroup`, `ZeroAdjoinedCommGroup`), `src/algebrax/group/__init__.py`
 - `src/algebrax/registry.py` (`_build_laws`, `_build_protocols`, `_non_inferable_protocols`, `_infer_kind_and_domain`, `_build_catalog`)
 - `src/algebrax/verification/_magma_group.py` (`verify_group_with_zero_laws`, `verify_comm_group_with_zero_laws`), `src/algebrax/verification/__init__.py`, `src/algebrax/verification/_registry_bridge.py`
 - `tests/algebrax/test_algebra.py`, `tests/algebrax/test_group.py`, `tests/algebrax/test_type_safety.py`, `tests/algebrax/test_registry_invariants.py`, `tests/algebrax/test_verification.py`
@@ -185,3 +185,4 @@ Implemented across:
     * Initial Draft authored from the architectural comparison with Lean 4 `Mathlib`'s `GroupWithZero` / `CommGroupWithZero` and Python structural protocol subtyping.
     * Promoted to `Final`: shipped `LawTotalInv`, `GroupWithZero`, `CommGroupWithZero`, `ZeroAdjoinedGroup`, `ZeroAdjoinedCommGroup`, verification oracles, registry updates, tests, and documentation guides.
     * Grand Council hardening pass: widened `zpow` to `Group[V] | GroupWithZero[V]`, eliminated phantom `TypeVar` / `Any` erasure and unsafe `verify_commutative=False` bypass on `ZeroAdjoinedGroup`/`ZeroAdjoinedCommGroup` (adding `__slots__` and zero-reflexivity guard), closed `div(0, b)` / `div(0, 0)` / zero-omitting sample blind spots in `verify_group_with_zero_laws`, `verify_division_ring_laws`, and `verify_law_witnesses(LawTotalInv)`.
+    * Extracted `ZeroAdjoinedGroup` and `ZeroAdjoinedCommGroup` from `src/algebrax/group/finite.py` into dedicated `src/algebrax/group/pointed.py` (keeping `algebrax.group` public exports unchanged).

@@ -2,8 +2,9 @@
 Group Theory, Finite Groups, Coset Decompositions, and Permutation Symmetries.
 
 Modules:
-    - finite: `FiniteGroup`, `FiniteCommGroup`, `ZeroAdjoinedGroup`, `ZeroAdjoinedCommGroup`,
-      `conjugacy_classes`, subgroups, cosets, double cosets, quotients.
+    - finite: `FiniteGroup`, `FiniteCommGroup`, `conjugacy_classes`, subgroups, cosets,
+      double cosets, quotients.
+    - pointed: `ZeroAdjoinedGroup`, `ZeroAdjoinedCommGroup` (general pointed $G^0$ groups with zero).
     - canonical: Concrete finite groups (`cyclic_group`, `dihedral_group`, `quaternion_group`,
       `symmetric_group`, `alternating_group`, `direct_product`).
     - permutation: Sparse mapping permutation utilities (`compose`, `invert`, `signature`).
@@ -39,11 +40,13 @@ from algebrax.group.canonical import (
 from algebrax.group.finite import (
     FiniteCommGroup,
     FiniteGroup,
-    ZeroAdjoinedCommGroup,
-    ZeroAdjoinedGroup,
     conjugacy_classes,
 )
 from algebrax.group.permutation import compose, invert, signature
+from algebrax.group.pointed import (
+    ZeroAdjoinedCommGroup,
+    ZeroAdjoinedGroup,
+)
 
 __all__ = [
     'AddCommGroup',

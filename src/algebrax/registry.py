@@ -649,14 +649,14 @@ def _ex_finite_comm_group() -> Any:
 
 def _ex_zero_adjoined_group() -> Any:
     from algebrax.group.canonical import dihedral_group
-    from algebrax.group.finite import ZeroAdjoinedGroup
+    from algebrax.group.pointed import ZeroAdjoinedGroup
 
     return ZeroAdjoinedGroup(dihedral_group(3))
 
 
 def _ex_zero_adjoined_comm_group() -> Any:
     from algebrax.group.canonical import cyclic_group
-    from algebrax.group.finite import ZeroAdjoinedCommGroup
+    from algebrax.group.pointed import ZeroAdjoinedCommGroup
 
     return ZeroAdjoinedCommGroup(cyclic_group(4))
 
@@ -858,6 +858,8 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
     from algebrax.group.finite import (
         FiniteCommGroup,
         FiniteGroup,
+    )
+    from algebrax.group.pointed import (
         ZeroAdjoinedCommGroup,
         ZeroAdjoinedGroup,
     )

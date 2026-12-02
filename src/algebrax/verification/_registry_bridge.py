@@ -849,7 +849,7 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         quaternion_group,
         symmetric_group,
     )
-    from algebrax.group.finite import ZeroAdjoinedCommGroup, ZeroAdjoinedGroup
+    from algebrax.group.pointed import ZeroAdjoinedCommGroup, ZeroAdjoinedGroup
     from algebrax.lattice._families import (
         chain_lattice,
         diamond_m3,
