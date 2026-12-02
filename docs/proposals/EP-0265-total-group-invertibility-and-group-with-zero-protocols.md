@@ -88,15 +88,15 @@ class LawTotalInv(Protocol):
      - **Zero-division guard**: `is_zero(b)` MUST cause `inv(b)` and `div(a, b)` to raise `ZeroDivisionError`.
    - `class CommGroupWithZero(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, Protocol)` adding `LawCommutative` (`is_commutative -> Literal[True]`).
 3. **Concrete Pointed Unit Constructions (`src/algebrax/group/finite.py`)**:
-   - `ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z])`: adjoins a disjoint absorbing zero element (default `None`) to any `Group[V]`, validating `zero` disjointness from `group.one` and `HasContains`, raising `ZeroDivisionError` on `inv(zero)` / `div(a, zero)`, and supporting `as_commutative()`.
-   - `ZeroAdjoinedCommGroup(ZeroAdjoinedGroup[V, Z], CommGroupWithZero[Any], Generic[V, Z])`: abelian specialization requiring a `CommGroup[V]` (or abelian `FiniteGroup` promoted via `as_commutative()`).
+   - `ZeroAdjoinedGroup(GroupWithZero[V | Z], Generic[V, Z])`: slotted wrapper adjoining a reflexive, disjoint absorbing zero element (default `None`) to any `Group[V]`, validating `zero` disjointness from `group.one` and `HasContains`, raising `ZeroDivisionError` on `inv(zero)` / `div(a, zero)`, and supporting `as_commutative()`.
+   - `ZeroAdjoinedCommGroup(ZeroAdjoinedGroup[V, Z], CommGroupWithZero[V | Z], Generic[V, Z])`: abelian specialization strictly requiring a `CommGroup[V]` (or abelian `FiniteGroup` promoted via `as_commutative()`).
 
-Resulting runtime subtyping relations:
-- `DivisionRing <: GroupWithZero`
-- `Field <: CommGroupWithZero <: GroupWithZero`
-- `ZeroAdjoinedGroup <: GroupWithZero` and `ZeroAdjoinedCommGroup <: CommGroupWithZero`
-- `not issubclass(DivisionRing, Group)`, `not issubclass(Field, Group)`, `not issubclass(Field, CommGroup)`
-- `not issubclass(GroupWithZero, Group)`, `not issubclass(CommGroupWithZero, CommGroup)`
+Resulting runtime subtyping and protocol-attribute relations (noting Python raises `TypeError` on `issubclass()` for property-bearing `@runtime_checkable` protocols):
+- `attrs(GroupWithZero) < attrs(DivisionRing)` and `isinstance(d, GroupWithZero)` for every `DivisionRing` instance `d`.
+- `attrs(CommGroupWithZero) < attrs(Field)` and `isinstance(f, CommGroupWithZero)` for every `Field` instance `f`.
+- `isinstance(ZeroAdjoinedGroup(g), GroupWithZero)` and `isinstance(ZeroAdjoinedCommGroup(cg), CommGroupWithZero)`.
+- `not (attrs(Group) <= attrs(GroupWithZero))`, `not (attrs(Group) <= attrs(DivisionRing))`, `not (attrs(CommGroup) <= attrs(Field))`.
+- `not isinstance(f, Group)`, `not isinstance(f, CommGroup)`, `not isinstance(ZeroAdjoinedGroup(g), Group)`.
 
 ### 3. Registry & Structural Inference (`src/algebrax/registry.py`)
 
@@ -184,3 +184,4 @@ Implemented across:
 * **2026-12-02:**
     * Initial Draft authored from the architectural comparison with Lean 4 `Mathlib`'s `GroupWithZero` / `CommGroupWithZero` and Python structural protocol subtyping.
     * Promoted to `Final`: shipped `LawTotalInv`, `GroupWithZero`, `CommGroupWithZero`, `ZeroAdjoinedGroup`, `ZeroAdjoinedCommGroup`, verification oracles, registry updates, tests, and documentation guides.
+    * Grand Council hardening pass: widened `zpow` to `Group[V] | GroupWithZero[V]`, eliminated phantom `TypeVar` / `Any` erasure and unsafe `verify_commutative=False` bypass on `ZeroAdjoinedGroup`/`ZeroAdjoinedCommGroup` (adding `__slots__` and zero-reflexivity guard), closed `div(0, b)` / `div(0, 0)` / zero-omitting sample blind spots in `verify_group_with_zero_laws`, `verify_division_ring_laws`, and `verify_law_witnesses(LawTotalInv)`.

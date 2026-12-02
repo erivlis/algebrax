@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Generic, Literal, TypeVar
+from typing import Any, Generic, Literal, TypeVar, cast
 
 from algebrax.algebra._group import CommGroup, CommGroupWithZero, Group, GroupWithZero
 from algebrax.algebra._mixins import HasContains
@@ -71,7 +71,7 @@ def _is_commutative(elements: Sequence[G], mul: Callable[[G, G], G]) -> bool:
 @dataclass(frozen=True)
 class FiniteGroup(Group[G], HasContains[G], Generic[G]):
     r"""Concrete finite group $\langle G, \mathbf{1}, \cdot, ^{-1} \rangle$ inheriting `Group[G]`
-    (`HasOne`, `HasMul`, `HasInv`, `LawAssociative`) and `HasContains[G]`.
+    (`HasOne`, `HasMul`, `HasInv`, `LawAssociative`, `LawTotalInv`) and `HasContains[G]`.
 
     Algebraic Signature:
         $\langle G, e, \cdot, ^{-1} \rangle$ with $|G| < \infty$, associative `mul`, two-sided `one`, and `inv`.
@@ -544,7 +544,8 @@ class FiniteGroup(Group[G], HasContains[G], Generic[G]):
 @dataclass(frozen=True)
 class FiniteCommGroup(FiniteGroup[G], CommGroup[G], Generic[G]):
     r"""Concrete finite abelian group $\langle G, \mathbf{1}, \cdot, ^{-1} \rangle$ inheriting
-    `FiniteGroup[G]` and `CommGroup[G]` (`HasOne`, `HasMul`, `HasInv`, `LawAssociative`, `LawCommutative`).
+    `FiniteGroup[G]` and `CommGroup[G]` (`HasOne`, `HasMul`, `HasInv`, `LawAssociative`,
+    `LawCommutative`, `LawTotalInv`).
 
     Algebraic Signature:
         $\langle G, e, \cdot, ^{-1} \rangle$ with $|G| < \infty$ and $a \cdot b = b \cdot a$.
@@ -631,7 +632,7 @@ class FiniteCommGroup(FiniteGroup[G], CommGroup[G], Generic[G]):
         return f'FiniteCommGroup({label}order={self.order})'
 
 
-class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
+class ZeroAdjoinedGroup(GroupWithZero[V | Z], Generic[V, Z]):
     r"""Group $G$ adjoined with a disjoint absorbing zero element $G^0 = G \cup \{\mathbf{0}\}$.
 
     Implements `GroupWithZero` (`HasZero`, `HasZeroPred`, `HasOne`, `HasMul`, `HasInv`,
@@ -662,11 +663,16 @@ class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
         Pointed unit groups $G^0$, projective scaling factors, Brandt semigroup bases, and pure `GroupWithZero` models.
     """
 
+    __slots__ = ('_group', '_name', '_zero')
+    _group: Group[V]
+    _zero: Z
+    _name: str
+
     def __init__(
         self,
         group: Group[V],
         *,
-        zero: Any = None,
+        zero: Z = cast(Any, None),
         name: str = '',
     ) -> None:
         if not isinstance(group, Group):
@@ -680,10 +686,18 @@ class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
                 in_group = False
             if in_group:
                 raise ValueError(f'Adjoined zero {zero!r} collides with an element of base group.')
-        self._group: Group[V] = group
-        self._zero: Any = zero
+        object.__setattr__(self, '_group', group)
+        object.__setattr__(self, '_zero', zero)
+        if not self.is_zero(self._zero):
+            raise ValueError(f'Adjoined zero {zero!r} fails reflexivity (is_zero(zero) is False).')
         base_name = getattr(group, 'name', '')
-        self._name: str = name or (f'{base_name}_0' if base_name else '')
+        object.__setattr__(self, '_name', name or (f'{base_name}_0' if base_name else ''))
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise AttributeError(f'{type(self).__name__} is immutable; cannot set attribute {name!r}.')
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError(f'{type(self).__name__} is immutable; cannot delete attribute {name!r}.')
 
     @property
     def base_group(self) -> Group[V]:
@@ -696,11 +710,11 @@ class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
         return self._name
 
     @property
-    def zero(self) -> Any:
+    def zero(self) -> Z:
         """Adjoined absorbing zero element."""
         return self._zero
 
-    def is_zero(self, a: Any) -> bool:
+    def is_zero(self, a: V | Z) -> bool:
         """Return True iff `a` equals the adjoined zero element."""
         if self._zero is None:
             return a is None
@@ -711,25 +725,25 @@ class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
         """Multiplicative identity element delegated from `base_group.one`."""
         return self._group.one
 
-    def mul(self, a: Any, b: Any) -> Any:
+    def mul(self, a: V | Z, b: V | Z) -> V | Z:
         r"""Multiply elements with zero absorption $\mathbf{0} \cdot x = x \cdot \mathbf{0} = \mathbf{0}$."""
         if self.is_zero(a) or self.is_zero(b):
             return self._zero
-        return self._group.mul(a, b)
+        return self._group.mul(cast(V, a), cast(V, b))
 
-    def inv(self, a: Any) -> Any:
+    def inv(self, a: V | Z) -> V:
         r"""Invert non-zero elements via `base_group.inv(a)`; raise `ZeroDivisionError` on zero."""
         if self.is_zero(a):
             raise ZeroDivisionError('Zero element has no multiplicative inverse in ZeroAdjoinedGroup.')
-        return self._group.inv(a)
+        return self._group.inv(cast(V, a))
 
-    def div(self, a: Any, b: Any) -> Any:
+    def div(self, a: V | Z, b: V | Z) -> V | Z:
         r"""Divide $a$ by $b$ ($a \cdot b^{-1}$) for non-zero $b$; raise `ZeroDivisionError` when `is_zero(b)`."""
         if self.is_zero(b):
             raise ZeroDivisionError('Division by zero in ZeroAdjoinedGroup.')
         if self.is_zero(a):
             return self._zero
-        return self._group.div(a, b)
+        return self._group.div(cast(V, a), cast(V, b))
 
     def as_commutative(self) -> ZeroAdjoinedCommGroup[V, Z]:
         """Narrow to `ZeroAdjoinedCommGroup[V, Z]` if base group is commutative; raise `ValueError` otherwise."""
@@ -740,7 +754,6 @@ class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
                 self._group,
                 zero=self._zero,
                 name=self._name,
-                verify_commutative=False,
             )
         if hasattr(self._group, 'as_commutative'):
             comm_base = self._group.as_commutative()  # type: ignore[attr-defined]
@@ -748,7 +761,6 @@ class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
                 comm_base,
                 zero=self._zero,
                 name=self._name,
-                verify_commutative=False,
             )
         raise ValueError(f'Base group {self._group!r} is not commutative and cannot be narrowed.')
 
@@ -765,7 +777,7 @@ class ZeroAdjoinedGroup(GroupWithZero[Any], Generic[V, Z]):
         return f'{type(self).__name__}({label}zero={self._zero!r}, base_group={self._group!r})'
 
 
-class ZeroAdjoinedCommGroup(ZeroAdjoinedGroup[V, Z], CommGroupWithZero[Any], Generic[V, Z]):
+class ZeroAdjoinedCommGroup(ZeroAdjoinedGroup[V, Z], CommGroupWithZero[V | Z], Generic[V, Z]):
     r"""Commutative group adjoined with a disjoint absorbing zero element $G^0 = G \cup \{\mathbf{0}\}$.
 
     Refines `ZeroAdjoinedGroup` with `CommGroupWithZero` (`LawAssociative`, `LawCommutative`),
@@ -794,15 +806,16 @@ class ZeroAdjoinedCommGroup(ZeroAdjoinedGroup[V, Z], CommGroupWithZero[Any], Gen
         Abelian pointed unit groups $A^0$, field multiplicative skeletons, and commutative `CommGroupWithZero` models.
     """
 
+    __slots__ = ()
+
     def __init__(
         self,
         group: CommGroup[V],
         *,
-        zero: Any = None,
+        zero: Z = cast(Any, None),
         name: str = '',
-        verify_commutative: bool = True,
     ) -> None:
-        if verify_commutative and not isinstance(group, CommGroup):
+        if not isinstance(group, CommGroup):
             if hasattr(group, 'as_commutative'):
                 group = group.as_commutative()  # type: ignore[attr-defined]
             else:

@@ -691,3 +691,56 @@ def test_group_with_zero_and_law_total_inv_separation() -> None:
     # Vacuity guard: samples containing only zero must raise ValueError
     with pytest.raises(ValueError, match='non-zero'):
         verify_group_with_zero_laws(f7, [0, 0])
+
+    # zpow works seamlessly on GroupWithZero (Fields & ZeroAdjoinedCommGroup)
+    assert zpow(q_field, 2.0, 3) == pytest.approx(8.0)
+    assert zpow(q_field, 2.0, -3) == pytest.approx(0.125)
+    assert zpow(q_field, 0.0, 0) == pytest.approx(1.0)
+    assert zpow(q_field, 0.0, 4) == pytest.approx(0.0)
+    with pytest.raises(ZeroDivisionError):
+        zpow(q_field, 0.0, -2)
+
+    from algebrax.group import ZeroAdjoinedCommGroup, cyclic_group
+    from algebrax.verification import verify_division_ring_laws
+
+    zc4 = ZeroAdjoinedCommGroup(cyclic_group(4))
+    assert zpow(zc4, 1, -1) == 3
+    assert zpow(zc4, None, 0) == 0
+    assert zpow(zc4, None, 2) is None
+    with pytest.raises(ZeroDivisionError):
+        zpow(zc4, None, -1)
+
+    # Hardened Popper controls: broken div(0, b), broken div(0, 0), and zero-omitting 0*0!=0
+    class BrokenZeroNumeratorDivGWZ(StandardField[float]):
+        def div(self, a: float, b: float) -> float:
+            if b == 0.0:
+                raise ZeroDivisionError('zero')
+            if a == 0.0:
+                return 1.0  # Breaks 0 / b = 0
+            return a / b
+
+    assert (
+        verify_group_with_zero_laws(BrokenZeroNumeratorDivGWZ(float), [0.0, 1.0, 2.0])['nonzero_quotient_consistency']
+        is False
+    )
+
+    class BrokenZeroOverZeroGWZ(StandardField[float]):
+        def div(self, a: float, b: float) -> float:
+            if a == 0.0:
+                return 0.0  # Bug: checked numerator before denominator, so 0/0 does not raise
+            if b == 0.0:
+                raise ZeroDivisionError('zero')
+            return a / b
+
+    assert verify_group_with_zero_laws(BrokenZeroOverZeroGWZ(float), [0.0, 1.0, 2.0])['zero_division_guard'] is False
+    assert verify_division_ring_laws(BrokenZeroOverZeroGWZ(float), [0.0, 1.0, 2.0])['zero_division_guard'] is False
+
+    class BrokenZeroTimesZeroGWZ(StandardField[float]):
+        def mul(self, a: float, b: float) -> float:
+            if a == 0.0 and b == 0.0:
+                return 1.0  # Breaks 0 * 0 = 0 even when samples omit 0.0
+            return a * b
+
+    res_omit_zero = verify_group_with_zero_laws(BrokenZeroTimesZeroGWZ(float), [1.0, 2.0])
+    assert res_omit_zero['left_zero_annihilation'] is False
+    assert res_omit_zero['right_zero_annihilation'] is False

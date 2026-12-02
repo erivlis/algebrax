@@ -322,6 +322,7 @@ def test_invariant_i2_group_vs_group_with_zero_honesty() -> None:
     assert Group not in sf_entry.protocols
     assert CommGroup not in sf_entry.protocols
     assert verify_law_witnesses(StandardField(float), (LawTotalInv,), (0.0, 1.0, 2.0)) == {'LawTotalInv': False}
+    assert verify_law_witnesses(StandardField(float), (LawTotalInv,), (1.0, 2.0)) == {'LawTotalInv': False}
 
     zg_entry = reg.get('ZeroAdjoinedGroup')
     assert zg_entry.kind == 'group'

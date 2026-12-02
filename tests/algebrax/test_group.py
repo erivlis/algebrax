@@ -296,12 +296,18 @@ def test_zero_adjoined_groups_protocols_axioms_and_validation() -> None:
     assert isinstance(z_raw_c2.base_group, FiniteCommGroup)
     assert all(verify_comm_group_with_zero_laws(z_raw_c2, (0, 1, -1)).values())
 
-    # Validation guards: non-Group, zero collisions, and non-abelian ZeroAdjoinedCommGroup
+    # Validation guards: non-Group, zero collisions, NaN reflexivity, __slots__, and non-abelian ZeroAdjoinedCommGroup
     with pytest.raises(TypeError, match='Group'):
         ZeroAdjoinedGroup('not-a-group')  # type: ignore[arg-type]
     with pytest.raises(ValueError, match='collides'):
         ZeroAdjoinedGroup(c4, zero=0)
     with pytest.raises(ValueError, match='collides'):
         ZeroAdjoinedGroup(c4, zero=2)
+    with pytest.raises(ValueError, match='reflexivity'):
+        ZeroAdjoinedGroup(c4, zero=float('nan'))
+    with pytest.raises(AttributeError):
+        zd3.extra_attr = 1  # type: ignore[attr-defined]
     with pytest.raises(ValueError, match='not abelian'):
         ZeroAdjoinedCommGroup(d3)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        ZeroAdjoinedCommGroup(d3, verify_commutative=False)  # type: ignore[call-overload]

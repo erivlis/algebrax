@@ -43,6 +43,7 @@ from algebrax.algebra._lattice import (
     ResiduatedLattice,
 )
 from algebrax.algebra._mixins import (
+    HasZero,
     LawAddAssociative,
     LawAddCommutative,
     LawAlternative,
@@ -328,7 +329,8 @@ def _verify_law_total_inv(instance: Any, elems: tuple[Any, ...], eq: Any) -> boo
     one = instance.one
     mul = instance.mul
     inv = instance.inv
-    for a in elems:
+    probe_elems = (instance.zero, *elems) if isinstance(instance, HasZero) else elems
+    for a in probe_elems:
         try:
             a_inv = inv(a)
         except (ZeroDivisionError, ValueError):

@@ -5,7 +5,7 @@ Polymorphic algebraic helpers for exponentiation, scalar multiples, and sequence
 from collections.abc import Iterable
 from typing import TypeVar
 
-from algebrax.algebra._group import AddGroup, Group
+from algebrax.algebra._group import AddGroup, Group, GroupWithZero
 from algebrax.algebra._monoid import AddMonoid, Monoid, OpMonoid
 
 V = TypeVar('V')
@@ -41,16 +41,19 @@ def power(monoid: Monoid[V] | OpMonoid[V], a: V, n: int) -> V:
     return res
 
 
-def zpow(group: Group[V], a: V, n: int) -> V:
-    r"""Compute the integer power $a^z$ for any $z \in \mathbb{Z}$ in a Group.
+def zpow(group: Group[V] | GroupWithZero[V], a: V, n: int) -> V:
+    r"""Compute the integer power $a^z$ for any $z \in \mathbb{Z}$ in a `Group` or `GroupWithZero`.
 
     Args:
-        group: Group instance.
+        group: `Group` or `GroupWithZero` instance (including `DivisionRing` and `Field`).
         a: Base element.
         n: Integer exponent ($n \in \mathbb{Z}$).
 
     Returns:
-        $a^n \in V$, where $a^{-k} = (a^{-1})^k$.
+        $a^n \in V$, where $a^0 = \mathbf{1}$ and $a^{-k} = (a^{-1})^k$.
+
+    Raises:
+        ZeroDivisionError: In a `GroupWithZero` when `group.is_zero(a)` and $n < 0$.
     """
     if n >= 0:
         return power(group, a, n)

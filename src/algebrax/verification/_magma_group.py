@@ -206,6 +206,98 @@ def verify_comm_group_laws(
     return res
 
 
+def _check_zero_division_guard(
+    inv: Callable[[Any], Any],
+    div: Callable[[Any, Any], Any],
+    zero: Any,
+    non_zero_sample: Any,
+) -> bool:
+    """Verify inv(0), div(a, 0), and div(0, 0) all raise ZeroDivisionError."""
+    for call in (
+        lambda: inv(zero),
+        lambda: div(non_zero_sample, zero),
+        lambda: div(zero, zero),
+    ):
+        try:
+            call()
+        except ZeroDivisionError:
+            continue
+        except Exception:
+            return False
+        return False
+    return True
+
+
+def _check_gwz_annihilation(
+    gwz: GroupWithZero[V],
+    elements: list[V],
+    tol: float,
+) -> tuple[bool, bool]:
+    zero = gwz.zero
+    mul = gwz.mul
+    left_annihil = True
+    right_annihil = True
+    for a in (zero, *elements):
+        try:
+            if not _elements_eq(gwz, mul(zero, a), zero, tol):
+                left_annihil = False
+        except Exception:
+            left_annihil = False
+        try:
+            if not _elements_eq(gwz, mul(a, zero), zero, tol):
+                right_annihil = False
+        except Exception:
+            right_annihil = False
+    return left_annihil, right_annihil
+
+
+def _check_gwz_inverses_and_quotients(
+    gwz: GroupWithZero[V],
+    non_zero_elements: list[V],
+    tol: float,
+) -> tuple[bool, bool, bool]:
+    zero = gwz.zero
+    one = gwz.one
+    mul = gwz.mul
+    inv = gwz.inv
+    div = gwz.div
+    is_zero = gwz.is_zero
+
+    left_inv = True
+    right_inv = True
+    for a in non_zero_elements:
+        try:
+            a_inv = inv(a)
+        except Exception:
+            left_inv = False
+            right_inv = False
+            continue
+        if not _elements_eq(gwz, mul(a_inv, a), one, tol):
+            left_inv = False
+        if not _elements_eq(gwz, mul(a, a_inv), one, tol):
+            right_inv = False
+
+    quotient = True
+    for a in (zero, *non_zero_elements):
+        if not quotient:
+            break
+        a_is_zero = bool(is_zero(a))
+        for b in non_zero_elements:
+            try:
+                expected_div = mul(a, inv(b))
+                actual_div = div(a, b)
+            except Exception:
+                quotient = False
+                break
+            if not _elements_eq(gwz, actual_div, expected_div, tol):
+                quotient = False
+                break
+            if a_is_zero and not _elements_eq(gwz, actual_div, zero, tol):
+                quotient = False
+                break
+    return left_inv, right_inv, quotient
+
+
 def verify_group_with_zero_laws(
     gwz: GroupWithZero[V],
     samples: Iterable[V],
@@ -223,67 +315,16 @@ def verify_group_with_zero_laws(
 
     res = verify_monoid_laws(gwz, elements, tol, min_count=min_count)
     zero = gwz.zero
-    one = gwz.one
-    mul = gwz.mul
-    inv = gwz.inv
-    div = gwz.div
 
-    zero_pred_ok = bool(is_zero(zero)) and not bool(is_zero(one))
+    zero_pred_ok = bool(is_zero(zero)) and not bool(is_zero(gwz.one))
     if zero_pred_ok:
         for a in elements:
             if bool(is_zero(a)) != _elements_eq(gwz, a, zero, tol):
                 zero_pred_ok = False
                 break
 
-    left_annihil = True
-    right_annihil = True
-    for a in elements:
-        if not _elements_eq(gwz, mul(zero, a), zero, tol):
-            left_annihil = False
-        if not _elements_eq(gwz, mul(a, zero), zero, tol):
-            right_annihil = False
-
-    left_inv = True
-    right_inv = True
-    quotient = True
-    for a in non_zero_elements:
-        try:
-            a_inv = inv(a)
-        except ZeroDivisionError:
-            left_inv = False
-            right_inv = False
-            continue
-        if not _elements_eq(gwz, mul(a_inv, a), one, tol):
-            left_inv = False
-        if not _elements_eq(gwz, mul(a, a_inv), one, tol):
-            right_inv = False
-        if quotient:
-            for b in non_zero_elements:
-                try:
-                    expected_div = mul(a, inv(b))
-                    actual_div = div(a, b)
-                except ZeroDivisionError:
-                    quotient = False
-                    break
-                if not _elements_eq(gwz, actual_div, expected_div, tol):
-                    quotient = False
-                    break
-
-    inv_guard = False
-    try:
-        inv(zero)
-    except ZeroDivisionError:
-        inv_guard = True
-    except Exception:
-        inv_guard = False
-
-    div_guard = False
-    try:
-        div(non_zero_elements[0], zero)
-    except ZeroDivisionError:
-        div_guard = True
-    except Exception:
-        div_guard = False
+    left_annihil, right_annihil = _check_gwz_annihilation(gwz, elements, tol)
+    left_inv, right_inv, quotient = _check_gwz_inverses_and_quotients(gwz, non_zero_elements, tol)
 
     res['left_zero_annihilation'] = left_annihil
     res['right_zero_annihilation'] = right_annihil
@@ -291,7 +332,7 @@ def verify_group_with_zero_laws(
     res['nonzero_left_inverse'] = left_inv
     res['nonzero_right_inverse'] = right_inv
     res['nonzero_quotient_consistency'] = quotient
-    res['zero_division_guard'] = inv_guard and div_guard
+    res['zero_division_guard'] = _check_zero_division_guard(gwz.inv, gwz.div, zero, non_zero_elements[0])
     return res
 
 

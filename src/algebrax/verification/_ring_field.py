@@ -23,6 +23,7 @@ from algebrax.algebra._ideals import Ideal
 from algebrax.algebra._quotient import QuotientRing
 from algebrax.verification._common import _require_samples, semiring_elements_equal
 from algebrax.verification._magma_group import (
+    _check_zero_division_guard,
     _elements_eq,
     verify_add_comm_group_laws,
     verify_add_comm_monoid_laws,
@@ -144,19 +145,11 @@ def verify_division_ring_laws(
                     quotient = False
                     break
 
-    # Contract invariant: division by zero raises ZeroDivisionError
-    zero_div_raised = False
-    try:
-        inv(zero)
-    except ZeroDivisionError:
-        zero_div_raised = True
-    except Exception:
-        zero_div_raised = False
-
+    # Contract invariant: inv(0), div(a, 0), and div(0, 0) raise ZeroDivisionError
     res['left_inverse'] = left_inv
     res['right_inverse'] = right_inv
     res['quotient_consistency'] = quotient
-    res['zero_division_guard'] = zero_div_raised
+    res['zero_division_guard'] = _check_zero_division_guard(inv, div, zero, non_zero_elements[0])
     return res
 
 
