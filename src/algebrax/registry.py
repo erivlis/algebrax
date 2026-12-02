@@ -166,6 +166,7 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawAnticommutative,
         LawAssociative,
         LawCommutative,
+        LawComplemented,
         LawComplete,
         LawDistributive,
         LawIdempotent,
@@ -183,6 +184,7 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawAnticommutative,
         LawAssociative,
         LawCommutative,
+        LawComplemented,
         LawComplete,
         LawDistributive,
         LawIdempotent,
@@ -355,9 +357,6 @@ def _non_inferable_protocols() -> frozenset[type[Any]]:
         # Total-invertibility protocols: DivisionRing/Field implement partial inv (excluding 0)
         'Group',
         'CommGroup',
-        # Excluded-middle complement protocols: MV-algebras share HasComplement with involutive
-        # negation (a (+) ~a = top) rather than Boolean excluded middle (a v ~a = top)
-        'BooleanAlgebra',
     )
     return frozenset(protos[name] for name in excluded_names if name in protos)
 

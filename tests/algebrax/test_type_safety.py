@@ -356,6 +356,7 @@ def test_structural_protocol_attrs_lattice():
         'complement',
         'is_modular_law',
         'is_distributive_law',
+        'is_complemented_law',
     }
     assert attrs(DistributiveLattice) < attrs(BooleanAlgebra)
 

@@ -537,6 +537,10 @@ def verify_heyting_laws(
     res['double_negation_inflationary'] = dn_infl
     res['double_negation_idempotent'] = dn_idem
     res['double_negation_meet_homomorphism'] = dn_meet
+
+    dn_fn = getattr(alg, 'double_negation', None)
+    if callable(dn_fn):
+        res['double_negation_consistency'] = all(semiring_elements_equal(dn_fn(a), neg(neg(a)), tol) for a in elements)
     return res
 
 
@@ -547,7 +551,8 @@ def verify_mv_algebra_laws(
     min_count: int = 2,
 ) -> dict[str, bool]:
     r"""Verify Chang/Wajsberg MV-algebra axioms: bounded distributive lattice, commutative monoid
-    $(\odot, \mathbf{1})$, involutive negation, Wajsberg axiom, and $\odot \dashv \to$ residuation.
+    $(\odot, \mathbf{1})$, involutive negation, Chang negation-implication link, Wajsberg axiom,
+    and $\odot \dashv \to$ residuation.
     """
     elements = _resolve_lattice_samples(alg, samples, min_count=min_count)
     res = verify_bounded_lattice_laws(alg, elements, tol=tol, min_count=min_count)
@@ -573,6 +578,10 @@ def verify_mv_algebra_laws(
     mul_comm = all(eq(mul(a, b), mul(b, a)) for a, b in itertools.product(elements, repeat=2))
     mul_id = eq(one, top) and all(eq(mul(a, one), a) and eq(mul(one, a), a) for a in elements)
     neg_inv = eq(comp(bot), top) and eq(comp(top), bot) and all(eq(comp(comp(a)), a) for a in elements)
+    neg_imp_link = all(
+        eq(comp(a), implies(a, bot)) and eq(mul(a, b), comp(implies(a, comp(b))))
+        for a, b in itertools.product(elements, repeat=2)
+    )
     wajsberg = all(
         eq(implies(implies(a, b), b), implies(implies(b, a), a)) and eq(implies(implies(a, b), b), join(a, b))
         for a, b in itertools.product(elements, repeat=2)
@@ -587,6 +596,7 @@ def verify_mv_algebra_laws(
     res['mul_commutativity'] = mul_comm
     res['mul_identity'] = mul_id
     res['negation_involution'] = neg_inv
+    res['negation_implication_consistency'] = neg_imp_link
     res['wajsberg_join_axiom'] = wajsberg
     res['implication_residuation'] = residuation
     res['de_morgan_duality'] = de_morgan
@@ -689,6 +699,12 @@ def verify_orthomodular_laws(
     res['orthomodular_law'] = oml
     res['sasaki_adjunction'] = sasaki_adj
     res['compatibility_symmetry'] = compat_sym
+
+    commutes_fn = getattr(alg, 'commutes', None)
+    if callable(commutes_fn):
+        res['compatibility_consistency'] = all(
+            bool(commutes_fn(a, b)) == comm(a, b) for a, b in itertools.product(elements, repeat=2)
+        )
     return res
 
 
@@ -699,8 +715,9 @@ def verify_residuated_lattice_laws(
     min_count: int = 2,
 ) -> dict[str, bool]:
     r"""Verify residuated lattice axioms: bounded lattice, associative monoid $(\cdot, \mathbf{1})$,
-    bilateral Galois residuation ($a \cdot x \le b \iff x \le a \backslash b$ and
-    $x \cdot b \le a \iff x \le a / b$), and join preservation.
+    bottom annihilation ($\bot \cdot a = a \cdot \bot = \bot$), bilateral Galois residuation
+    ($a \cdot x \le b \iff x \le a \backslash b$ and $x \cdot b \le a \iff x \le a / b$),
+    and join preservation.
     """
     elements = _resolve_lattice_samples(alg, samples, min_count=min_count)
     res = verify_bounded_lattice_laws(alg, elements, tol=tol, min_count=min_count)
@@ -708,6 +725,7 @@ def verify_residuated_lattice_laws(
     join = alg.join
     mul = alg.mul
     one = alg.one
+    bot = alg.bot
     ldiv = alg.ldiv
     rdiv = alg.rdiv
 
@@ -719,6 +737,7 @@ def verify_residuated_lattice_laws(
 
     mul_assoc = all(eq(mul(mul(a, b), c), mul(a, mul(b, c))) for a, b, c in itertools.product(elements, repeat=3))
     mul_id = all(eq(mul(a, one), a) and eq(mul(one, a), a) for a in elements)
+    bot_annihil = all(eq(mul(bot, a), bot) and eq(mul(a, bot), bot) for a in elements)
     left_res = all(leq(mul(a, x), b) == leq(x, ldiv(a, b)) for a, b, x in itertools.product(elements, repeat=3))
     right_res = all(leq(mul(x, b), a) == leq(x, rdiv(a, b)) for a, b, x in itertools.product(elements, repeat=3))
     preserves_join = all(
@@ -728,6 +747,7 @@ def verify_residuated_lattice_laws(
 
     res['mul_associativity'] = mul_assoc
     res['mul_identity'] = mul_id
+    res['bottom_annihilation'] = bot_annihil
     res['left_residuation'] = left_res
     res['right_residuation'] = right_res
     res['mul_preserves_join'] = preserves_join

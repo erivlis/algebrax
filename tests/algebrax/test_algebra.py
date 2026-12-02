@@ -28,6 +28,7 @@ from algebrax.algebra import (
     GroupAction,
     JoinSemilattice,
     Lattice,
+    LawComplemented,
     LawDistributive,
     LawModular,
     Magma,
@@ -407,7 +408,7 @@ def test_group_action():
 # =============================================================================
 
 
-class SetSubsetBooleanAlgebra(LawModular, LawDistributive):
+class SetSubsetBooleanAlgebra(LawModular, LawDistributive, LawComplemented):
     """
     Power set Boolean algebra over a fixed universe U = frozenset({1, 2, 3}).
     Unboxed carrier is frozenset[int].

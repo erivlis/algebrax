@@ -5,7 +5,7 @@ Provides zero-dependency exact implementations of:
 - `FiniteHeytingAlgebra` & `alexandroff_locale`: Intuitionistic Heyting algebras and finite locales
   $\mathcal{O}(P)$ with $O(1)$ precomputed relative pseudo-complements and Glivenko Boolean skeletons.
 - `LukasiewiczMVAlgebra`: Chang MV-algebras over continuous $[0, 1]$ (`float`), exact rationals
-  (`Fraction`), or finite chains $\L_n$, bridging `algebrax.semiring.logic.LukasiewiczSemiring`.
+  (`Fraction`), or finite chains $\text{Ł}_n$, bridging `algebrax.semiring.logic.LukasiewiczSemiring`.
 - `FiniteOrtholattice` & `FiniteOrthomodularLattice`: Birkhoff-von Neumann ortholattices with
   constructive Benzene $O_6$ failure witnesses, Foulis-Holland quantum compatibility, Sasaki
   projections/hooks, and spin-1/2 $MO_k$ quantum logic lattices.
@@ -31,7 +31,7 @@ from algebrax.algebra._lattice import (
 from algebrax.algebra._mixins import LawComplete, LawOrthomodular
 from algebrax.lattice._families import chain_lattice
 from algebrax.lattice._finite import FiniteLattice
-from algebrax.lattice._galois import tarski_fixpoints
+from algebrax.lattice._galois import ClosureOperator, GaloisConnection, tarski_fixpoints
 from algebrax.lattice._poset import FinitePoset
 from algebrax.semiring.logic import LukasiewiczSemiring
 
@@ -81,6 +81,8 @@ class FiniteHeytingAlgebra(HeytingAlgebra[T], LawComplete, Generic[T]):
         - `double_negation(a)`: Lawvere-Tierney double-negation closure $\neg\neg a$.
         - `is_boolean()`: Decides whether excluded middle ($a \vee \neg a = \top$) holds identically.
         - `boolean_skeleton()`: Regular elements $\{ a \mid \neg\neg a = a \}$ via Knaster-Tarski fixpoints.
+        - `double_negation_closure()`: Moore `ClosureOperator[T]` for $a \mapsto \neg\neg a$.
+        - `residuation_connection(a)`: Monotone `GaloisConnection[T, T]` for $(a \wedge -) \dashv (a \to -)$.
 
     Properties:
         HeytingAlgebra, CompleteLattice, DistributiveLattice, ModularLattice, BoundedLattice.
@@ -124,7 +126,8 @@ class FiniteHeytingAlgebra(HeytingAlgebra[T], LawComplete, Generic[T]):
             )
 
         n = len(lattice)
-        up = lattice._poset._up_masks
+        down = lattice._poset._down_masks
+        down_to_idx = {m: idx for idx, m in enumerate(down)}
         jm = lattice._join_idx
         mm = lattice._meet_idx
         bot_idx = lattice._bot_idx
@@ -135,11 +138,12 @@ class FiniteHeytingAlgebra(HeytingAlgebra[T], LawComplete, Generic[T]):
             row: list[int] = []
             mm_a = mm[ia]
             for ib in range(n):
-                acc = bot_idx
+                down_b = down[ib]
+                mask = 0
                 for ix in range(n):
-                    if (up[mm_a[ix]] >> ib) & 1:
-                        acc = jm[acc][ix]
-                row.append(acc)
+                    if (down_b >> mm_a[ix]) & 1:
+                        mask |= 1 << ix
+                row.append(down_to_idx[mask])
             imp_rows.append(tuple(row))
 
         imp_idx = tuple(imp_rows)
@@ -234,6 +238,19 @@ class FiniteHeytingAlgebra(HeytingAlgebra[T], LawComplete, Generic[T]):
         """
         return tarski_fixpoints(self._lattice, self.double_negation)
 
+    def double_negation_closure(self) -> ClosureOperator[T]:
+        r"""Return the Glivenko double-negation map $a \mapsto \neg\neg a$ as a `ClosureOperator[T]`."""
+        dn_idx = tuple(self._neg_idx[self._neg_idx[ia]] for ia in range(len(self._neg_idx)))
+        return ClosureOperator._from_idx(self._lattice.poset, dn_idx)
+
+    def residuation_connection(self, a: T) -> GaloisConnection[T, T]:
+        r"""Return the Heyting Galois adjunction $(a \wedge -) \dashv (a \to -) : H \rightleftarrows H$."""
+        ia = self._lattice._poset._require_index(a)
+        poset = self._lattice.poset
+        conn: GaloisConnection[T, T] = GaloisConnection.__new__(GaloisConnection)
+        conn._init_internal(poset, poset, self._lattice._meet_idx[ia], self._imp_idx[ia])
+        return conn
+
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, FiniteHeytingAlgebra):
             return NotImplemented
@@ -326,7 +343,7 @@ def heyting_chain(n: int) -> FiniteHeytingAlgebra[int]:
 
 
 class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
-    r"""Chang MV-algebra for Lukasiewicz logic over $[0, 1]$, exact rationals, or finite chains $\L_n$.
+    r"""Chang MV-algebra for Lukasiewicz logic over $[0, 1]$, exact rationals, or finite chains $\text{Ł}_n$.
 
     Algebraic Signature:
         $\langle V, \max, \min, 0, 1, \odot, 1, \to, \neg \rangle$
@@ -334,7 +351,7 @@ class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
     Carrier:
         - Continuous float mode (`exact=False, steps=None`): $[0.0, 1.0] \subset \mathbb{R}$.
         - Exact rational mode (`exact=True, steps=None`): $[0, 1] \cap \mathbb{Q}$ (`Fraction`).
-        - Discrete finite-chain mode (`steps=n`): $\L_n = \{ k / n \mid 0 \le k \le n \}$ (`Fraction`).
+        - Discrete finite-chain mode (`steps=n`): $\text{Ł}_n = \{ k / n \mid 0 \le k \le n \}$ (`Fraction`).
 
     Operations:
         - `join(a, b)` = $\max(a, b)$, `meet(a, b)` = $\min(a, b)$.
@@ -350,7 +367,7 @@ class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
         and exact residuation $a \odot x \le b \iff x \le a \to b$.
 
     Applications:
-        Lukasiewicz many-valued logic, exact rational fuzzy reasoning, discrete $\L_n$ chains,
+        Lukasiewicz many-valued logic, exact rational fuzzy reasoning, discrete $\text{Ł}_n$ chains,
         and Mundici categorical equivalence with Abelian $\ell$-groups.
     """
 
@@ -362,7 +379,7 @@ class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
         Args:
             exact: If `True`, operate on exact `fractions.Fraction` values in $[0, 1]$.
             steps: Optional positive integer $n \ge 1$ restricting the carrier to the exact
-                discrete finite chain $\L_n = \{ k / n \mid 0 \le k \le n \}$ (always uses
+                discrete finite chain $\text{Ł}_n = \{ k / n \mid 0 \le k \le n \}$ (always uses
                 exact `Fraction` values to eliminate floating-point grid drift).
 
         Raises:
@@ -405,7 +422,7 @@ class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
         Args:
             semiring: Optional `LukasiewiczSemiring` instance (validated if provided).
             exact: Use exact `Fraction` arithmetic over $[0, 1]$.
-            steps: Optional discrete chain resolution $n \ge 1$ for $\L_n$.
+            steps: Optional discrete chain resolution $n \ge 1$ for $\text{Ł}_n$.
 
         Raises:
             TypeError: If `semiring` is provided and is not a `LukasiewiczSemiring`.
@@ -425,12 +442,12 @@ class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
 
     @property
     def steps(self) -> int | None:
-        r"""Discrete chain denominator $n$ for $\L_n$, or `None` for continuous $[0, 1]$."""
+        r"""Discrete chain denominator $n$ for $\text{Ł}_n$, or `None` for continuous $[0, 1]$."""
         return self._steps
 
     @property
     def elements(self) -> tuple[V, ...]:
-        r"""Finite carrier tuple for discrete $\L_n$ chains.
+        r"""Finite carrier tuple for discrete $\text{Ł}_n$ chains.
 
         Raises:
             AttributeError: On continuous $[0, 1]$ algebras with infinitely many elements.
@@ -453,6 +470,26 @@ class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
     def one(self) -> V:
         r"""Multiplicative identity $\mathbf{1} = \top = 1$ for strong conjunction $\odot$."""
         return self._top
+
+    def __bool__(self) -> bool:
+        return True
+
+    def __len__(self) -> int:
+        if self._elements is None:
+            raise TypeError('Continuous LukasiewiczMVAlgebra has infinitely many elements.')
+        return len(self._elements)
+
+    def __contains__(self, item: object) -> bool:
+        try:
+            self._validate(item)
+        except (TypeError, ValueError):
+            return False
+        return True
+
+    def __iter__(self) -> Iterator[V]:
+        if self._elements is None:
+            raise TypeError('Continuous LukasiewiczMVAlgebra cannot be iterated; carrier is infinite.')
+        return iter(self._elements)
 
     def _validate(self, value: Any) -> Any:
         """Validate and normalize a carrier value into the active domain."""
@@ -575,7 +612,7 @@ class LukasiewiczMVAlgebra(MVAlgebra[V], Generic[V]):
     def _repr_latex_(self) -> str:
         if self._steps is not None:
             return (
-                rf'$$\L_{{{self._steps}}} = '
+                rf'$$\text{{Ł}}_{{{self._steps}}} = '
                 rf'\langle \{{k/{self._steps}\}}, \max, \min, 0, 1, \odot, \to, \neg \rangle$$'
             )
         if self._exact:
@@ -639,12 +676,14 @@ class FiniteOrtholattice(Ortholattice[T], LawComplete, Generic[T]):
             ortho_map: Total mapping assigning each lattice element $a$ to $a^\perp$.
 
         Raises:
-            TypeError: If `lattice` is not a `FiniteLattice`.
+            TypeError: If `lattice` is not a `FiniteLattice` or `ortho_map` is not a `Mapping`.
             ValueError: If `ortho_map` is incomplete, contains unknown elements, or violates
                 any orthocomplementation axiom.
         """
         if not isinstance(lattice, FiniteLattice):
             raise TypeError(f'Expected FiniteLattice, got {type(lattice).__name__}.')
+        if not isinstance(ortho_map, Mapping):
+            raise TypeError(f'ortho_map must be a Mapping, got {type(ortho_map).__name__}.')
 
         elems = lattice.elements
         n = len(elems)
@@ -686,17 +725,17 @@ class FiniteOrtholattice(Ortholattice[T], LawComplete, Generic[T]):
                     f'join={elems[jm[i][oi]]!r}, meet={elems[mm[i][oi]]!r}.'
                 )
 
-        # Validate order-reversing antitonicity: i <= j => ortho(j) <= ortho(i)
-        for i in range(n):
-            up_i = up[i]
-            oi = ortho_idx[i]
-            for j in range(n):
-                if ((up_i >> j) & 1) and not ((up[ortho_idx[j]] >> oi) & 1):
-                    raise ValueError(
-                        f'Orthocomplement violates antitonicity for {elems[i]!r} <= {elems[j]!r}: '
-                        f'ortho({elems[j]!r})={elems[ortho_idx[j]]!r} is not <= '
-                        f'ortho({elems[i]!r})={elems[oi]!r}.'
-                    )
+        # Validate order-reversing antitonicity over Hasse covers (equivalent by transitivity)
+        for u, v in lattice.covers():
+            iu = idx_of[u]
+            iv = idx_of[v]
+            ou = ortho_idx[iu]
+            ov = ortho_idx[iv]
+            if not ((up[ov] >> ou) & 1):
+                raise ValueError(
+                    f'Orthocomplement violates antitonicity for {u!r} <= {v!r}: '
+                    f'ortho({v!r})={elems[ov]!r} is not <= ortho({u!r})={elems[ou]!r}.'
+                )
 
         self._lattice = lattice
         self._ortho_idx = ortho_idx
@@ -782,16 +821,20 @@ class FiniteOrtholattice(Ortholattice[T], LawComplete, Generic[T]):
 
         witness: tuple[T, T, T] | None = None
         for ia in range(n):
-            strict_up = up[ia] & ~(1 << ia)
-            if strict_up == 0:
+            rem = up[ia] & ~(1 << ia)
+            if rem == 0:
                 continue
             oa = oi[ia]
-            for ib in range(n):
-                if (strict_up >> ib) & 1:
-                    rhs = jm[ia][mm[oa][ib]]
-                    if rhs != ib:
-                        witness = (elems[ia], elems[ib], elems[rhs])
-                        break
+            jm_a = jm[ia]
+            mm_oa = mm[oa]
+            while rem:
+                lsb = rem & -rem
+                ib = lsb.bit_length() - 1
+                rhs = jm_a[mm_oa[ib]]
+                if rhs != ib:
+                    witness = (elems[ia], elems[ib], elems[rhs])
+                    break
+                rem ^= lsb
             if witness is not None:
                 break
 
@@ -811,8 +854,12 @@ class FiniteOrtholattice(Ortholattice[T], LawComplete, Generic[T]):
         """
         if isinstance(self, FiniteOrthomodularLattice):
             return self
-        ortho_dict = {e: self.ortho(e) for e in self.elements}
-        return FiniteOrthomodularLattice(self._lattice, ortho_dict)
+        return FiniteOrthomodularLattice._from_validated(
+            self._lattice,
+            self._ortho_idx,
+            o6_computed=self._o6_computed,
+            o6_cache=self._o6_cache,
+        )
 
     def commutes(self, a: T, b: T) -> bool:
         r"""Quantum compatibility relation $a \mathbin{C} b \iff a = (a \wedge b) \vee (a \wedge b^\perp)$."""
@@ -889,7 +936,8 @@ class FiniteOrthomodularLattice(FiniteOrtholattice[T], LawOrthomodular, Generic[
     Operations:
         Inherits all complete lattice, orthocomplement, quantum compatibility (`commutes`),
         Sasaki implication (`sasaki_hook`), and Sasaki projection (`sasaki_projection`) operations
-        from `FiniteOrtholattice[T]`, plus the verified `LawOrthomodular` witness.
+        from `FiniteOrtholattice[T]`, exposes `sasaki_connection(a)` ($\varphi_a \dashv (a \to_S -)$),
+        and declares `LawOrthomodular`.
 
     Properties:
         OrthomodularLattice, Ortholattice, CompleteLattice, BoundedLattice; satisfies symmetric
@@ -906,7 +954,7 @@ class FiniteOrthomodularLattice(FiniteOrtholattice[T], LawOrthomodular, Generic[
         """Construct and certify a FiniteOrthomodularLattice.
 
         Raises:
-            TypeError: If `lattice` is not a `FiniteLattice`.
+            TypeError: If `lattice` is not a `FiniteLattice` or `ortho_map` is not a `Mapping`.
             ValueError: If `ortho_map` violates orthocomplementation or orthomodularity.
         """
         super().__init__(lattice, ortho_map)
@@ -917,6 +965,47 @@ class FiniteOrthomodularLattice(FiniteOrtholattice[T], LawOrthomodular, Generic[
                 f'Ortholattice is not orthomodular: for {a!r} <= {b!r}, '
                 f'a v (a^perp ^ b) = {rhs!r} != {b!r} (O6 witness {witness!r}).'
             )
+
+    @classmethod
+    def _from_validated(
+        cls,
+        lattice: FiniteLattice[T],
+        ortho_idx: tuple[int, ...],
+        *,
+        o6_computed: bool = False,
+        o6_cache: tuple[T, T, T] | None = None,
+    ) -> FiniteOrthomodularLattice[T]:
+        """Construct a certified FiniteOrthomodularLattice from a pre-validated ortholattice."""
+        obj = cls.__new__(cls)
+        obj._lattice = lattice
+        obj._ortho_idx = ortho_idx
+        obj._o6_computed = o6_computed
+        obj._o6_cache = o6_cache
+        obj._hash_cache = None
+        witness = obj.find_o6_witness()
+        if witness is not None:
+            a, b, rhs = witness
+            raise ValueError(
+                f'Ortholattice is not orthomodular: for {a!r} <= {b!r}, '
+                f'a v (a^perp ^ b) = {rhs!r} != {b!r} (O6 witness {witness!r}).'
+            )
+        return obj
+
+    def sasaki_connection(self, a: T) -> GaloisConnection[T, T]:
+        r"""Return the Sasaki Galois adjunction $\varphi_a \dashv (a \to_S -) : L \rightleftarrows L$."""
+        ia = self._lattice._poset._require_index(a)
+        oa = self._ortho_idx[ia]
+        n = len(self._lattice)
+        mm_a = self._lattice._meet_idx[ia]
+        jm_oa = self._lattice._join_idx[oa]
+        mm = self._lattice._meet_idx
+        jm = self._lattice._join_idx
+        lower_idx = tuple(mm_a[jm_oa[ix]] for ix in range(n))
+        upper_idx = tuple(jm[oa][mm[ia][ix]] for ix in range(n))
+        poset = self._lattice.poset
+        conn: GaloisConnection[T, T] = GaloisConnection.__new__(GaloisConnection)
+        conn._init_internal(poset, poset, lower_idx, upper_idx)
+        return conn
 
 
 def benzene_o6() -> FiniteOrtholattice[str]:
@@ -1031,6 +1120,9 @@ class FiniteResiduatedLattice(ResiduatedLattice[T], LawComplete, Generic[T]):
         - `rdiv(a, b)`: Exact right residual $a / b = \bigvee \{ x \mid x \cdot b \le a \}$.
         - `is_integral()`: Returns `True` iff $\mathbf{1} = \top$.
         - `is_commutative_monoid()`: Returns `True` iff $a \cdot b = b \cdot a$ identically.
+        - `left_residuation_connection(a)` / `right_residuation_connection(b)`:
+          Monotone `GaloisConnection[T, T]` witnesses for $(a \cdot -) \dashv (a \backslash -)$
+          and $(- \cdot b) \dashv (- / b)$.
 
     Properties:
         ResiduatedLattice, CompleteLattice, BoundedLattice, Associative Monoid.
@@ -1070,12 +1162,14 @@ class FiniteResiduatedLattice(ResiduatedLattice[T], LawComplete, Generic[T]):
             one: Monoid identity element belonging to `lattice`.
 
         Raises:
-            TypeError: If `lattice` is not a `FiniteLattice`.
+            TypeError: If `lattice` is not a `FiniteLattice` or `mul_table` is not a `Mapping`.
             ValueError: If `one` is not in `lattice`, `mul_table` is incomplete/invalid, or
                 monoid/join-preservation axioms fail.
         """
         if not isinstance(lattice, FiniteLattice):
             raise TypeError(f'Expected FiniteLattice, got {type(lattice).__name__}.')
+        if not isinstance(mul_table, Mapping):
+            raise TypeError(f'mul_table must be a Mapping, got {type(mul_table).__name__}.')
 
         elems = lattice.elements
         n = len(elems)
@@ -1172,26 +1266,27 @@ class FiniteResiduatedLattice(ResiduatedLattice[T], LawComplete, Generic[T]):
     ) -> tuple[tuple[tuple[int, ...], ...], tuple[tuple[int, ...], ...]]:
         """Auto-derive exact left and right Galois residuals over a finite lattice."""
         n = len(lattice.elements)
-        jm = lattice._join_idx
-        up = lattice._poset._up_masks
-        bot_idx = lattice._bot_idx
+        down = lattice._poset._down_masks
+        down_to_idx = {m: idx for idx, m in enumerate(down)}
 
         ldiv_rows: list[tuple[int, ...]] = []
         rdiv_rows: list[tuple[int, ...]] = []
         for ia in range(n):
             mul_a = mul_idx[ia]
+            down_a = down[ia]
             l_row: list[int] = []
             r_row: list[int] = []
             for ib in range(n):
-                l_acc = bot_idx
-                r_acc = bot_idx
+                down_b = down[ib]
+                l_mask = 0
+                r_mask = 0
                 for ix in range(n):
-                    if (up[mul_a[ix]] >> ib) & 1:
-                        l_acc = jm[l_acc][ix]
-                    if (up[mul_idx[ix][ib]] >> ia) & 1:
-                        r_acc = jm[r_acc][ix]
-                l_row.append(l_acc)
-                r_row.append(r_acc)
+                    if (down_b >> mul_a[ix]) & 1:
+                        l_mask |= 1 << ix
+                    if (down_a >> mul_idx[ix][ib]) & 1:
+                        r_mask |= 1 << ix
+                l_row.append(down_to_idx[l_mask])
+                r_row.append(down_to_idx[r_mask])
             ldiv_rows.append(tuple(l_row))
             rdiv_rows.append(tuple(r_row))
         return tuple(ldiv_rows), tuple(rdiv_rows)
@@ -1280,6 +1375,25 @@ class FiniteResiduatedLattice(ResiduatedLattice[T], LawComplete, Generic[T]):
     def is_commutative_monoid(self) -> bool:
         r"""Return `True` iff monoid multiplication is commutative ($a \cdot b = b \cdot a$)."""
         return self._is_commutative_cache
+
+    def left_residuation_connection(self, a: T) -> GaloisConnection[T, T]:
+        r"""Return the left Galois adjunction $(a \cdot -) \dashv (a \backslash -) : L \rightleftarrows L$."""
+        ia = self._lattice._poset._require_index(a)
+        poset = self._lattice.poset
+        conn: GaloisConnection[T, T] = GaloisConnection.__new__(GaloisConnection)
+        conn._init_internal(poset, poset, self._mul_idx[ia], self._ldiv_idx[ia])
+        return conn
+
+    def right_residuation_connection(self, b: T) -> GaloisConnection[T, T]:
+        r"""Return the right Galois adjunction $(- \cdot b) \dashv (- / b) : L \rightleftarrows L$."""
+        ib = self._lattice._poset._require_index(b)
+        n = len(self._lattice)
+        lower_idx = tuple(self._mul_idx[ix][ib] for ix in range(n))
+        upper_idx = tuple(self._rdiv_idx[ia][ib] for ia in range(n))
+        poset = self._lattice.poset
+        conn: GaloisConnection[T, T] = GaloisConnection.__new__(GaloisConnection)
+        conn._init_internal(poset, poset, lower_idx, upper_idx)
+        return conn
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, FiniteResiduatedLattice):

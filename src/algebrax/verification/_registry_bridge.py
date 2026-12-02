@@ -43,6 +43,7 @@ from algebrax.algebra._mixins import (
     LawAnticommutative,
     LawAssociative,
     LawCommutative,
+    LawComplemented,
     LawComplete,
     LawDistributive,
     LawIdempotent,
@@ -373,6 +374,13 @@ def verify_law_witnesses(
         elif law is LawComplete:
             comp_res = verify_complete_lattice_laws(instance, elems, tol=tol, min_count=min(1, len(elems)))
             results['LawComplete'] = all(comp_res.values())
+        elif law is LawComplemented:
+            bot = instance.bot
+            top = instance.top
+            join = instance.join
+            meet = instance.meet
+            comp = instance.complement
+            results['LawComplemented'] = all(eq(join(a, comp(a)), top) and eq(meet(a, comp(a)), bot) for a in elems)
 
     return results
 

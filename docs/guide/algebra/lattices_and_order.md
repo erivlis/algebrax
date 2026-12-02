@@ -38,7 +38,7 @@ assert lattice.meet(clock_a, clock_b) == {'node_1': 2, 'node_2': 1}
 
 Order-theoretic structures are composed from orthogonal operation mixins (`HasJoin`, `HasMeet`, `HasBounds`,
 `HasComplement`, plus `HasImplication` and `HasOrthocomplement` for Heyting and orthomodular logics) and equational
-**law witnesses** (`LawModular`, `LawDistributive`, `LawOrthomodular`, `LawComplete`):
+**law witnesses** (`LawModular`, `LawDistributive`, `LawComplemented`, `LawOrthomodular`, `LawComplete`):
 
 | Named Protocol | Mixin Composition | Algebraic Signature | Defining Axioms |
 |:---------------|:------------------|:--------------------|:----------------|
@@ -49,20 +49,20 @@ Order-theoretic structures are composed from orthogonal operation mixins (`HasJo
 | `DistributiveLattice[V]` | `(HasJoin[V], HasMeet[V], LawModular, LawDistributive, Protocol)` | $\langle V, \vee, \wedge \rangle$ | $a \wedge (b \vee c) = (a \wedge b) \vee (a \wedge c)$ |
 | `BoundedLattice[V]` | `(HasJoin[V], HasMeet[V], HasBounds[V], Protocol)` | $\langle V, \vee, \wedge, \bot, \top \rangle$ | Identity bounds: $a \vee \bot = a, \ a \wedge \top = a$ |
 | `CompleteLattice[V]` | `(HasJoin[V], HasMeet[V], HasBounds[V], LawComplete, Protocol)` | $\langle V, \vee, \wedge, \bot, \top, \bigvee, \bigwedge \rangle$ | Every subset has a supremum and infimum (`join_all`, `meet_all`) |
-| `BooleanAlgebra[V]` | `(HasJoin[V], HasMeet[V], HasBounds[V], HasComplement[V], LawModular, LawDistributive, Protocol)` | $\langle V, \vee, \wedge, \bot, \top, \neg \rangle$ | Complements: $a \vee \neg a = \top, \ a \wedge \neg a = \bot$ |
+| `BooleanAlgebra[V]` | `(HasJoin[V], HasMeet[V], HasBounds[V], HasComplement[V], LawModular, LawDistributive, LawComplemented, Protocol)` | $\langle V, \vee, \wedge, \bot, \top, \neg \rangle$ | Complements: $a \vee \neg a = \top, \ a \wedge \neg a = \bot$ |
 
 ### Power-Set Boolean Algebra Over Native `frozenset`
 
 Operations (`join`, `meet`, ...) alone cannot prove an equational law, so `ModularLattice`, `DistributiveLattice`, and
-`BooleanAlgebra` also require **law witnesses** (`LawModular`, `LawDistributive`). Declaring a witness is a promise
-that the structure obeys the law; it is what stops the non-modular pentagon $N_5$ from passing as a distributive
-lattice at runtime.
+`BooleanAlgebra` also require **law witnesses** (`LawModular`, `LawDistributive`, `LawComplemented`). Declaring a
+witness is a promise that the structure obeys the law; it is what stops the non-modular pentagon $N_5$ from passing as
+a distributive lattice, or an MV-chain from passing as a Boolean algebra, at runtime.
 
 ```python
-from algebrax.algebra import BooleanAlgebra, LawDistributive, LawModular
+from algebrax.algebra import BooleanAlgebra, LawComplemented, LawDistributive, LawModular
 
 
-class PowerSetAlgebra(LawModular, LawDistributive):
+class PowerSetAlgebra(LawModular, LawDistributive, LawComplemented):
     """Boolean algebra over subsets of a finite universe U."""
 
     def __init__(self, universe: frozenset[int]) -> None:
@@ -304,7 +304,7 @@ each backed by a flat `@runtime_checkable` protocol and exact zero-dependency co
 | Logic Family | Protocol | Concrete Structure(s) | Key Dropped Classical Axiom | Canonical Landmark |
 | :--- | :--- | :--- | :--- | :--- |
 | **Intuitionistic / Pointless Topology** | `HeytingAlgebra` | `FiniteHeytingAlgebra`, `alexandroff_locale` | Excluded middle $a \vee \neg a = \top$ | $H_3$ (`heyting_chain(3)`) |
-| **Many-Valued (Łukasiewicz)** | `MVAlgebra` | `LukasiewiczMVAlgebra` (`float`, `Fraction`, $\L_n$) | Idempotence $a \odot a = a$ | $\L_3$ (`steps=3`) & $[0, 1]$ |
+| **Many-Valued (Łukasiewicz)** | `MVAlgebra` | `LukasiewiczMVAlgebra` (`float`, `Fraction`, $\text{Ł}_n$) | Idempotence $a \odot a = a$ | $\text{Ł}_3$ (`steps=3`) & $[0, 1]$ |
 | **Orthologic vs. Quantum Logic** | `Ortholattice`, `OrthomodularLattice` | `FiniteOrtholattice`, `FiniteOrthomodularLattice` | Distributivity (replaced by orthomodular law) | $O_6$ (`benzene_o6`) vs. $MO_2$ (`chinese_lantern_mo(2)`) |
 | **Substructural Logic** | `ResiduatedLattice` | `FiniteResiduatedLattice` | Distributivity & $\cdot = \wedge$ | $RL_6 = N_5 \oplus 1$ (`rl6_n5_plus_1`) |
 
@@ -334,6 +334,7 @@ assert h3.join(1, h3.pseudo_complement(1)) == 1  # != 2
 # Glivenko's theorem: regular elements {a | ~~a == a} form a Boolean lattice
 skeleton = h3.boolean_skeleton()
 assert set(skeleton.elements) == {0, 2}
+assert h3.residuation_connection(1).lower(2) == 1
 
 # Alexandroff open-set locale O(P) of the 2-chain poset (0 < 1)
 loc = alexandroff_locale(FinitePoset.from_covers(('u', 'v'), (('u', 'v'),)))
@@ -344,7 +345,7 @@ assert loc.double_negation(frozenset({'u'})) == frozenset({'u', 'v'})
 ### Łukasiewicz MV-Algebras & Exact Rational / Discrete Chains
 
 `LukasiewiczMVAlgebra` bridges `algebrax.semiring.logic.LukasiewiczSemiring` into a full Chang MV-algebra supporting
-continuous `float` $[0, 1]$, exact `Fraction` rationals, and discrete finite chains $\L_n = \{k/n : 0 \le k \le n\}$:
+continuous `float` $[0, 1]$, exact `Fraction` rationals, and discrete finite chains $\text{Ł}_n = \{k/n : 0 \le k \le n\}$:
 
 ```python
 from fractions import Fraction
@@ -358,6 +359,7 @@ assert abs(mv_float.implies(0.7, 0.4) - 0.7) < 1e-12
 
 # Exact finite chain L_3 = {0, 1/3, 2/3, 1} with zero floating-point drift
 l3 = LukasiewiczMVAlgebra(steps=3)
+assert len(l3) == 4 and Fraction(1, 3) in l3
 assert l3.mul(Fraction(2, 3), Fraction(2, 3)) == Fraction(1, 3)
 assert l3.implies(Fraction(2, 3), Fraction(1, 3)) == Fraction(2, 3)
 # Wajsberg axiom: (a -> b) -> b == a v b
@@ -397,6 +399,7 @@ assert mo2.commutes('x+', 'x-') is True
 assert mo2.commutes('x+', 'z+') is False
 assert mo2.sasaki_projection('x+', 'z+') == 'x+'
 assert mo2.sasaki_hook('x+', 'z+') == 'x-'
+assert mo2.sasaki_connection('x+').upper('z+') == 'x-'
 
 # Minimal non-distributive integral commutative residuated lattice RL_6 = N_5 + 1
 rl6 = rl6_n5_plus_1()
@@ -404,6 +407,7 @@ assert isinstance(rl6, ResiduatedLattice)
 assert rl6.is_integral() and rl6.is_commutative_monoid()
 assert not rl6.lattice.is_distributive()
 assert rl6.ldiv('b', 'a') == 'm'
+assert rl6.left_residuation_connection('b').upper('a') == 'm'
 ```
 
 ---

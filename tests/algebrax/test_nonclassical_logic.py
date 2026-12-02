@@ -5,7 +5,7 @@ Covers:
   `ResiduatedLattice`, `MVAlgebra`) and strict positive/negative `isinstance` separation.
 - `FiniteHeytingAlgebra`, `heyting_chain`, and `alexandroff_locale` (Goedel-Dummett $H_3$,
   non-distributive rejection, Glivenko Boolean skeleton via Knaster-Tarski fixpoints).
-- `LukasiewiczMVAlgebra` (float, exact `Fraction`, discrete $\L_n$, `from_semiring`/`to_semiring`,
+- `LukasiewiczMVAlgebra` (float, exact `Fraction`, discrete $\text{Ł}_n$, `from_semiring`/`to_semiring`,
   Wajsberg axiom, residuation, bounds/NaN/grid validation).
 - `FiniteOrtholattice` & `FiniteOrthomodularLattice`, `benzene_o6`, and `chinese_lantern_mo`
   (constructive $O_6$ witness, `as_orthomodular` certification/rejection, spin-1/2 $MO_2$/$MO_3$
@@ -29,12 +29,15 @@ import pytest
 
 import algebrax.registry as reg
 from algebrax.algebra import (
+    BooleanAlgebra,
     BoundedLattice,
     CompleteLattice,
     DistributiveLattice,
+    HasComplement,
     HeytingAlgebra,
     LawAssociative,
     LawCommutative,
+    LawComplemented,
     LawComplete,
     LawDistributive,
     LawModular,
@@ -45,12 +48,14 @@ from algebrax.algebra import (
     ResiduatedLattice,
 )
 from algebrax.lattice import (
+    ClosureOperator,
     FiniteHeytingAlgebra,
     FiniteLattice,
     FiniteOrtholattice,
     FiniteOrthomodularLattice,
     FinitePoset,
     FiniteResiduatedLattice,
+    GaloisConnection,
     LukasiewiczMVAlgebra,
     alexandroff_locale,
     benzene_o6,
@@ -66,7 +71,10 @@ from algebrax.lattice import (
 from algebrax.semiring import BooleanSemiring, LukasiewiczSemiring
 from algebrax.verification import (
     PROTOCOL_VERIFIERS,
+    verify_closure_operator,
+    verify_galois_connection,
     verify_heyting_laws,
+    verify_law_witnesses,
     verify_mv_algebra_laws,
     verify_ortholattice_laws,
     verify_orthomodular_laws,
@@ -115,15 +123,22 @@ def test_runtime_isinstance_positive_and_negative_separation() -> None:
     assert not isinstance(h3, MVAlgebra)
     assert not isinstance(h3, ResiduatedLattice)
 
-    # MV-algebra
+    # MV-algebra (exposes HasComplement, but NOT LawComplemented / BooleanAlgebra)
     assert isinstance(mv, MVAlgebra)
+    assert isinstance(mv, HasComplement)
     assert isinstance(mv, DistributiveLattice)
     assert isinstance(mv, BoundedLattice)
     assert isinstance(mv, LawAssociative)
     assert isinstance(mv, LawCommutative)
+    assert not isinstance(mv, BooleanAlgebra)
+    assert not isinstance(mv, LawComplemented)
     assert not isinstance(mv, HeytingAlgebra)
     assert not isinstance(mv, Ortholattice)
     assert not isinstance(mv, ResiduatedLattice)
+
+    mv_3 = LukasiewiczMVAlgebra(steps=3)
+    assert not isinstance(mv_3, BooleanAlgebra)
+    assert verify_law_witnesses(mv_3, (LawComplemented,), mv_3.elements, tol=0.0) == {'LawComplemented': False}
 
     # Benzene O6 is an Ortholattice, NOT an OrthomodularLattice
     assert isinstance(o6, Ortholattice)
@@ -190,6 +205,17 @@ def test_heyting_chain_h3_intuitionistic_semantics_and_glivenko_skeleton() -> No
     assert skel.is_complemented() is True
     assert FiniteHeytingAlgebra(skel).is_boolean() is True
 
+    # Galois & ClosureOperator bridges
+    dn_cl = h3.double_negation_closure()
+    assert isinstance(dn_cl, ClosureOperator)
+    assert dn_cl.closed_elements() == (0, 2)
+    assert all(verify_closure_operator(dn_cl).values())
+
+    for a in h3.elements:
+        conn = h3.residuation_connection(a)
+        assert isinstance(conn, GaloisConnection)
+        assert all(verify_galois_connection(conn).values())
+
     res = verify_heyting_laws(h3)
     assert all(res.values()), f'Heyting laws failed on H_3: {res}'
 
@@ -225,6 +251,8 @@ def test_alexandroff_locale_topology_and_boolean_power_set() -> None:
     u_x = frozenset({'x'})
     assert loc.pseudo_complement(u_x) == frozenset()
     assert loc.double_negation(u_x) == frozenset({'x', 'y'})
+    assert all(verify_closure_operator(loc.double_negation_closure()).values())
+    assert all(verify_galois_connection(loc.residuation_connection(u_x)).values())
     assert all(verify_heyting_laws(loc).values())
 
     # Discrete antichain -> Boolean power set locale
@@ -271,6 +299,17 @@ def test_lukasiewicz_mv_float_exact_and_discrete_modes() -> None:
     assert mv_f.implies(0.7, 0.4) == pytest.approx(0.7)
     assert mv_f.complement(0.3) == pytest.approx(0.7)
     assert not hasattr(mv_f, 'elements')
+    assert bool(mv_f) is True
+    assert 0.5 in mv_f
+    assert 1 in mv_f
+    assert True not in mv_f
+    assert float('nan') not in mv_f
+    assert -0.1 not in mv_f
+    assert Fraction(1, 2) not in mv_f
+    with pytest.raises(TypeError, match='infinitely many'):
+        len(mv_f)
+    with pytest.raises(TypeError, match='infinite'):
+        iter(mv_f)
 
     res_f = verify_mv_algebra_laws(mv_f, (0.0, 0.2, 0.5, 0.7, 1.0))
     assert all(res_f.values()), f'MV float laws failed: {res_f}'
@@ -284,6 +323,10 @@ def test_lukasiewicz_mv_float_exact_and_discrete_modes() -> None:
     assert mv_q.mul(Fraction(2, 3), Fraction(2, 3)) == Fraction(1, 3)
     assert mv_q.implies(Fraction(2, 3), Fraction(1, 3)) == Fraction(2, 3)
     assert mv_q.oplus(Fraction(1, 3), Fraction(1, 2)) == Fraction(5, 6)
+    assert Fraction(1, 2) in mv_q
+    assert 0.5 not in mv_q
+    with pytest.raises(TypeError, match='infinitely many'):
+        len(mv_q)
     q_samples = (Fraction(0), Fraction(1, 3), Fraction(1, 2), Fraction(2, 3), Fraction(1))
     res_q = verify_mv_algebra_laws(mv_q, q_samples, tol=0.0)
     assert all(res_q.values()), f'MV exact rational laws failed: {res_q}'
@@ -293,6 +336,10 @@ def test_lukasiewicz_mv_float_exact_and_discrete_modes() -> None:
     assert mv_3.exact is True
     assert mv_3.steps == 3
     assert mv_3.elements == (Fraction(0), Fraction(1, 3), Fraction(2, 3), Fraction(1))
+    assert len(mv_3) == 4
+    assert tuple(mv_3) == mv_3.elements
+    assert Fraction(1, 3) in mv_3
+    assert Fraction(1, 2) not in mv_3
     # Auto-resolves .elements when samples=None
     res_3 = verify_mv_algebra_laws(mv_3, tol=0.0)
     assert all(res_3.values()), f'MV L_3 laws failed: {res_3}'
@@ -395,11 +442,15 @@ def test_chinese_lantern_mo_quantum_compatibility_and_sasaki_adjunction() -> Non
     assert mo2.commutes('0', 'x+') is True
     assert mo2.commutes('1', 'z-') is True
 
-    # Sasaki projection & hook on spin-1/2 observables
+    # Sasaki projection & hook on spin-1/2 observables + GaloisConnection bridge
     assert mo2.sasaki_projection('x+', 'z+') == 'x+'
     assert mo2.sasaki_projection('x+', 'x-') == '0'
     assert mo2.sasaki_hook('x+', 'z+') == 'x-'
     assert mo2.sasaki_hook('x+', 'x+') == '1'
+    for elem in mo2.elements:
+        s_conn = mo2.sasaki_connection(elem)
+        assert isinstance(s_conn, GaloisConnection)
+        assert all(verify_galois_connection(s_conn).values())
 
     res_mo2 = verify_orthomodular_laws(mo2)
     assert all(res_mo2.values()), f'MO_2 failed orthomodular laws: {res_mo2}'
@@ -431,6 +482,9 @@ def test_finite_ortholattice_validation_rejects_broken_maps() -> None:
 
     with pytest.raises(TypeError, match='Expected FiniteLattice'):
         FiniteOrtholattice('bad', {})  # type: ignore[arg-type]
+
+    with pytest.raises(TypeError, match='must be a Mapping'):
+        FiniteOrtholattice(b2, [('a', 'b')])  # type: ignore[arg-type]
 
     # Missing key
     with pytest.raises(ValueError, match='must exactly match'):
@@ -488,14 +542,17 @@ def test_rl6_n5_plus_1_minimal_non_distributive_residuated_lattice() -> None:
     res = verify_residuated_lattice_laws(rl6)
     assert all(res.values()), f'RL_6 failed residuated lattice laws: {res}'
 
+    for elem in rl6.elements:
+        l_conn = rl6.left_residuation_connection(elem)
+        r_conn = rl6.right_residuation_connection(elem)
+        assert isinstance(l_conn, GaloisConnection)
+        assert isinstance(r_conn, GaloisConnection)
+        assert all(verify_galois_connection(l_conn).values())
+        assert all(verify_galois_connection(r_conn).values())
+
 
 def test_non_commutative_and_non_integral_residuated_lattice() -> None:
     """Verify FiniteResiduatedLattice handles non-integral and non-commutative monoids cleanly."""
-    # Non-commutative join-preserving monoid on 3-chain? On B_2 = P({0, 1}), take left-zero
-    # semigroup on non-empty? No, must have identity 1! Use 2x2 Boolean matrices? Too big;
-    # instead build a 4-element non-integral commutative residuated lattice on {0 < e < a < 1}
-    # where e is the monoid identity (e < top):
-    #   0*x = x*0 = 0, e*x = x*e = x, a*a = 1, a*1 = 1*a = 1, 1*1 = 1.
     lat = chain_lattice(4)  # 0 < 1 < 2 < 3, unit = 1 (non-integral!)
     mul_table: dict[tuple[int, int], int] = {}
     for x in lat.elements:
@@ -532,6 +589,8 @@ def test_non_commutative_and_non_integral_residuated_lattice() -> None:
     assert ut_rl.mul(e11, e12) == e12
     assert ut_rl.mul(e12, e11) == (0, 0, 0)
     assert ut_rl.ldiv(e11, (0, 0, 0)) != ut_rl.rdiv((0, 0, 0), e11)
+    assert all(verify_galois_connection(ut_rl.left_residuation_connection(e11)).values())
+    assert all(verify_galois_connection(ut_rl.right_residuation_connection(e11)).values())
     assert all(verify_residuated_lattice_laws(ut_rl).values())
 
 
@@ -542,6 +601,10 @@ def test_finite_residuated_lattice_rejects_invalid_monoids() -> None:
     with pytest.raises(TypeError, match='Expected FiniteLattice'):
         FiniteResiduatedLattice('bad', {}, '1')  # type: ignore[arg-type]
 
+    c2 = chain_lattice(2)
+    with pytest.raises(TypeError, match='must be a Mapping'):
+        FiniteResiduatedLattice(c2, [(0, 0, 0)], 1)  # type: ignore[arg-type]
+
     # On unlifted N_5, nilpotent product with unit '1' fails join preservation because a v c = 1
     # yet b * (a v c) = b * 1 = b != 0 = (b * a) v (b * c)!
     bad_n5_mul = {(x, y): (y if x == '1' else (x if y == '1' else '0')) for x in n5.elements for y in n5.elements}
@@ -549,15 +612,26 @@ def test_finite_residuated_lattice_rejects_invalid_monoids() -> None:
         FiniteResiduatedLattice(n5, bad_n5_mul, one='1')
 
     # Missing bottom annihilation
-    c2 = chain_lattice(2)
     with pytest.raises(ValueError, match='annihilate bot'):
         FiniteResiduatedLattice(c2, {(0, 0): 0, (0, 1): 1, (1, 0): 1, (1, 1): 1}, one=0)
 
-    # Non-associative product on 3-chain
+    # Non-unital table on C_3
     c3 = chain_lattice(3)
-    # 0 annihilates, 2 is unit, 1*1 = 1 is assoc; break assoc via non-unit or bad table
     with pytest.raises(ValueError, match='not a two-sided identity'):
         FiniteResiduatedLattice(c3, {(x, y): 0 for x in c3 for y in c3}, one=2)
+
+    # Join-preserving, unital, bottom-annihilating, yet non-associative product on C_4:
+    # (2 * 2) * 2 = 1 * 2 = 1 != 0 = 2 * 1 = 2 * (2 * 2)
+    c4 = chain_lattice(4)
+    c4_rows = (
+        (0, 0, 0, 0),
+        (0, 0, 1, 1),
+        (0, 0, 1, 2),
+        (0, 1, 2, 3),
+    )
+    c4_non_assoc = {(a, b): c4_rows[a][b] for a in c4.elements for b in c4.elements}
+    with pytest.raises(ValueError, match='violates associativity'):
+        FiniteResiduatedLattice(c4, c4_non_assoc, one=3)
 
     with pytest.raises(ValueError, match='is not in lattice'):
         FiniteResiduatedLattice(c2, {(0, 0): 0, (0, 1): 0, (1, 0): 0, (1, 1): 1}, one=99)
@@ -568,10 +642,10 @@ def test_finite_residuated_lattice_rejects_invalid_monoids() -> None:
 # =============================================================================
 
 
-def test_verification_oracles_catch_broken_implementations() -> None:
-    """Every logic oracle must return False on deliberately mutated axioms (Popper falsification)."""
+def test_heyting_and_mv_oracles_catch_broken_implementations() -> None:
+    """Heyting and MV verification oracles must return False on deliberately mutated axioms."""
 
-    # 1. Broken Heyting implication
+    # 1. Broken Heyting implication + broken double_negation helper
     class BrokenHeyting(LawModular, LawDistributive):
         bot = 0
         top = 2
@@ -586,13 +660,17 @@ def test_verification_oracles_catch_broken_implementations() -> None:
             return b  # Wrong: 0 -> 0 should be 2, not 0
 
         def pseudo_complement(self, a: int) -> int:
-            return 2 - a
+            return 2 if a == 0 else 0
+
+        def double_negation(self, a: int) -> int:
+            return a  # Inconsistent with ~(~1) == 2
 
     h_res = verify_heyting_laws(BrokenHeyting(), (0, 1, 2))
     assert h_res['implication_adjunction'] is False
     assert h_res['pseudo_complement_definition'] is False
+    assert h_res['double_negation_consistency'] is False
 
-    # 2. Broken MV-algebra (uses Heyting negation instead of involutive 1 - a)
+    # 2. Broken MV-algebra (non-involutive complement, plus involutive complement inconsistent with implies)
     class BrokenMV(LawAssociative, LawCommutative, LawModular, LawDistributive):
         bot = 0.0
         top = 1.0
@@ -616,7 +694,33 @@ def test_verification_oracles_catch_broken_implementations() -> None:
     mv_res = verify_mv_algebra_laws(BrokenMV(), (0.0, 0.5, 1.0))
     assert mv_res['negation_involution'] is False
 
-    # 3. Broken Ortholattice (non-involutive ortho)
+    base_mv = LukasiewiczMVAlgebra(steps=3)
+
+    class FakeMV(LawAssociative, LawCommutative, LawModular, LawDistributive):
+        bot = base_mv.bot
+        top = base_mv.top
+        one = base_mv.one
+        join = base_mv.join
+        meet = base_mv.meet
+        mul = base_mv.mul
+        implies = base_mv.implies
+
+        def complement(self, a: Fraction) -> Fraction:
+            if a == 0:
+                return Fraction(1)
+            if a == 1:
+                return Fraction(0)
+            return a  # Involutive on 1/3, 2/3, yet disagrees with implies(a, 0)
+
+    fake_res = verify_mv_algebra_laws(FakeMV(), base_mv.elements, tol=0.0)
+    assert fake_res['negation_involution'] is True
+    assert fake_res['negation_implication_consistency'] is False
+
+
+def test_ortho_and_residuated_oracles_catch_broken_implementations() -> None:
+    """Ortholattice, OML, and residuated verification oracles must catch mutated axioms."""
+
+    # 3. Broken Ortholattice (non-involutive ortho) + OML broken commutes() consistency
     class BrokenOrtho:
         bot = 0
         top = 1
@@ -634,7 +738,25 @@ def test_verification_oracles_catch_broken_implementations() -> None:
     assert ol_res['ortho_involution'] is False
     assert ol_res['ortho_complementation'] is False
 
-    # 4. Broken ResiduatedLattice (wrong ldiv)
+    mo2 = chinese_lantern_mo(2, axis_names=('x', 'z'))
+
+    class BrokenOML(LawOrthomodular):
+        bot = mo2.bot
+        top = mo2.top
+        join = mo2.join
+        meet = mo2.meet
+        ortho = mo2.ortho
+        sasaki_projection = mo2.sasaki_projection
+        sasaki_hook = mo2.sasaki_hook
+
+        def commutes(self, a: str, b: str) -> bool:
+            return True  # Falsifies x+ C z+
+
+    oml_res = verify_orthomodular_laws(BrokenOML(), mo2.elements)
+    assert oml_res['orthomodular_law'] is True
+    assert oml_res['compatibility_consistency'] is False
+
+    # 4. Broken ResiduatedLattice (wrong ldiv, plus broken bottom annihilation)
     rl6 = rl6_n5_plus_1()
 
     class BrokenResiduated(LawAssociative):
@@ -651,6 +773,29 @@ def test_verification_oracles_catch_broken_implementations() -> None:
 
     rl_res = verify_residuated_lattice_laws(BrokenResiduated(), rl6.elements)
     assert rl_res['left_residuation'] is False
+
+    class BrokenBotResiduated(LawAssociative):
+        bot = 0
+        top = 1
+        one = 0
+
+        def join(self, a: int, b: int) -> int:
+            return max(a, b)
+
+        def meet(self, a: int, b: int) -> int:
+            return min(a, b)
+
+        def mul(self, a: int, b: int) -> int:
+            return max(a, b)  # Unital at one=0, but fails bot * 1 == bot
+
+        def ldiv(self, a: int, b: int) -> int:
+            return 1 if a <= b else 0
+
+        def rdiv(self, a: int, b: int) -> int:
+            return 1 if b <= a else 0
+
+    bot_res = verify_residuated_lattice_laws(BrokenBotResiduated(), (0, 1))
+    assert bot_res['bottom_annihilation'] is False
 
 
 # =============================================================================

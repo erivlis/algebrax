@@ -34,7 +34,7 @@ Law Witnesses:
     LawCommutative, LawAnticommutative, LawAssociative,
     LawAddAssociative, LawAddCommutative,
     LawJordan, LawAlternative, LawMalcev, LawLie, LawIdempotent,
-    LawModular, LawDistributive, LawOrthomodular, LawComplete
+    LawModular, LawDistributive, LawComplemented, LawOrthomodular, LawComplete
 """
 
 from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
@@ -516,6 +516,15 @@ class LawDistributive(Protocol):
 
     @property
     def is_distributive_law(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawComplemented(Protocol):
+    r"""Equational axiom witness: lattice complementation ($a \vee \neg a = \top$ and $a \wedge \neg a = \bot$)."""
+
+    @property
+    def is_complemented_law(self) -> Literal[True]:
         return True
 
 

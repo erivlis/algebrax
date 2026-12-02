@@ -35,6 +35,7 @@ from algebrax.algebra._mixins import (
     HasResiduals,
     LawAssociative,
     LawCommutative,
+    LawComplemented,
     LawComplete,
     LawDistributive,
     LawModular,
@@ -174,6 +175,7 @@ class BooleanAlgebra(
     HasComplement[V],
     LawModular,
     LawDistributive,
+    LawComplemented,
     Protocol,
 ):
     r"""A complemented distributive lattice equipped with unary negation (complement).
@@ -187,7 +189,7 @@ class BooleanAlgebra(
         - `bot`: Bottom element $\bot$ (`HasBounds[V]`).
         - `top`: Top element $\top$ (`HasBounds[V]`).
         - `complement(a)`: Unary complement $\neg a$ (`HasComplement[V]`).
-        - `is_modular_law` / `is_distributive_law`: Distributivity law witnesses.
+        - `is_modular_law` / `is_distributive_law` / `is_complemented_law`: Boolean lattice witnesses.
     """
 
     ...
@@ -358,7 +360,7 @@ class MVAlgebra(
         $\langle V, \vee, \wedge, \bot, \top, \odot, \mathbf{1}, \to, \neg \rangle$
 
     Carrier:
-        Arbitrary unboxed carrier $V$ (e.g. $[0, 1]$, rational $[0, 1] \cap \mathbb{Q}$, or $\L_n$).
+        Arbitrary unboxed carrier $V$ (e.g. $[0, 1]$, rational $[0, 1] \cap \mathbb{Q}$, or $\text{Ł}_n$).
 
     Operations:
         - `join(a, b)` / `meet(a, b)`: Lattice disjunction $\vee$ and conjunction $\wedge$.
@@ -374,7 +376,7 @@ class MVAlgebra(
 
     Applications:
         Lukasiewicz many-valued logic, continuous-truth fuzzy reasoning, Mundici AF C*-algebra
-        invariants, and exact rational/discrete $\L_n$ verification.
+        invariants, and exact rational/discrete $\text{Ł}_n$ verification.
     """
 
     ...
