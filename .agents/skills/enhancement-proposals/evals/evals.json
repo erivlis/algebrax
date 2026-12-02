@@ -1,0 +1,23 @@
+{
+  "skill_name": "enhancement-proposals",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a new EP draft for adding an automated telemetry exporter service to Tur, assigned as EP-0122.",
+      "expected_output": "Creates docs/proposals/EP-0122-telemetry-exporter.md using the template, with complete metadata, Council rationale, and zensical.toml nav update.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Validate the proposal document at docs/proposals/EP-0000-process.md and check for completeness.",
+      "expected_output": "Outputs a structured validation report inspecting frontmatter, metadata table, and required sections of EP-0000-process.md.",
+      "files": ["docs/proposals/EP-0000-process.md"]
+    },
+    {
+      "id": 3,
+      "prompt": "Transition EP-0121 status to 'accepted' and update its change log and metadata.",
+      "expected_output": "Updates YAML frontmatter, metadata table status/updated fields, and appends change log entry in EP-0121.",
+      "files": ["docs/proposals/EP-0121-agnostic-harness-interaction.md"]
+    }
+  ]
+}
