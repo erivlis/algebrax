@@ -194,10 +194,37 @@ print('Coexact (triangular curl) flow:', decomp.coexact)
 print('Harmonic (topological cycle) flow:', decomp.harmonic)
 ```
 
+### Hadamard $\mathrm{CAT}(0)$ Curvature, Nonlinear Poincaré Ratios & Planar Mean Width
+
+`algebrax.analysis` also provides finite-metric curvature comparison (`is_cat0_four_point`), Mendel–Naor Markov variance-to-energy ratios (`nonlinear_poincare_ratio`), convex support (`support_function`), and Cauchy–Crofton planar mean width (`planar_mean_width`):
+
+```python
+import math
+from algebrax.analysis import (
+    is_cat0_four_point,
+    nonlinear_poincare_ratio,
+    planar_mean_width,
+    support_function,
+)
+
+# Euclidean 4-point square satisfies CAT(0); unweighted C_4 shortest-path metric violates it
+sq = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+euclid_sq = {i: {j: math.hypot(sq[i][0] - sq[j][0], sq[i][1] - sq[j][1]) for j in range(4)} for i in range(4)}
+c4_adj = {0: {1: 1.0, 3: 1.0}, 1: {0: 1.0, 2: 1.0}, 2: {1: 1.0, 3: 1.0}, 3: {0: 1.0, 2: 1.0}}
+assert is_cat0_four_point(euclid_sq)[0] is True
+ratio, variance, energy = nonlinear_poincare_ratio(c4_adj, euclid_sq)
+
+# Exact planar mean width W(S) = 1/2 * per(conv(S)) on a 3-4-5 right triangle (+ interior copy)
+tri = [(0.0, 0.0), (3.0, 0.0), (0.0, 4.0), (1.0, 1.0)]
+assert math.isclose(planar_mean_width(tri), 6.0)
+assert math.isclose(support_function(tri, (1.0, 0.0)), 3.0)
+```
+
 ---
 
 ## Related Recipes & Applications
 
+* [Euclidean Geometry in the Asymptotic Spectrum of Tensors](../../recipes.md#euclidean-geometry-in-the-asymptotic-spectrum-of-tensors) — Hadamard $\mathrm{CAT}(0)$ wire metrics, $\operatorname{Gr}(2, \mathbb{F}_2^4)$ Poincaré gaps, and planar mean width.
 * [Spectral Graph Clustering & Manifold Smoothing](../../recipes.md#spectral-graph-clustering-manifold-smoothing) — Community discovery and heat diffusion smoothing on collaboration networks.
 * [Urban Traffic Resilience](../../recipes.md) — Highway choke-point detection via `forman_ricci_curvature`.
 * [Sheaf Cohomology Consensus](../../recipes.md) — Multi-robot convergence via `laplacian` diffusion.

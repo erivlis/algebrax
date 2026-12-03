@@ -427,6 +427,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 
 ---
 
+### Euclidean Geometry in the Asymptotic Spectrum of Tensors
+* **Files**: [`asymptotic_tensor_geometry.py`](https://github.com/erivlis/algebrax/blob/main/recipes/asymptotic_tensor_geometry.py) | [`asymptotic_tensor_geometry.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/asymptotic_tensor_geometry.ipynb)
+* **Run**: `uv run recipes/asymptotic_tensor_geometry.py`
+* **Components**: `tensor.diagonal_tensor`, `tensor.party_direct_sum`, `tensor.party_kronecker`, `tensor.flattening_rank`, `clifford.exterior_wedge`, `clifford.interior_contraction`, `analysis.is_cat0_four_point`, `analysis.nonlinear_poincare_ratio`, `analysis.planar_mean_width`, `verification.verify_flattening_spectral_point_laws`, `verification.verify_exterior_car_laws`
+* **Summary**: Demonstrates Strassen's multipartite tensor semiring ($\oplus_J, \otimes_J$) and exact cut-flattening spectral points across `StandardField(Fraction)` and `ModularField(2)`, exposes the square-midline geometric-mean additivity failure ($\sqrt{9} = 3 > 2\sqrt{2}$), proves the exterior canonical anticommutation relation $D_j L_i + L_i D_j = \delta_{ij} I$ over $\mathbb{Z}$ alongside a normal-ordered fermionic shifted crossing factorization $E_X(4) \otimes_J E_Y(3) = T_+ + T_-$, and audits Alexandrov $\mathrm{CAT}(0)$ four-point curvature, Grassmannian $\operatorname{Gr}(2, \mathbb{F}_2^4)$ nonlinear Poincaré gaps, and Cauchy–Crofton planar mean width $W(S) = \frac{1}{2}\operatorname{per}(\operatorname{conv}(S))$.
+
+---
+
 ## Graphical Laboratory
 
 ### DearPyGui Interactive Lab

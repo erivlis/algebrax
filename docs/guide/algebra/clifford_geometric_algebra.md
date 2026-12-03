@@ -101,7 +101,33 @@ with pytest.raises(ValueError, match="out of range"):
 
 ---
 
-## 5. Frontier Horizons & Cross-Domain Bridges
+## 5. Exterior Wedge, Interior Contraction & Characteristic-Free CAR
+
+For pure Grassmann / fermionic calculus, `exterior_wedge` ($L_i = e_i \wedge -$) and `interior_contraction` ($D_j = \iota_{e_j^*}$) operate on sorted blade tuples over $\mathbb{Z}$ or any `Ring[V]`, satisfying the canonical anticommutation relation (CAR) $D_j L_i + L_i D_j = \delta_{ij} I$ in all characteristics:
+
+```python
+from itertools import combinations
+from algebrax.algebra import ModularField
+from algebrax.clifford import CliffordAlgebra, exterior_wedge, interior_contraction
+from algebrax.verification import verify_exterior_car_laws
+
+# 1-based Grassmann methods on CliffordAlgebra(0, 0, 4)
+grassmann = CliffordAlgebra(0, 0, 4)
+assert grassmann.exterior_wedge(1, {(2,): 1.0}) == {(1, 2): 1.0}
+assert grassmann.interior_contraction(2, {(1, 2): 1.0}) == {(1,): -1.0}
+
+# Characteristic-free CAR over Z and F_2
+blades = [{comb: 1} for r in range(5) for comb in combinations(range(4), r)]
+assert exterior_wedge(0, {(1,): 1}) == {(0, 1): 1}
+assert interior_contraction(1, {(0, 1): 1}) == {(0,): -1}
+assert all(verify_exterior_car_laws([0, 1, 2, 3], blades).values())
+assert all(verify_exterior_car_laws([0, 1, 2, 3], blades, ring=ModularField(2)).values())
+```
+
+---
+
+## 6. Frontier Horizons & Cross-Domain Bridges
 
 - **Bivector Lie Algebras ($\mathfrak{spin}(p, q)$)**: Under the commutator bracket $[A, B] = \frac{1}{2}(AB - BA)$, the grade-2 bivectors of $C\ell(p, q)$ form a closed [Lie Algebra](lie_algebras.md) (`lie.clifford_lie_algebra(p, q)`), generating the Spin group double cover of $\operatorname{SO}(p, q)$.
 - **Spacetime Algebra (STA)**: Setting `CliffordAlgebra(p=1, q=3)` yields the Dirac gamma algebra $\gamma_\mu \gamma_\nu + \gamma_\nu \gamma_\mu = 2\eta_{\mu\nu}$, unifying electric and magnetic fields into a single Faraday bivector $F = \mathbf{E} + I\mathbf{B}$.
+- **Asymptotic Tensor Geometry**: Divided-derivative free-fermion operators built from `exterior_wedge` and `interior_contraction` produce integral shifted crossing factorizations in [Euclidean Geometry in the Asymptotic Spectrum of Tensors](../../recipes.md#euclidean-geometry-in-the-asymptotic-spectrum-of-tensors).

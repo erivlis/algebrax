@@ -286,3 +286,18 @@ subtraction-free non-associative quantales.
 |:---------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------|:------------------------------------------|:-----------------------:|
 | [EP-0265](proposals/EP-0265-total-group-invertibility-and-group-with-zero-protocols.md)                  | Total Group Invertibility Witness & GroupWithZero Protocols                                     | ⚖️ Noether, 🧩 Russell & 🔬 Popper        | :material-check-all: Final |
 | [EP-0266](proposals/EP-0266-quiver-categorical-alignment-and-symmetric-representations.md)               | Quiver Categorical Alignment, PathAlgebra Relocalization & Symmetric Representation Evaluation  | ⚖️ Noether, 🧩 Russell & 🧭 Steward       | :material-check-all: Final |
+
+---
+
+## Multipartite Tensor Calculus & Asymptotic Spectral Geometry
+
+Proposals stemming from the **Asymptotic Tensor Geometry & Hadamard Spectral Spaces Exploration**
+([EXP-0016](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0016-asymptotic-tensor-geometry-and-hadamard-spectral-spaces/README.md)),
+equipping `algebrax.tensor`, `algebrax.clifford`, `algebrax.analysis`, and `algebrax.verification` with Strassen's
+multipartite tensor semiring operations and cut-flattening ranks, polymorphic Grassmann exterior wedge and signed
+interior contractions satisfying CAR, and Alexandrov $\mathrm{CAT}(0)$ / Mendel–Naor / Cauchy–Crofton metric invariants.
+
+| EP                                                                                                               | Title                                                                                       | Council Sponsor                           |         Status          |
+|:-----------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------------------------------------------|:------------------------------------------|:-----------------------:|
+| [EP-0267](proposals/EP-0267-multipartite-tensor-calculus-exterior-contractions-and-cat0-metrics.md)              | Multipartite Tensor Calculus, Exterior Contractions & CAT(0) Metric Geometry                | ⚖️ Noether, ⚡ Shannon & 🔬 Popper        | :material-check-all: Final |
+
