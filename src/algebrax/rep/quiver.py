@@ -1,14 +1,17 @@
 r"""
-Quiver Representations, Tits Quadratic Form, Gabriel's ADE Theorem & CellularSheaf Bridge.
+Path Algebras, Quiver Representations, Tits Quadratic Form, Gabriel's ADE Theorem & CellularSheaf Bridge.
 
-Implements directed multigraph quivers $Q = (V_Q, E_Q, s, t)$, finite-dimensional sparse matrix
-representations $M = (\{V_i\}, \{M_\alpha\})$, direct sums and morphisms, the Euler-Tits
-quadratic form $q_Q(\mathbf{d})$, exact rational congruence classification of representation type
-('finite', 'tame', 'wild'), Gabriel's bijection between finite-type indecomposables and positive
-roots $\Phi^+$ of simply-laced ADE Dynkin diagrams ($A_n, D_n, E_6, E_7, E_8$), Weyl/BGP
-dimension reflections, and bidirectional equivalence with `CellularSheaf`.
+Implements associative path algebras $KQ$ (`PathAlgebra`, `path_algebra`) over finite quivers
+`algebrax.category.FiniteQuiver`, finite-dimensional sparse matrix representations
+$M = (\{V_i\}, \{M_\alpha\})$ with right-module evaluation (`rep(elem)` / `rep.evaluate(elem)`),
+direct sums and morphisms, the Euler-Tits quadratic form $q_Q(\mathbf{d})$, exact rational
+congruence classification of representation type ('finite', 'tame', 'wild'), Gabriel's bijection
+between finite-type indecomposables and positive roots $\Phi^+$ of simply-laced ADE Dynkin
+diagrams ($A_n, D_n, E_6, E_7, E_8$), Weyl/BGP dimension reflections, and bidirectional
+equivalence with `CellularSheaf`.
 
 Algebraic Signatures:
+    Path Algebra:       $\langle K, K Q, \cdot_s, \mathbf{0}, +, -, \mathbf{1}_{KQ}, \cdot \rangle$
     Euler Form:         $\langle \mathbf{u}, \mathbf{v} \rangle_Q =
                          \sum_{i \in V_Q} u_i v_i - \sum_{\alpha \in E_Q} u_{s(\alpha)} v_{t(\alpha)}$
     Tits Form:          $q_Q(\mathbf{d}) = \sum_{i \in V_Q} d_i^2
@@ -23,25 +26,31 @@ Algebraic Signatures:
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from math import gcd
 from types import MappingProxyType
 from typing import Any, Generic, Literal, TypeVar
 
+from algebrax.algebra._monoid_algebra import QuotientMonoidAlgebra
+from algebrax.algebra._semiring import Semiring
+from algebrax.category.quiver import FiniteQuiver
 from algebrax.converters import sparse_matrices_equal
 from algebrax.lie.roots import RootSystem
 from algebrax.matrix.core import dot
+from algebrax.rep.group import _freeze_sparse_matrix, _unfreeze_sparse_matrix
+from algebrax.semiring.arithmetic import StandardSemiring
 from algebrax.topology.sheaf import CellularSheaf
-from algebrax.typing import SparseMatrix
+from algebrax.typing import SparseMatrix, SparseVector
 
 K = TypeVar('K')
 V = TypeVar('V', bound=Hashable)
 E = TypeVar('E', bound=Hashable)
+T = TypeVar('T', bound=float | int | complex)
 
 __all__ = [
-    'FiniteQuiver',
+    'PathAlgebra',
     'QuiverRepresentation',
     'bgp_reflect_dimension',
     'classify_dynkin_type',
@@ -54,6 +63,7 @@ __all__ = [
     'gabriel_positive_roots',
     'interval_representation',
     'kronecker_quiver',
+    'path_algebra',
     'simple_representation',
     'tits_quadratic_form',
     'to_cellular_sheaf',
@@ -78,9 +88,7 @@ def _normalize_dim_vector(quiver: FiniteQuiver[V, Any], dim_vec: Mapping[V, int]
             raise ValueError(f'Missing dimension entries for vertices: {missing!r}.')
         return [int(dim_vec[v]) for v in quiver.vertices]
     if len(dim_vec) != len(quiver.vertices):
-        raise ValueError(
-            f'Dimension vector length {len(dim_vec)} does not match vertex count {len(quiver.vertices)}.'
-        )
+        raise ValueError(f'Dimension vector length {len(dim_vec)} does not match vertex count {len(quiver.vertices)}.')
     return [int(x) for x in dim_vec]
 
 
@@ -180,187 +188,163 @@ def _analyze_symmetric_form(
     return 'positive_definite', None
 
 
-@dataclass(frozen=True)
-class FiniteQuiver(Generic[V, E]):
-    r"""A finite directed multigraph quiver $Q = (V_Q, E_Q, s, t)$.
+def _path_target(quiver: FiniteQuiver[V, E], path_key: tuple[V, tuple[E, ...]]) -> V:
+    start_v, edges = path_key
+    if not edges:
+        return start_v
+    return quiver.target(edges[-1])
 
-    Conforms structurally to `algebrax.category.Quiver[V, E]` via `source(arrow)` and
-    `target(arrow)` methods, while exposing read-only `source_map` and `target_map` views.
+
+class PathAlgebra(QuotientMonoidAlgebra[tuple[V, tuple[E, ...]], T], Generic[V, E, T]):
+    r"""Associative path algebra $K Q$ of a finite quiver $Q = (V_Q, E_Q, s, t)$.
 
     Algebraic Signature:
-        $Q = \langle V_Q, E_Q, s: E_Q \to V_Q, t: E_Q \to V_Q \rangle$
+        $\langle K, K Q, \cdot_s, \mathbf{0}, +, -, \mathbf{1}_{KQ}, \cdot \rangle$
 
-    Attributes:
-        vertices: Ordered tuple of distinct vertex identifiers $V_Q$.
-        edges: Ordered tuple of distinct arrow identifiers $E_Q$.
-        source_map: Read-only mapping $s : E_Q \to V_Q$ giving each arrow's source (tail) vertex.
-        target_map: Read-only mapping $t : E_Q \to V_Q$ giving each arrow's target (head) vertex.
+    Carrier:
+        Unboxed sparse dictionaries `dict[tuple[V, tuple[E, ...]], T]` mapping canonical path keys
+        `(start_vertex, (e_1, ..., e_k))` to scalar coefficients in $K$.
+
+    Multiplication:
+        For basis paths $p = (u_1, \gamma_1)$ and $q = (u_2, \gamma_2)$:
+        $$p \cdot q = \begin{cases}
+            (u_1, \gamma_1 \mathbin{\Vert} \gamma_2) & \text{if } \operatorname{target}(p) = u_2, \\
+            0 & \text{otherwise.}
+        \end{cases}$$
+    Unit:
+        $$\mathbf{1}_{KQ} = \sum_{v \in V_Q} e_v = \{(v, ()): 1_K \mid v \in V_Q\}.$$
     """
 
-    vertices: tuple[V, ...]
-    edges: tuple[E, ...]
-    source_map: Mapping[E, V]
-    target_map: Mapping[E, V]
+    def __init__(
+        self,
+        quiver: FiniteQuiver[V, E],
+        coeff_semiring: Semiring[T] | None = None,
+        max_path_length: int | None = None,
+    ) -> None:
+        if coeff_semiring is None:
+            coeff_semiring = StandardSemiring(float)  # type: ignore[assignment]
+        if max_path_length is not None and max_path_length < 0:
+            raise ValueError(f'max_path_length must be >= 0, got {max_path_length}.')
 
-    def __post_init__(self) -> None:
-        verts = tuple(self.vertices)
-        edgs = tuple(self.edges)
-        if len(set(verts)) != len(verts):
-            raise ValueError('FiniteQuiver vertices must be unique.')
-        if len(set(edgs)) != len(edgs):
-            raise ValueError('FiniteQuiver edges must be unique.')
+        self.quiver = quiver
+        self.max_path_length = max_path_length
 
-        vert_set = set(verts)
-        src = dict(self.source_map)
-        tgt = dict(self.target_map)
-        for e in edgs:
-            if e not in src or e not in tgt:
-                raise ValueError(f'Edge {e!r} must be present in both source_map and target_map.')
-            if src[e] not in vert_set:
-                raise ValueError(f'Source vertex {src[e]!r} of edge {e!r} not in quiver vertices.')
-            if tgt[e] not in vert_set:
-                raise ValueError(f'Target vertex {tgt[e]!r} of edge {e!r} not in quiver vertices.')
+        def _concat_key(
+            left: tuple[V, tuple[E, ...]],
+            right: tuple[V, tuple[E, ...]],
+        ) -> Any:
+            if _path_target(quiver, left) != right[0]:
+                return None
+            combined_edges = left[1] + right[1]
+            if max_path_length is not None and len(combined_edges) > max_path_length:
+                return None
+            return left[0], combined_edges
 
-        object.__setattr__(self, 'vertices', verts)
-        object.__setattr__(self, 'edges', edgs)
-        object.__setattr__(self, 'source_map', MappingProxyType(src))
-        object.__setattr__(self, 'target_map', MappingProxyType(tgt))
+        def _quotient_fn(raw_key: Any, raw_coeff: T) -> Iterable[tuple[tuple[V, tuple[E, ...]], T]]:
+            if raw_key is None or raw_coeff == coeff_semiring.zero:
+                return ()
+            return ((raw_key, raw_coeff),)
 
-    @classmethod
-    def from_edges(
-        cls,
-        vertices: Sequence[V],
-        edge_specs: Sequence[tuple[E, V, V]],
-    ) -> FiniteQuiver[V, E]:
-        """Construct a FiniteQuiver from vertices and `(edge_id, source, target)` triples."""
-        edges = tuple(e for e, _, _ in edge_specs)
-        src = {e: u for e, u, _ in edge_specs}
-        tgt = {e: v for e, _, v in edge_specs}
-        return cls(vertices=tuple(vertices), edges=edges, source_map=src, target_map=tgt)
-
-    def source(self, arrow: E) -> V:
-        """Return the source (tail) vertex $s(\\alpha)$ of `arrow`."""
-        return self.source_map[arrow]
-
-    def target(self, arrow: E) -> V:
-        """Return the target (head) vertex $t(\\alpha)$ of `arrow`."""
-        return self.target_map[arrow]
+        zero_key: tuple[V, tuple[E, ...]] = (quiver.vertices[0], ()) if quiver.vertices else (None, ())  # type: ignore[assignment]
+        super().__init__(
+            coeff_semiring=coeff_semiring,
+            key_op=_concat_key,
+            zero_key=zero_key,
+            quotient_fn=_quotient_fn,
+        )
 
     @property
-    def num_vertices(self) -> int:
-        return len(self.vertices)
+    def one(self) -> SparseVector[tuple[V, tuple[E, ...]], T]:
+        r"""Multiplicative identity $\mathbf{1}_{KQ} = \sum_{v \in V_Q} e_v$."""
+        unit = self.coeff_semiring.one
+        return {(v, ()): unit for v in self.quiver.vertices}
 
-    @property
-    def num_edges(self) -> int:
-        return len(self.edges)
+    def vertex_idempotent(self, vertex: V) -> SparseVector[tuple[V, tuple[E, ...]], T]:
+        r"""Return the length-0 primitive orthogonal idempotent $e_v = \{(v, ()): 1_K\}$."""
+        if vertex not in self.quiver.vertices:
+            raise KeyError(f'Vertex {vertex!r} not in quiver.')
+        return {(vertex, ()): self.coeff_semiring.one}
 
-    def incoming(self, vertex: V) -> tuple[E, ...]:
-        """Return all arrows with target equal to `vertex`."""
-        return tuple(e for e in self.edges if self.target_map[e] == vertex)
+    def arrow(self, edge: E) -> SparseVector[tuple[V, tuple[E, ...]], T]:
+        r"""Return the length-1 path element for directed arrow `edge`."""
+        if edge not in self.quiver.source_map:
+            raise KeyError(f'Edge {edge!r} not in quiver.')
+        if self.max_path_length is not None and self.max_path_length < 1:
+            return {}
+        return {(self.quiver.source(edge), (edge,)): self.coeff_semiring.one}
 
-    def outgoing(self, vertex: V) -> tuple[E, ...]:
-        """Return all arrows with source equal to `vertex`."""
-        return tuple(e for e in self.edges if self.source_map[e] == vertex)
+    def path_element(
+        self,
+        edges: Sequence[E],
+        start_vertex: V | None = None,
+    ) -> SparseVector[tuple[V, tuple[E, ...]], T]:
+        r"""Construct a basis path element from a valid sequence of composable arrows."""
+        edge_tuple = tuple(edges)
+        if not edge_tuple:
+            if start_vertex is None:
+                raise ValueError('start_vertex must be provided for an empty (length-0) path.')
+            return self.vertex_idempotent(start_vertex)
 
-    def is_acyclic(self) -> bool:
-        """Return True if the quiver contains no directed cycles (including self-loops)."""
-        in_deg: dict[V, int] = dict.fromkeys(self.vertices, 0)
-        adj: dict[V, list[V]] = {v: [] for v in self.vertices}
-        for e in self.edges:
-            u, v = self.source_map[e], self.target_map[e]
-            adj[u].append(v)
-            in_deg[v] += 1
-        queue = deque(v for v, d in in_deg.items() if d == 0)
-        visited = 0
-        while queue:
-            u = queue.popleft()
-            visited += 1
-            for nxt in adj[u]:
-                in_deg[nxt] -= 1
-                if in_deg[nxt] == 0:
-                    queue.append(nxt)
-        return visited == len(self.vertices)
+        if self.max_path_length is not None and len(edge_tuple) > self.max_path_length:
+            return {}
 
-    def euler_matrix(self) -> list[list[int]]:
-        r"""Return the Euler bilinear form matrix $E_{ij} = \delta_{ij} - \#\{\alpha: i \to j\}$."""
-        idx = {v: i for i, v in enumerate(self.vertices)}
-        n = len(self.vertices)
-        mat = [[1 if i == j else 0 for j in range(n)] for i in range(n)]
-        for e in self.edges:
-            mat[idx[self.source_map[e]]][idx[self.target_map[e]]] -= 1
-        return mat
+        first = edge_tuple[0]
+        if first not in self.quiver.source_map:
+            raise KeyError(f'Edge {first!r} not in quiver.')
+        origin = self.quiver.source(first)
+        if start_vertex is not None and start_vertex != origin:
+            raise ValueError(f'start_vertex {start_vertex!r} does not match source {origin!r} of {first!r}.')
 
-    def symmetric_cartan_matrix(self) -> list[list[int]]:
-        r"""Return the symmetric Cartan matrix $C_Q = E_Q + E_Q^T$.
-
-        Satisfies $q_Q(\mathbf{d}) = \frac{1}{2}\mathbf{d}^T C_Q \mathbf{d}$.
-        """
-        e_mat = self.euler_matrix()
-        n = len(e_mat)
-        return [[e_mat[i][j] + e_mat[j][i] for j in range(n)] for i in range(n)]
-
-    def connected_components(self) -> list[FiniteQuiver[V, E]]:
-        """Partition the quiver into its weakly connected component subquivers."""
-        adj: dict[V, set[V]] = {v: set() for v in self.vertices}
-        for e in self.edges:
-            u, v = self.source_map[e], self.target_map[e]
-            adj[u].add(v)
-            adj[v].add(u)
-
-        seen: set[V] = set()
-        components: list[FiniteQuiver[V, E]] = []
-        for start in self.vertices:
-            if start in seen:
-                continue
-            comp_set: set[V] = set()
-            queue = deque([start])
-            while queue:
-                cur = queue.popleft()
-                if cur in comp_set:
-                    continue
-                comp_set.add(cur)
-                seen.add(cur)
-                for nbr in adj[cur]:
-                    if nbr not in comp_set:
-                        queue.append(nbr)
-            comp_verts = tuple(v for v in self.vertices if v in comp_set)
-            comp_edges = tuple(e for e in self.edges if self.source_map[e] in comp_set)
-            components.append(
-                FiniteQuiver(
-                    vertices=comp_verts,
-                    edges=comp_edges,
-                    source_map={e: self.source_map[e] for e in comp_edges},
-                    target_map={e: self.target_map[e] for e in comp_edges},
+        cur_target = self.quiver.target(first)
+        for nxt in edge_tuple[1:]:
+            if nxt not in self.quiver.source_map:
+                raise KeyError(f'Edge {nxt!r} not in quiver.')
+            if self.quiver.source(nxt) != cur_target:
+                raise ValueError(
+                    f'Non-composable path: target {cur_target!r} != source {self.quiver.source(nxt)!r} of {nxt!r}.'
                 )
-            )
-        return components
+            cur_target = self.quiver.target(nxt)
 
-    def all_paths(self, max_length: int | None = None) -> list[tuple[V, tuple[E, ...]]]:
-        r"""Enumerate directed paths `(start_vertex, (e_1, ..., e_k))` in the quiver.
+        return {(origin, edge_tuple): self.coeff_semiring.one}
 
-        If `max_length` is None, the quiver must be acyclic so the path basis is finite.
-        """
-        if max_length is None and not self.is_acyclic():
-            raise ValueError('Quiver contains a directed cycle; specify max_length to enumerate bounded paths.')
-        if max_length is not None and max_length < 0:
-            raise ValueError(f'max_length must be >= 0, got {max_length}.')
+    def basis(self, max_length: int | None = None) -> list[tuple[V, tuple[E, ...]]]:
+        """Return all basis path keys up to `max_length` (defaulting to `self.max_path_length`)."""
+        limit = self.max_path_length if max_length is None else max_length
+        return self.quiver.all_paths(max_length=limit)
 
-        paths: list[tuple[V, tuple[E, ...]]] = [(v, ()) for v in self.vertices]
-        frontier: list[tuple[V, V, tuple[E, ...]]] = [(v, v, ()) for v in self.vertices]
-        length = 0
-        while frontier:
-            if max_length is not None and length >= max_length:
-                break
-            next_frontier: list[tuple[V, V, tuple[E, ...]]] = []
-            for start_v, cur_v, edge_seq in frontier:
-                for e in self.outgoing(cur_v):
-                    nxt_v = self.target_map[e]
-                    nxt_seq = (*edge_seq, e)
-                    paths.append((start_v, nxt_seq))
-                    next_frontier.append((start_v, nxt_v, nxt_seq))
-            frontier = next_frontier
-            length += 1
-        return paths
+
+def path_algebra(
+    quiver: FiniteQuiver[V, E],
+    coeff_semiring: Semiring[T] | None = None,
+    max_path_length: int | None = None,
+) -> PathAlgebra[V, E, T]:
+    r"""Construct the associative unital path algebra $K Q$ of `quiver`."""
+    return PathAlgebra(quiver=quiver, coeff_semiring=coeff_semiring, max_path_length=max_path_length)
+
+
+def _select_dot_semiring(
+    left: Mapping[int, Mapping[int, Any]],
+    right: Mapping[int, Mapping[int, Any]],
+    coeff: Any,
+) -> Semiring[Any] | None:
+    """Select an exact `Fraction` or `int` semiring when composing exact sparse matrices."""
+    has_fraction = isinstance(coeff, Fraction)
+    all_int = isinstance(coeff, int) and not isinstance(coeff, bool)
+    for mat in (left, right):
+        for row in mat.values():
+            for val in row.values():
+                if isinstance(val, (float, complex)):
+                    return None
+                if isinstance(val, Fraction):
+                    has_fraction = True
+                    all_int = False
+                elif not isinstance(val, int) or isinstance(val, bool):
+                    all_int = False
+    if has_fraction:
+        return StandardSemiring(Fraction)
+    if all_int:
+        return StandardSemiring(int)
+    return None
 
 
 @dataclass(frozen=True)
@@ -370,13 +354,27 @@ class QuiverRepresentation(Generic[K, V, E]):
     For each vertex $v \in V_Q$, assigns vector space $V_v = K^{d_v}$ of dimension `dimensions[v]`.
     For each arrow $\alpha: u \to v$, assigns sparse matrix `edge_maps[alpha]` of shape
     $d_v \times d_u$ representing the linear map $M_\alpha : V_u \to V_v$.
+
+    Evaluating a `PathAlgebra` element via `rep(element)` or `rep.evaluate(element)` realizes
+    the categorical equivalence $\mathbf{Rep}(Q) \simeq KQ\text{-}\mathbf{Mod}$ as a right-module
+    endomorphism on $\bigoplus_{v \in V_Q} V_v$.
     """
 
     quiver: FiniteQuiver[V, E]
-    dimensions: dict[V, int]
-    edge_maps: dict[E, SparseMatrix[int, K]]
+    dimensions: Mapping[V, int]
+    edge_maps: Mapping[E, SparseMatrix[int, K]]
 
     def __post_init__(self) -> None:
+        extra_verts = set(self.dimensions) - set(self.quiver.vertices)
+        if extra_verts:
+            extra_v_str = ', '.join(sorted(repr(v) for v in extra_verts))
+            raise ValueError(f'Unknown vertex key(s) in dimensions not in quiver: {extra_v_str}.')
+
+        extra_edges = set(self.edge_maps) - set(self.quiver.edges)
+        if extra_edges:
+            extra_e_str = ', '.join(sorted(repr(e) for e in extra_edges))
+            raise ValueError(f'Unknown edge key(s) in edge_maps not in quiver: {extra_e_str}.')
+
         dims: dict[V, int] = {}
         for v in self.quiver.vertices:
             if v not in self.dimensions:
@@ -386,7 +384,7 @@ class QuiverRepresentation(Generic[K, V, E]):
                 raise ValueError(f'Dimension at vertex {v!r} must be non-negative, got {d}.')
             dims[v] = d
 
-        maps: dict[E, SparseMatrix[int, K]] = {}
+        maps: dict[E, Mapping[int, Mapping[int, K]]] = {}
         for e in self.quiver.edges:
             u = self.quiver.source(e)
             v = self.quiver.target(e)
@@ -400,15 +398,36 @@ class QuiverRepresentation(Generic[K, V, E]):
                 for c, val in row.items():
                     if c < 0 or c >= du:
                         raise ValueError(f'Col index {c} out of bounds for edge {e!r} source dim {du}.')
-                    if isinstance(val, (int, float, complex)) and abs(val) <= 1e-15:
+                    if isinstance(val, (float, complex)):
+                        if abs(val) <= 1e-15:
+                            continue
+                    elif val == 0:
                         continue
                     clean_row[c] = val
                 if clean_row:
                     cleaned[r] = clean_row
-            maps[e] = cleaned
+            maps[e] = _freeze_sparse_matrix(cleaned)
 
-        object.__setattr__(self, 'dimensions', dims)
-        object.__setattr__(self, 'edge_maps', maps)
+        object.__setattr__(self, 'dimensions', MappingProxyType(dims))
+        object.__setattr__(self, 'edge_maps', MappingProxyType(maps))
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {
+            'quiver': self.quiver,
+            'dimensions': dict(self.dimensions),
+            'edge_maps': {e: _unfreeze_sparse_matrix(mat) for e, mat in self.edge_maps.items()},
+        }
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        object.__setattr__(self, 'quiver', state['quiver'])
+        object.__setattr__(self, 'dimensions', state['dimensions'])
+        object.__setattr__(self, 'edge_maps', state['edge_maps'])
+        self.__post_init__()
+
+    @property
+    def dimension(self) -> int:
+        """Return total representation dimension $\\sum_{v \\in V_Q} d_v$ (uniform across `algebrax.rep`)."""
+        return sum(self.dimensions.values())
 
     @property
     def dimension_vector(self) -> tuple[int, ...]:
@@ -417,8 +436,95 @@ class QuiverRepresentation(Generic[K, V, E]):
 
     @property
     def total_dimension(self) -> int:
-        """Return total vector space dimension $\\sum_{v \\in V_Q} d_v$."""
-        return sum(self.dimensions.values())
+        """Return total vector space dimension $\\sum_{v \\in V_Q} d_v$ (alias for `dimension`)."""
+        return self.dimension
+
+    def __call__(
+        self,
+        element: SparseVector[tuple[V, tuple[E, ...]], Any],
+    ) -> SparseMatrix[int, Any]:
+        r"""Evaluate a path algebra element as an endomorphism of $\bigoplus_{v \in V_Q} V_v$.
+
+        Since multiplication in $KQ$ is left-to-right path concatenation ($p \cdot q$ follows $p$
+        then $q$), a path $p = \alpha_1 \cdots \alpha_k$ from $u$ to $v$ acts as
+        $M_{\alpha_k} \circ \cdots \circ M_{\alpha_1} : V_u \to V_v$ embedded into $\bigoplus_i V_i$,
+        satisfying the right-module law $\Phi(p \cdot q) = \Phi(q)\,\Phi(p)$.
+        """
+        if not isinstance(element, Mapping):
+            raise TypeError(
+                'QuiverRepresentation.__call__ expects a PathAlgebra element mapping '
+                f'(start_vertex, edges) -> coeff, got {type(element).__name__}.'
+            )
+
+        offsets: dict[V, int] = {}
+        cursor = 0
+        for v in self.quiver.vertices:
+            offsets[v] = cursor
+            cursor += self.dimensions[v]
+
+        acc: dict[int, dict[int, Any]] = {}
+        for path_key, coeff in element.items():
+            if not isinstance(path_key, tuple) or len(path_key) != 2:
+                raise TypeError(f'Path key must be a (start_vertex, edges) pair, got {path_key!r}.')
+            start_v, edges = path_key
+            if not isinstance(edges, tuple):
+                raise TypeError(f'Path edges must be a tuple of arrows, got {type(edges).__name__}.')
+            if start_v not in self.dimensions:
+                raise ValueError(f'Path start vertex {start_v!r} is not in representation quiver.')
+
+            cur_v = start_v
+            for e in edges:
+                if e not in self.quiver.source_map:
+                    raise ValueError(f'Path arrow {e!r} is not in representation quiver.')
+                if self.quiver.source(e) != cur_v:
+                    raise ValueError(
+                        f'Non-composable path: vertex {cur_v!r} != source {self.quiver.source(e)!r} of arrow {e!r}.'
+                    )
+                cur_v = self.quiver.target(e)
+            end_v = cur_v
+
+            if coeff == 0 or (isinstance(coeff, (float, complex)) and abs(coeff) <= 1e-15):
+                continue
+            d_start = self.dimensions[start_v]
+            if d_start == 0 or self.dimensions[end_v] == 0:
+                continue
+
+            if not edges:
+                mat: Mapping[int, Mapping[int, Any]] = {i: {i: 1} for i in range(d_start)}
+            else:
+                mat = self.edge_maps[edges[0]]
+                for e in edges[1:]:
+                    if not mat:
+                        break
+                    e_mat = self.edge_maps[e]
+                    mat = dot(e_mat, mat, semiring=_select_dot_semiring(e_mat, mat, coeff))
+
+            off_row = offsets[end_v]
+            off_col = offsets[start_v]
+            for r, row in mat.items():
+                target_row = acc.setdefault(r + off_row, {})
+                for c, val in row.items():
+                    prod = coeff * val
+                    col = c + off_col
+                    new_val = target_row[col] + prod if col in target_row else prod
+                    if isinstance(new_val, (float, complex)):
+                        if abs(new_val) <= 1e-15:
+                            target_row.pop(col, None)
+                        else:
+                            target_row[col] = new_val
+                    elif new_val == 0:
+                        target_row.pop(col, None)
+                    else:
+                        target_row[col] = new_val
+
+        return {r: row for r, row in acc.items() if row}
+
+    def evaluate(
+        self,
+        element: SparseVector[tuple[V, tuple[E, ...]], Any],
+    ) -> SparseMatrix[int, Any]:
+        r"""Evaluate a path algebra element $\Phi(x)$ on this quiver representation (alias for `self(element)`)."""
+        return self(element)
 
     def direct_sum(self, other: QuiverRepresentation[K, V, E]) -> QuiverRepresentation[K, V, E]:
         """Return the block-diagonal direct sum representation $M \\oplus N$."""
@@ -812,10 +918,7 @@ def to_cellular_sheaf(rep: QuiverRepresentation[Any, V, E]) -> CellularSheaf[V]:
             )
         seen_pairs.add(pair)
         dv = rep.dimensions[v]
-        rho_u = {
-            r: {c: float(val) for c, val in row.items()}
-            for r, row in rep.edge_maps[e].items()
-        }
+        rho_u = {r: {c: float(val) for c, val in row.items()} for r, row in rep.edge_maps[e].items()}
         rho_v = _identity_sparse(dv)
         sheaf.add_edge(u, v, dim=dv, rho_u=rho_u, rho_v=rho_v)
 

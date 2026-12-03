@@ -40,10 +40,10 @@ Submodules & Domain Taxonomy
    - `automata`: Finite state machines (`simulate_dfa`, `simulate_nfa`).
    - `lattice`: Order theory, finite posets & lattices, Birkhoff duality, Rota Möbius transforms,
      and sparse mapping operations (`FinitePoset`, `FiniteLattice`, `dedekind_macneille`, `join`, `meet`).
-   - `algebra`: Pure algebraic hierarchy mixins & domain algebras (`Ring`, `Field`, `HopfAlgebra`, `PathAlgebra`).
+   - `algebra`: Pure algebraic hierarchy mixins & universal algebras (`Ring`, `Field`, `HopfAlgebra`, `MonoidAlgebra`).
    - `group`: Finite groups, coset/quotient laws & permutation symmetries (`FiniteGroup`, `symmetric_group`).
    - `rep`: Representation theory across finite groups, induction/Mackey, Lie weights & Clebsch-Gordan,
-     invariant theory & Molien series, quantum groups U_q(sl_2)/Jones invariants, and quivers/Gabriel ADE.
+     invariant theory & Molien series, quantum groups U_q(sl_2)/Jones invariants, and quivers/PathAlgebra/Gabriel ADE.
 
 4. Tools & Ecosystem Bridges
    - `registry`: Unified read-only catalog of algebraic structures (`catalog`, `get`, `describe`, `extend_catalog`).

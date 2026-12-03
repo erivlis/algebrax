@@ -134,6 +134,10 @@ class ExplicitGroupRep(Generic[K, G]):
     def __call__(self, g: G) -> SparseMatrix[int, K]:
         return self.matrices[g]
 
+    def evaluate(self, g: G) -> SparseMatrix[int, K]:
+        r"""Evaluate the representation matrix $\rho(g)$ for group element $g \in G$ (alias for `self(g)`)."""
+        return self(g)
+
     def trace(self, g: G) -> K:
         r"""Compute the character value $\chi_\rho(g) = \operatorname{tr}(\rho(g))$."""
         return trace(self.matrices[g])

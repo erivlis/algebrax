@@ -602,8 +602,7 @@ def _ex_comm_grothendieck_ring() -> Any:
 
 def _ex_path_algebra() -> Any:
     from algebrax.algebra._field import StandardField
-    from algebrax.algebra._path_algebra import PathAlgebra
-    from algebrax.rep.quiver import dynkin_quiver
+    from algebrax.rep.quiver import PathAlgebra, dynkin_quiver
 
     return PathAlgebra(dynkin_quiver('A', 2), StandardField(float))
 
@@ -832,7 +831,6 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
         SymmetricMatrixJordanAlgebra,
     )
     from algebrax.algebra._padic import PAdicField
-    from algebrax.algebra._path_algebra import PathAlgebra
     from algebrax.algebra._polynomial import MultivariatePolynomialAlgebra, PolynomialAlgebra
     from algebrax.algebra._quotient import (
         CommQuotientRing,
@@ -846,6 +844,7 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
     from algebrax.category.enriched import LawvereMetricCategory
     from algebrax.category.matrix import MatrixCategory
     from algebrax.category.poset import CellPosetCategory
+    from algebrax.category.quiver import FiniteQuiver
     from algebrax.clifford import CliffordAlgebra, GeneralizedCliffordAlgebra, QuantumCliffordAlgebra
     from algebrax.group.canonical import (
         alternating_group,
@@ -892,7 +891,7 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
     from algebrax.lie.langlands import IwahoriHeckeAlgebra
     from algebrax.lie.roots import chevalley_lie_algebra
     from algebrax.rep.quantum import QuantumSL2
-    from algebrax.rep.quiver import FiniteQuiver, cycle_quiver, dynkin_quiver, kronecker_quiver
+    from algebrax.rep.quiver import PathAlgebra, cycle_quiver, dynkin_quiver, kronecker_quiver
     from algebrax.semiring.algebraic import (
         BinomialConvolutionSemiring,
         KnotSemiring,

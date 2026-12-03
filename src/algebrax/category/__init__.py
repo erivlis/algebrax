@@ -1,11 +1,12 @@
 """
-Categorical Morphisms, Enriched Matrix Categories, Kleisli Composition & Kan Extensions.
+Categorical Morphisms, Finite Quivers, Enriched Matrix Categories, Kleisli & Kan Extensions.
 
 Summary:
-    Unifies Lean 4 Mathlib-aligned Category and Functor protocols (`Category`, `Functor`,
-    `OppositeCategory`), the Matrix Category `Mat(S)` (`MatrixCategory`, `TransposeFunctor`,
-    `SemiringChangeOfBaseFunctor`), Lawvere Metric Spaces (`LawvereMetricCategory`),
-    and monadic Kleisli / Kan extension operators (`kleisli_compose`, `kan_extension_left`).
+    Unifies Lean 4 Mathlib-aligned Quiver, Category, and Functor protocols (`Quiver`,
+    `FiniteQuiver`, `Category`, `Functor`, `OppositeCategory`), the Matrix Category `Mat(S)`
+    (`MatrixCategory`, `TransposeFunctor`, `SemiringChangeOfBaseFunctor`), Lawvere Metric
+    Spaces (`LawvereMetricCategory`), and monadic Kleisli / Kan extension operators
+    (`kleisli_compose`, `kan_extension_left`).
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from algebrax.category.matrix import (
     TransposeFunctor,
 )
 from algebrax.category.poset import Cell, CellPosetCategory, FaceInclusion
+from algebrax.category.quiver import FiniteQuiver
 from algebrax.matrix.core import dot
 from algebrax.semiring import Semiring
 from algebrax.typing import SparseMatrix
@@ -125,6 +127,7 @@ __all__ = [
     'FaceInclusion',
     'FiniteMor',
     'FiniteObj',
+    'FiniteQuiver',
     'FiniteSetCCC',
     'Functor',
     'Groupoid',

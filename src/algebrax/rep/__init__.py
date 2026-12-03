@@ -13,8 +13,9 @@ and directed quivers:
   degree-$d$ invariant subspace bases.
 - `quantum`: $q$-deformed Hopf algebra $U_q(\mathfrak{sl}_2)$ in PBW basis, universal $R$-matrices,
   braiding operators, and Jones knot/link invariants.
-- `quiver`: Quiver representations, Euler-Tits quadratic forms, Gabriel's ADE/tame/wild
-  classification, BGP reflections, and bidirectional `CellularSheaf` equivalence.
+- `quiver`: Path algebras (`PathAlgebra`, `path_algebra`), quiver representations, Euler-Tits
+  quadratic forms, Gabriel's ADE/tame/wild classification, BGP reflections, and bidirectional
+  `CellularSheaf` equivalence.
 """
 
 from algebrax.rep import canonical, character, group, induction, invariant, lie, quantum, quiver
@@ -111,7 +112,7 @@ from algebrax.rep.quantum import (
     universal_r_matrix_sl2_fundamental,
 )
 from algebrax.rep.quiver import (
-    FiniteQuiver,
+    PathAlgebra,
     QuiverRepresentation,
     bgp_reflect_dimension,
     classify_dynkin_type,
@@ -124,6 +125,7 @@ from algebrax.rep.quiver import (
     gabriel_positive_roots,
     interval_representation,
     kronecker_quiver,
+    path_algebra,
     simple_representation,
     tits_quadratic_form,
     to_cellular_sheaf,
@@ -134,11 +136,11 @@ __all__ = [
     'CharacterTable',
     'ExplicitGroupRep',
     'ExplicitLieRep',
-    'FiniteQuiver',
     'GroupRepresentation',
     'LieRepresentation',
     'MolienSeries',
     'PBWKey',
+    'PathAlgebra',
     'QuantumElement',
     'QuantumSL2',
     'QuiverRepresentation',
@@ -200,6 +202,7 @@ __all__ = [
     'lie',
     'mackey_decomposition',
     'mackey_intertwining_number',
+    'path_algebra',
     'q8_character_table',
     'quadratic_casimir',
     'quantum',

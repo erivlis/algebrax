@@ -698,8 +698,7 @@ def _mpoly_fixture() -> StructureFixture:
 
 
 def _path_alg_fixture() -> StructureFixture:
-    from algebrax.algebra._path_algebra import PathAlgebra
-    from algebrax.rep.quiver import dynkin_quiver
+    from algebrax.rep.quiver import PathAlgebra, dynkin_quiver
 
     f = StandardField(float)
     pa = PathAlgebra(dynkin_quiver('A', 2), f)

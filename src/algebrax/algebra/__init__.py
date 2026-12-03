@@ -183,10 +183,6 @@ from algebrax.algebra._normed import (
 from algebrax.algebra._padic import (
     PAdicField,
 )
-from algebrax.algebra._path_algebra import (
-    PathAlgebra,
-    path_algebra,
-)
 from algebrax.algebra._polynomial import (
     Monomial,
     MonomialOrder,
@@ -353,7 +349,6 @@ __all__ = [
     'Ortholattice',
     'OrthomodularLattice',
     'PAdicField',
-    'PathAlgebra',
     'PoissonAlgebra',
     'PolynomialAlgebra',
     'PolynomialTruncationIdeal',
@@ -392,7 +387,6 @@ __all__ = [
     'order_key_grevlex',
     'order_key_grlex',
     'order_key_lex',
-    'path_algebra',
     'power',
     'zpow',
     'zsmul',
