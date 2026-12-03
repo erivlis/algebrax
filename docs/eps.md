@@ -301,3 +301,10 @@ interior contractions satisfying CAR, and Alexandrov $\mathrm{CAT}(0)$ / Mendel�
 |:-----------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------------------------------------------|:------------------------------------------|:-----------------------:|
 | [EP-0267](proposals/EP-0267-multipartite-tensor-calculus-exterior-contractions-and-cat0-metrics.md)              | Multipartite Tensor Calculus, Exterior Contractions & CAT(0) Metric Geometry                | ⚖️ Noether, ⚡ Shannon & 🔬 Popper        | :material-check-all: Final |
 
+---
+
+## Verification Oracles & Ecosystem Differential Suites
+
+| EP                                                                                                               | Title                                                                                       | Council Sponsor                           |         Status          |
+|:-----------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------------------------------------------|:------------------------------------------|:-----------------------:|
+| [EP-0268](proposals/EP-0268-graphblas-and-expanded-networkx-differential-oracles.md)                             | GraphBLAS Bridges, Semiring Oracles, Benchmarks & Expanded NetworkX Verification            | 🔬 Popper, ⚡ Shannon & 🧪 Bacon          | :material-pencil: Draft |
