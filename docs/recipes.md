@@ -390,7 +390,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Heterogeneous Multi-Sensor Calibration & Quiver-Sheaf Diagnostics
 * **Files**: [`quiver_sensor_calibration_and_sheaf_tda.py`](https://github.com/erivlis/algebrax/blob/main/recipes/quiver_sensor_calibration_and_sheaf_tda.py) | [`quiver_sensor_calibration_and_sheaf_tda.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/quiver_sensor_calibration_and_sheaf_tda.ipynb)
 * **Run**: `uv run recipes/quiver_sensor_calibration_and_sheaf_tda.py`
-* **Components**: `rep.Quiver`, `rep.QuiverRepresentation`, `algebra.path_algebra`, `rep.classify_representation_type`, `rep.tits_quadratic_form`, `rep.gabriel_positive_roots`, `rep.bgp_reflect_dimension`, `rep.to_cellular_sheaf`, `topology.CellularSheaf`
+* **Components**: `category.FiniteQuiver`, `rep.QuiverRepresentation`, `rep.path_algebra`, `rep.classify_representation_type`, `rep.tits_quadratic_form`, `rep.gabriel_positive_roots`, `rep.bgp_reflect_dimension`, `rep.to_cellular_sheaf`, `topology.CellularSheaf`
 * **Summary**: Models a heterogeneous drone calibration pipeline (3D LiDAR, 2D stereo cameras, 1D altimeter) as a quiver representation, composes multi-hop coordinate transforms in the path algebra $\mathbb{R}Q$, diagnoses finite/tame/wild sensor-network calibration solvability via Gabriel's ADE theorem and BGP reflections, and audits real-time camera drift via cellular sheaf Dirichlet energy.
 
 ---

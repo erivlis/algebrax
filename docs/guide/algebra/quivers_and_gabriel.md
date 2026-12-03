@@ -9,7 +9,7 @@ A **quiver** $Q = (V_Q, E_Q, s, t)$ is simply a directed multigraph: a set of ve
 
 This seemingly modest abstraction unifies matrix pencils ($\bullet \rightrightarrows \bullet$), persistence modules in topological data analysis ($A_n$), 1-dimensional cellular sheaves, and — via Pierre Gabriel's landmark 1972 theorem — the **simply-laced ADE Dynkin classification** of simple Lie algebras.
 
-In AlgebraX, concrete finite quivers (`FiniteQuiver`, conforming structurally to `algebrax.category.Quiver` via `source(e)`/`target(e)` with read-only `source_map`/`target_map` views), quiver representations, Gabriel's ADE classification, BGP/Weyl dimension reflections, and `CellularSheaf` bridges live in `algebrax.rep.quiver` (re-exported from `algebrax.rep`), while the associative unital path algebra $KQ$ lives in `algebrax.algebra.PathAlgebra` (`path_algebra`).
+In AlgebraX, concrete finite quivers (`FiniteQuiver`, conforming structurally to `algebrax.category.Quiver` via `source(e)`/`target(e)` with read-only `source_map`/`target_map` views) live in `algebrax.category`, while the associative unital path algebra $KQ$ (`PathAlgebra` / `path_algebra`), quiver representations (`QuiverRepresentation`), Gabriel's ADE classification, BGP/Weyl dimension reflections, and `CellularSheaf` bridges live in `algebrax.rep.quiver` (re-exported from `algebrax.rep`).
 
 ---
 
@@ -22,9 +22,9 @@ A **morphism** $f : M \to N$ between representations of the same quiver is a fam
 $$f_{t(\alpha)} \circ M_\alpha = N_\alpha \circ f_{s(\alpha)} \qquad \forall \alpha \in E_Q.$$
 
 ```python
+from algebrax.category import FiniteQuiver
 from algebrax.category import Quiver as CategoryQuiver
 from algebrax.rep import (
-    FiniteQuiver,
     QuiverRepresentation,
     direct_sum_quiver_rep,
     dynkin_quiver,
@@ -74,13 +74,13 @@ Given any finite quiver $Q$, its **path algebra** $KQ$ (`PathAlgebra` / `path_al
 - **Orthogonal Idempotents & Unit**:
   $$e_u \cdot e_v = \delta_{uv} e_v, \qquad \sum_{v \in V_Q} e_v = \mathbf{1}_{KQ}.$$
 - **Path Concatenation**: $p \cdot q = pq$ when $\operatorname{target}(p) = \operatorname{source}(q)$ and $0$ otherwise. For cyclic quivers, passing `max_path_length=L` constructs the finite-dimensional quotient $KQ / J^{L+1}$.
-- **Categorical Equivalence**: Evaluating elements of $KQ$ on any `QuiverRepresentation` via `kq.evaluate_in_rep(elem, rep)` embeds every path $p = \alpha_1 \cdots \alpha_k : u \to v$ as the block endomorphism $M_{\alpha_k} \cdots M_{\alpha_1}$ on $\bigoplus_{v \in V_Q} V_v$, satisfying the right-module law $\Phi(p \cdot q) = \Phi(q)\,\Phi(p)$.
+- **Categorical Equivalence**: Evaluating elements of $KQ$ directly via `rep(elem)` or `rep.evaluate(elem)` (matching `ExplicitGroupRep` and `ExplicitLieRep`) embeds every path $p = \alpha_1 \cdots \alpha_k : u \to v$ as the block endomorphism $M_{\alpha_k} \cdots M_{\alpha_1}$ on $\bigoplus_{v \in V_Q} V_v$, satisfying the right-module law $\Phi(p \cdot q) = \Phi(q)\,\Phi(p)$.
 
 ```python
 from fractions import Fraction
-from algebrax.algebra import Algebra, CommRing, PathAlgebra, Ring, path_algebra
+from algebrax.algebra import Algebra, CommRing, Ring
 from algebrax.matrix.core import dot
-from algebrax.rep import QuiverRepresentation, cycle_quiver, dynkin_quiver
+from algebrax.rep import PathAlgebra, QuiverRepresentation, cycle_quiver, dynkin_quiver, path_algebra
 from algebrax.semiring import StandardSemiring
 from algebrax.verification import verify_algebra_laws, verify_ring_laws
 
@@ -118,9 +118,9 @@ rep = QuiverRepresentation(
         'e1': {0: {0: 3.0, 1: 4.0}},
     },
 )
-phi_a0 = kq_f.evaluate_in_rep(kq_f.arrow('e0'), rep)
-phi_a1 = kq_f.evaluate_in_rep(kq_f.arrow('e1'), rep)
-phi_a01 = kq_f.evaluate_in_rep(kq_f.path_element(('e0', 'e1')), rep)
+phi_a0 = rep(kq_f.arrow('e0'))
+phi_a1 = rep(kq_f.arrow('e1'))
+phi_a01 = rep.evaluate(kq_f.path_element(('e0', 'e1')))
 # Left-to-right path multiplication acts as a right module: Phi(a0 * a1) = Phi(a1) @ Phi(a0)
 assert phi_a01 == dot(phi_a1, phi_a0)
 
