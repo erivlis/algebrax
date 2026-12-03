@@ -14,18 +14,24 @@ from __future__ import annotations
 
 import cmath
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any, TypeVar
 
 from algebrax.algebra._monoid_algebra import QuotientMonoidAlgebra
+from algebrax.algebra._ring import Ring
 from algebrax.semiring.arithmetic import StandardSemiring
 from algebrax.typing import SparseVector
+
+V = TypeVar('V')
 
 __all__ = [
     'CliffordAlgebra',
     'GeneralizedCliffordAlgebra',
     'QuantumCliffordAlgebra',
+    'exterior_wedge',
     'gca_product',
     'geometric_product',
+    'interior_contraction',
     'quantum_clifford_product',
     'rotor_rotation',
 ]
@@ -145,6 +151,38 @@ class CliffordAlgebra(QuotientMonoidAlgebra[tuple[int, ...], float]):
             return {}
         return {k: r * v for k, v in m.items() if abs(r * v) > 1e-14}
 
+    def _validate_generator_index(self, idx: int) -> None:
+        dim = self.p + self.q + self.r
+        if idx < 1 or idx > dim:
+            raise ValueError(
+                f'Generator index {idx} out of range for Clifford algebra Cl({self.p}, {self.q}, {self.r}) '
+                f'with 1-based indices 1..{dim}.'
+            )
+
+    def _validate_mv_bounds(self, mv: SparseVector[tuple[int, ...], float]) -> None:
+        for blade in mv:
+            for gen_idx in blade:
+                self._validate_generator_index(gen_idx)
+
+    def exterior_wedge(
+        self,
+        idx: int,
+        mv: SparseVector[tuple[int, ...], float],
+    ) -> SparseVector[tuple[int, ...], float]:
+        r"""Left exterior multiplication $L_{\text{idx}}(m) = e_{\text{idx}} \wedge m$ on 1-based blades."""
+        self._validate_generator_index(idx)
+        self._validate_mv_bounds(mv)
+        return exterior_wedge(idx, mv)
+
+    def interior_contraction(
+        self,
+        idx: int,
+        mv: SparseVector[tuple[int, ...], float],
+    ) -> SparseVector[tuple[int, ...], float]:
+        r"""Signed left interior contraction $D_{\text{idx}}(m) = \iota_{e_{\text{idx}}^*}(m)$ on 1-based blades."""
+        self._validate_generator_index(idx)
+        self._validate_mv_bounds(mv)
+        return interior_contraction(idx, mv)
 
 
 def _gca_blade_mul(
@@ -238,7 +276,6 @@ class GeneralizedCliffordAlgebra(QuotientMonoidAlgebra[tuple[int, ...], complex]
         return [(k, c * coeff) for k, c in reds]
 
 
-
 def _quantum_clifford_blade_mul(
     k1: tuple[int, ...],
     k2: tuple[int, ...],
@@ -327,7 +364,6 @@ class QuantumCliffordAlgebra(QuotientMonoidAlgebra[tuple[int, ...], complex]):
             k1, k2, q=self.q, num_generators=self.num_generators, signatures=self.signatures
         )
         return [(k, c * coeff) for k, c in reds]
-
 
 
 def gca_product(
@@ -453,3 +489,129 @@ def rotor_rotation(
     # v' = R * v * R^dag
     r_v = cs.mul(rotor_r, v)
     return cs.mul(r_v, rotor_r_dag)
+
+
+def _validate_sorted_blade(blade: tuple[int, ...]) -> None:
+    """Ensure exterior blade indices are strictly increasing integers."""
+    for pos in range(len(blade) - 1):
+        if blade[pos] >= blade[pos + 1]:
+            raise ValueError(f'Exterior blade indices must be strictly increasing, got {blade!r}.')
+
+
+def _is_ring_zero(val: Any, ring: Ring[Any] | None, tol: float) -> bool:
+    """Check whether a scalar coefficient vanishes in `ring` or under numeric tolerance `tol`."""
+    if ring is not None:
+        pred = getattr(ring, 'is_zero', None)
+        if callable(pred):
+            return bool(pred(val))
+        if isinstance(val, (float, complex)):
+            return abs(val) <= tol
+        return bool(val == ring.zero)
+    if isinstance(val, (float, complex)):
+        return abs(val) <= tol
+    return bool(val == 0)
+
+
+def _signed_ring_term(val: Any, sign: int, ring: Ring[Any] | None) -> Any:
+    """Apply +1 or -1 Koszul sign to `val` over `ring` (or native numeric negation)."""
+    if ring is not None:
+        coerced = ring.add(ring.zero, val)
+        return coerced if sign > 0 else ring.neg(coerced)
+    return val if sign > 0 else -val
+
+
+def _accumulate_ring_blade(
+    out: dict[tuple[int, ...], Any],
+    blade: tuple[int, ...],
+    term: Any,
+    ring: Ring[Any] | None,
+    tol: float,
+) -> None:
+    """Accumulate `term` into `out[blade]` and prune cancelling zeros."""
+    comb = (ring.add(out[blade], term) if ring is not None else out[blade] + term) if blade in out else term
+    if _is_ring_zero(comb, ring, tol):
+        out.pop(blade, None)
+    else:
+        out[blade] = comb
+
+
+def exterior_wedge(
+    idx: int,
+    multivector: Mapping[tuple[int, ...], V],
+    *,
+    ring: Ring[V] | None = None,
+    tol: float = 1e-14,
+) -> dict[tuple[int, ...], V]:
+    r"""Compute left exterior wedge multiplication $L_{\text{idx}}(v) = e_{\text{idx}} \wedge v$.
+
+    Algebraic Signature:
+        $L_i(e_{j_1} \wedge \dots \wedge e_{j_b}) =
+        \begin{cases}
+        0 & \text{if } i \in \{j_1, \dots, j_b\}, \\
+        (-1)^{\#\{a : j_a < i\}}\, e_{k_1} \wedge \dots \wedge e_{k_{b+1}} & \text{otherwise.}
+        \end{cases}$
+
+    Together with `interior_contraction`, $L_i$ and $D_j$ satisfy the canonical anticommutation
+    relation (CAR) $D_j L_i + L_i D_j = \delta_{ij} I$ identically over $\mathbb{Z}$ and every
+    unital ring `Ring[V]` regardless of characteristic.
+
+    Args:
+        idx: Integer generator index $i$.
+        multivector: Mapping from strictly increasing blade tuples `tuple[int, ...]` to coefficients.
+        ring: Optional `Ring[V]` instance (`ModularField(p)`, `StandardField(Fraction)`, etc.).
+            Uses native Python arithmetic (`+`, `-`) when `None`.
+        tol: Zero-cleaning threshold for `float` / `complex` scalars (default `1e-14`).
+
+    Returns:
+        Sparse multivector dictionary representing $e_{\text{idx}} \wedge \text{multivector}$.
+    """
+    out: dict[tuple[int, ...], Any] = {}
+    for blade, coeff in multivector.items():
+        _validate_sorted_blade(blade)
+        if _is_ring_zero(coeff, ring, tol) or idx in blade:
+            continue
+        pos = sum(1 for x in blade if x < idx)
+        sign = -1 if (pos % 2 == 1) else 1
+        new_blade = (*blade[:pos], idx, *blade[pos:])
+        term = _signed_ring_term(coeff, sign, ring)
+        _accumulate_ring_blade(out, new_blade, term, ring, tol)
+    return out
+
+
+def interior_contraction(
+    idx: int,
+    multivector: Mapping[tuple[int, ...], V],
+    *,
+    ring: Ring[V] | None = None,
+    tol: float = 1e-14,
+) -> dict[tuple[int, ...], V]:
+    r"""Compute signed left interior contraction $D_{\text{idx}}(v) = \iota_{e_{\text{idx}}^*}(v)$.
+
+    Algebraic Signature:
+        $D_j(e_{i_1} \wedge \dots \wedge e_{i_b}) = \sum_{a=1}^{b} (-1)^{a-1} \delta_{j, i_a}\,
+        e_{i_1} \wedge \dots \wedge \widehat{e_{i_a}} \wedge \dots \wedge e_{i_b}$
+
+    Satisfies $D_i D_j + D_j D_i = 0$ and the canonical anticommutation relation
+    $D_j L_i + L_i D_j = \delta_{ij} I$ with `exterior_wedge` over every `Ring[V]`.
+
+    Args:
+        idx: Integer dual-generator index $j$.
+        multivector: Mapping from strictly increasing blade tuples `tuple[int, ...]` to coefficients.
+        ring: Optional `Ring[V]` instance (`ModularField(p)`, `StandardField(Fraction)`, etc.).
+            Uses native Python arithmetic (`+`, `-`) when `None`.
+        tol: Zero-cleaning threshold for `float` / `complex` scalars (default `1e-14`).
+
+    Returns:
+        Sparse multivector dictionary representing $\iota_{e_{\text{idx}}^*}(\text{multivector})$.
+    """
+    out: dict[tuple[int, ...], Any] = {}
+    for blade, coeff in multivector.items():
+        _validate_sorted_blade(blade)
+        if _is_ring_zero(coeff, ring, tol) or idx not in blade:
+            continue
+        pos = blade.index(idx)
+        sign = -1 if (pos % 2 == 1) else 1
+        new_blade = (*blade[:pos], *blade[pos + 1 :])
+        term = _signed_ring_term(coeff, sign, ring)
+        _accumulate_ring_blade(out, new_blade, term, ring, tol)
+    return out

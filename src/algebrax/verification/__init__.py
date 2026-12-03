@@ -76,6 +76,10 @@ from algebrax.verification._magma_group import (
     verify_monoid_laws,
     verify_semigroup_laws,
 )
+from algebrax.verification._multipartite import (
+    verify_exterior_car_laws,
+    verify_flattening_spectral_point_laws,
+)
 from algebrax.verification._registry_bridge import (
     PROTOCOL_VERIFIERS,
     StructureFixture,
@@ -214,7 +218,9 @@ __all__ = [
     'verify_division_ring_laws',
     'verify_duquenne_guigues_basis',
     'verify_exponential_adjunction',
+    'verify_exterior_car_laws',
     'verify_field_laws',
+    'verify_flattening_spectral_point_laws',
     'verify_frobenius_reciprocity',
     'verify_functor_laws',
     'verify_galois_connection',
