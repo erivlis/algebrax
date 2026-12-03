@@ -108,6 +108,7 @@ EXPLICIT_EXCLUSIONS: frozenset[str] = frozenset(
         'DiscreteOrthogonalConnection',
         'FaceInclusion',
         'FilteredSimplicialComplex',
+        'FiniteMatroid',
         'FinitePoset',
         'FormalConcept',
         'FormalContext',

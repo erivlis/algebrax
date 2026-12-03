@@ -1,13 +1,15 @@
 r"""
-Order-theoretic, lattice, and non-classical logic law verifiers: poset axioms, modularity,
+Order-theoretic, lattice, matroid, and non-classical logic law verifiers: poset axioms, modularity,
 distributivity, completeness, Birkhoff representation duality, Rota Zeta/Möbius inversion,
 Galois connections, closure/interior operators, Knaster-Tarski fixed points, FCA bases,
-Heyting algebras, MV-algebras, ortholattices, orthomodular lattices, and residuated lattices.
+Heyting algebras, MV-algebras, ortholattices, orthomodular lattices, residuated lattices,
+matroid rank axioms, Whitney-Rota geometric lattice cryptomorphism, and Tutte identities.
 """
 
 from __future__ import annotations
 
 import itertools
+import math
 from collections.abc import Callable, Hashable, Iterable, Sequence
 from typing import Any, TypeVar
 
@@ -31,6 +33,7 @@ from algebrax.lattice._galois import (
     least_fixpoint,
     tarski_fixpoints,
 )
+from algebrax.lattice._matroid import FiniteMatroid, matroid_from_geometric_lattice
 from algebrax.lattice._poset import FinitePoset, _is_ring_zero, _ring_int_scale
 from algebrax.matrix.core import dot as matrix_dot
 from algebrax.typing import SparseVector
@@ -752,3 +755,178 @@ def verify_residuated_lattice_laws(
     res['right_residuation'] = right_res
     res['mul_preserves_join'] = preserves_join
     return res
+
+
+def _check_matroid_submodularity(ranks: list[int], n: int) -> bool:
+    """Check submodularity r(A u B) + r(A n B) <= r(A) + r(B) (direct for n <= 7, local for n > 7)."""
+    total = 1 << n
+    if n <= 7:
+        for a in range(total):
+            ra = ranks[a]
+            for b in range(a + 1, total):
+                if ranks[a | b] + ranks[a & b] > ra + ranks[b]:
+                    return False
+        return True
+    for mask in range(total):
+        rm = ranks[mask]
+        absent = [1 << i for i in range(n) if not ((mask >> i) & 1)]
+        for idx_a, bx in enumerate(absent):
+            rx = ranks[mask | bx]
+            for by in absent[idx_a + 1 :]:
+                if ranks[mask | bx | by] + rm > rx + ranks[mask | by]:
+                    return False
+    return True
+
+
+def verify_matroid_rank_axioms(
+    matroid: FiniteMatroid[Any],
+    *,
+    max_ground_size: int = 12,
+) -> dict[str, bool]:
+    r"""Verify matroid rank axioms on a `FiniteMatroid`:
+    $r(\emptyset) = 0$, $0 \le r(A) \le |A|$, monotonicity $A \subseteq B \implies r(A) \le r(B)$,
+    and submodularity $r(A \cup B) + r(A \cap B) \le r(A) + r(B)$.
+    """
+    if not isinstance(matroid, FiniteMatroid):
+        raise TypeError(f'Expected FiniteMatroid, got {type(matroid).__name__}.')
+    n = len(matroid)
+    if n > max_ground_size:
+        raise ValueError(
+            f'Exhaustive rank axiom verification requires |E| <= {max_ground_size} (got {n}); '
+            'pass a larger max_ground_size to override.'
+        )
+
+    total = 1 << n
+    ranks = [matroid._rank_mask(mask) for mask in range(total)]
+
+    empty_ok = ranks[0] == 0
+    card_ok = all(0 <= ranks[mask] <= mask.bit_count() for mask in range(total))
+    mono_ok = True
+    for mask in range(total):
+        rm = ranks[mask]
+        for i in range(n):
+            bit = 1 << i
+            if not (mask & bit) and ranks[mask | bit] < rm:
+                mono_ok = False
+                break
+        if not mono_ok:
+            break
+    submod_ok = _check_matroid_submodularity(ranks, n)
+
+    return {
+        'empty_rank_zero': empty_ok,
+        'cardinality_bound': card_ok,
+        'monotonicity': mono_ok,
+        'submodularity': submod_ok,
+    }
+
+
+def _check_matroid_round_trip(
+    matroid: FiniteMatroid[Any],
+    lat: FiniteLattice[frozenset[Any]],
+) -> bool:
+    """Verify Whitney-Rota round-trip recovery via matroid_from_geometric_lattice(L(M))."""
+    recovered = matroid_from_geometric_lattice(lat)
+    atoms = lat.atoms()
+    if recovered.ground != atoms:
+        return False
+
+    if matroid.is_simple():
+        if len(recovered) != len(matroid):
+            return False
+        if len(matroid) <= 12:
+            for mask in range(1 << len(matroid)):
+                sub = matroid._mask_to_frozenset(mask)
+                atom_sub = frozenset(frozenset({e}) for e in sub)
+                if recovered.rank(atom_sub) != matroid._rank_mask(mask):
+                    return False
+        else:
+            for flat in lat.elements:
+                atom_sub = frozenset(frozenset({e}) for e in flat)
+                if recovered.rank(atom_sub) != matroid.rank(flat):
+                    return False
+        return True
+
+    # For non-simple matroids, recovered is the simplification si(M) on the rank-1 flats (atoms).
+    for flat in lat.elements:
+        below_atoms = frozenset(a for a in atoms if a <= flat)
+        if recovered.rank(below_atoms) != matroid.rank(flat):
+            return False
+    return len(recovered.flat_lattice()) == len(lat)
+
+
+def verify_matroid_cryptomorphism(
+    matroid: FiniteMatroid[Any],
+    *,
+    max_flats: int = 10_000,
+) -> dict[str, bool]:
+    r"""Verify the Whitney-Rota cryptomorphism between a matroid $M$ and its geometric flat lattice $\mathcal{L}(M)$."""
+    if not isinstance(matroid, FiniteMatroid):
+        raise TypeError(f'Expected FiniteMatroid, got {type(matroid).__name__}.')
+
+    lat = matroid.flat_lattice(max_flats=max_flats)
+    is_atomistic = lat.is_atomistic()
+    is_upper_semi = lat.is_upper_semimodular()
+    is_geom = is_atomistic and is_upper_semi
+    lat_ranks = lat.ranks()
+    rank_match = lat_ranks is not None and all(lat_ranks[flat] == matroid.rank(flat) for flat in lat.elements)
+    round_trip = _check_matroid_round_trip(matroid, lat) if is_geom else False
+
+    return {
+        'flat_lattice_is_atomistic': is_atomistic,
+        'flat_lattice_is_upper_semimodular': is_upper_semi,
+        'flat_lattice_is_geometric': is_geom,
+        'rank_matches_lattice_rank': rank_match,
+        'round_trip_isomorphism': round_trip,
+    }
+
+
+def _tutte_to_characteristic(tutte: dict[tuple[int, int], int], full_rank: int) -> dict[int, int]:
+    r"""Expand $(-1)^{r(M)} T_M(1 - t, 0)$ into an exact sparse univariate polynomial `dict[int, int]`."""
+    sign = -1 if (full_rank % 2) else 1
+    poly: dict[int, int] = {}
+    for (i, j), coeff in tutte.items():
+        if j != 0:
+            continue
+        for k in range(i + 1):
+            term = sign * coeff * math.comb(i, k) * (-1 if (k % 2) else 1)
+            poly[k] = poly.get(k, 0) + term
+    return {deg: c for deg, c in sorted(poly.items(), reverse=True) if c != 0}
+
+
+def verify_tutte_identities(
+    matroid: FiniteMatroid[Any],
+    *,
+    allow_large: bool = False,
+    max_ground_size: int = 18,
+    max_flats: int = 10_000,
+) -> dict[str, bool]:
+    r"""Verify exact cross-theorem Tutte polynomial identities on a `FiniteMatroid`:
+    1. Rota-Tutte characteristic identity: $\chi_M(t) = (-1)^{r(M)} T_M(1 - t, 0)$.
+    2. Matroid duality symmetry: $T_{M^*}(x, y) = T_M(y, x)$.
+    3. Basis count evaluation: $T_M(1, 1) = |\mathcal{B}(M)|$.
+    4. Total subset count evaluation: $T_M(2, 2) = 2^{|E|}$.
+    """
+    if not isinstance(matroid, FiniteMatroid):
+        raise TypeError(f'Expected FiniteMatroid, got {type(matroid).__name__}.')
+
+    tutte = matroid.tutte_polynomial(allow_large=allow_large, max_ground_size=max_ground_size)
+    chi = matroid.characteristic_polynomial(max_flats=max_flats)
+    expected_chi = _tutte_to_characteristic(tutte, matroid.rank())
+
+    dual_tutte = matroid.dual().tutte_polynomial(allow_large=allow_large, max_ground_size=max_ground_size)
+    swapped_tutte = dict(sorted(((j, i), c) for (i, j), c in tutte.items()))
+
+    basis_count_ok = matroid.evaluate_tutte(1, 1, allow_large=allow_large, max_ground_size=max_ground_size) == len(
+        matroid.bases()
+    )
+    subset_count_ok = matroid.evaluate_tutte(2, 2, allow_large=allow_large, max_ground_size=max_ground_size) == (
+        1 << len(matroid)
+    )
+
+    return {
+        'rota_tutte_characteristic': chi == expected_chi,
+        'duality_symmetry': dual_tutte == swapped_tutte,
+        'basis_count': basis_count_ok,
+        'total_subset_count': subset_count_ok,
+    }

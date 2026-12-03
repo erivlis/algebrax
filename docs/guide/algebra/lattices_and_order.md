@@ -412,7 +412,89 @@ assert rl6.left_residuation_connection('b').upper('a') == 'm'
 
 ---
 
-## 7. Falsifiability: Law Verification & Counterexamples
+## 7. Matroids, Geometric Lattices & Tutte Polynomials (`FiniteMatroid`)
+
+A **finite matroid** $M = (E, r)$ abstracts linear independence and graphic acyclicity through a submodular rank
+function $r: 2^E \to \mathbb{Z}_{\ge 0}$. By the **Whitney–Rota cryptomorphism**, the lattice of flats
+$\mathcal{L}(M) = \{ F \subseteq E \mid \mathrm{cl}(F) = F \}$ of any finite matroid is a **geometric lattice**
+(atomistic and upper semimodular), and `matroid_from_geometric_lattice(L)` recovers the unique simple matroid on the
+atoms of any geometric lattice $L$.
+
+### Graphic Matroid $M(K_4)$: Rota Möbius Chromatic Polynomial & Cayley's Spanning Trees
+
+For a loopless matroid, Rota Möbius inversion on $\mathcal{L}(M)$ directly computes the **characteristic polynomial**
+$\chi_M(t) = \sum_{F \in \mathcal{L}(M)} \mu(\bot, F)\, t^{r(M) - r(F)}$, which equals the Tutte specialization
+$(-1)^{r(M)} T_M(1 - t, 0)$ (and gives the chromatic polynomial $P_G(t) = t^{c(G)} \chi_{M(G)}(t)$):
+
+```python
+from fractions import Fraction
+from algebrax.lattice import (
+    FiniteMatroid,
+    graphic_matroid,
+    matroid_from_geometric_lattice,
+    partition_lattice,
+)
+
+# Complete graph K_4 (6 edges, 4 vertices)
+k4_edges = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+m_k4 = graphic_matroid(k4_edges)
+assert m_k4.rank() == 3
+
+# Flat lattice L(M(K_4)) is isomorphic to the partition lattice Pi_4 (Bell number B_4 = 15)
+flats_k4 = m_k4.flat_lattice()
+assert len(flats_k4) == 15
+assert flats_k4.is_geometric()
+
+# Rota Mobius characteristic polynomial: chi_{K_4}(t) = (t - 1)(t - 2)(t - 3)
+assert m_k4.characteristic_polynomial() == {3: 1, 2: -6, 1: 11, 0: -6}
+
+# Bivariate Tutte polynomial T_{K_4}(x, y) as an unboxed sparse dict
+tutte_k4 = m_k4.tutte_polynomial()
+assert m_k4.evaluate_tutte(1, 1) == 16  # Cayley's formula: 4^(4-2) = 16 spanning trees
+assert m_k4.evaluate_tutte(2, 1) == 38  # 38 spanning forests
+assert m_k4.evaluate_tutte(Fraction(1, 2), Fraction(1, 2)) == Fraction(19, 4)
+
+# Whitney-Rota inverse: Pi_4 recovers a simple matroid isomorphic to M(K_4)
+m_from_pi4 = matroid_from_geometric_lattice(partition_lattice(4))
+assert m_from_pi4.tutte_polynomial() == tutte_k4
+```
+
+### Fano ($F_7$) vs. Non-Fano ($F_7^-$): Characteristic-2 Representability Split
+
+`linear_matroid` delegates exact column-rank computation directly to `algebrax.matrix.eliminate.rank` over any
+`Field[V]` (`ModularField`, `GaloisField`, `StandardField(Fraction)`). Evaluating the **exact same 7 binary
+$\{0, 1\}$-columns** over `ModularField(2)` vs. `ModularField(3)` separates the Fano matroid $F_7$ (modular flat
+lattice $\cong \operatorname{Sub}(\mathbb{F}_2^3)$, 28 bases) from the non-Fano matroid $F_7^-$ (non-modular flat
+lattice, 29 bases, where $\{3, 4, 5\}$ has determinant $-2 \equiv 1 \pmod 3$):
+
+```python
+from algebrax.algebra import ModularField, StandardField
+from algebrax.lattice import fano_matroid, linear_matroid, non_fano_matroid
+
+f7 = fano_matroid()          # 7 nonzero vectors of F_2^3 over ModularField(2)
+f7_minus = non_fano_matroid()  # Same 7 columns over ModularField(3)
+
+assert len(f7.bases()) == 28 and not f7.is_independent([3, 4, 5])
+assert len(f7_minus.bases()) == 29 and f7_minus.is_independent([3, 4, 5])
+
+assert f7.flat_lattice().is_modular()        # 16 flats, modular geometric lattice
+assert not f7_minus.flat_lattice().is_modular()  # 18 flats, geometric yet non-modular
+
+assert f7.characteristic_polynomial() == {3: 1, 2: -7, 1: 14, 0: -8}        # (t-1)(t-2)(t-4)
+assert f7_minus.characteristic_polynomial() == {3: 1, 2: -7, 1: 15, 0: -9}  # (t-1)(t-3)^2
+
+# Also works over Q via StandardField(Fraction) -> reproduces F_7^- (char 0 != 2)
+cols_q = [
+    {0: Fraction(1)}, {1: Fraction(1)}, {2: Fraction(1)},
+    {0: Fraction(1), 1: Fraction(1)}, {0: Fraction(1), 2: Fraction(1)},
+    {1: Fraction(1), 2: Fraction(1)}, {0: Fraction(1), 1: Fraction(1), 2: Fraction(1)},
+]
+assert linear_matroid(cols_q, StandardField(Fraction)).bases() == f7_minus.bases()
+```
+
+---
+
+## 8. Falsifiability: Law Verification & Counterexamples
 
 ```python
 from algebrax.verification import (
@@ -421,12 +503,15 @@ from algebrax.verification import (
     verify_duquenne_guigues_basis,
     verify_galois_connection,
     verify_heyting_laws,
+    verify_matroid_cryptomorphism,
+    verify_matroid_rank_axioms,
     verify_mv_algebra_laws,
     verify_ortholattice_laws,
     verify_orthomodular_laws,
     verify_residuated_lattice_laws,
     verify_rota_mobius_inversion,
     verify_tarski_fixpoints,
+    verify_tutte_identities,
 )
 
 samples = [
@@ -438,7 +523,7 @@ samples = [
 audit = verify_boolean_algebra_laws(ba, samples)
 assert all(audit.values())
 
-# Finite lattices, posets, adjunctions, fixed points, FCA bases, and non-classical logics
+# Finite lattices, posets, adjunctions, fixed points, FCA bases, non-classical logics, and matroids
 assert all(verify_distributive_laws(d12).values())
 assert all(verify_rota_mobius_inversion(poset).values())
 assert all(verify_galois_connection(conn).values())
@@ -449,6 +534,9 @@ assert all(verify_mv_algebra_laws(l3, tol=0.0).values())
 assert all(verify_ortholattice_laws(o6).values())
 assert all(verify_orthomodular_laws(mo2).values())
 assert all(verify_residuated_lattice_laws(rl6).values())
+assert all(verify_matroid_rank_axioms(m_k4).values())
+assert all(verify_matroid_cryptomorphism(m_k4).values())
+assert all(verify_tutte_identities(m_k4).values())
 
 # Counterexample: Standard (+, *) fails the Lattice Absorption Law a ∧ (a ∨ b) = a
 # 2 * (2 + 3) = 10 != 2!
@@ -460,10 +548,11 @@ logic structures, and `python -m algebrax verify chinese_lantern_mo` runs every 
 
 ---
 
-## 8. Frontier Horizons & Cross-Domain Bridges
+## 9. Frontier Horizons & Cross-Domain Bridges
 
 - **Distributive Lattices $\to$ Semirings**: Every bounded distributive lattice $\langle V, \vee, \wedge, \bot, \top \rangle$ is simultaneously an idempotent commutative semiring where $\oplus = \vee, \ \otimes = \wedge, \ \mathbf{0} = \bot, \ \mathbf{1} = \top$ (e.g., `BooleanSemiring` and `BottleneckSemiring`).
 - **Poset Sheaves**: A [Cellular Sheaf](../topology/sheaf.md) assigns vector spaces to the face poset (a graded lattice) of a simplicial complex.
 - **Groups $\to$ Lattices**: `subgroup_lattice` projects any `FiniteGroup` onto its lattice of subgroups $\operatorname{Sub}(G)$; `subspace_lattice_fq` does the same for vector spaces over $\mathbb{F}_p$.
 - **Order Ideals $\leftrightarrow$ Distributive Lattices**: `FinitePoset.order_ideal_lattice()` and `FiniteLattice.birkhoff_dual()` are mutually inverse (Birkhoff's representation theorem), and `alexandroff_locale(P)` equips $\mathcal{O}(P)$ with its canonical Heyting implication.
+- **Matroids $\leftrightarrow$ Geometric Lattices & Sparse Linear Algebra**: `FiniteMatroid.flat_lattice()` and `matroid_from_geometric_lattice()` realize the bidirectional Whitney–Rota cryptomorphism, `graphic_matroid` accepts both edge lists and `algebrax.analysis` sparse adjacency matrices, and `linear_matroid` delegates directly to `algebrax.matrix.eliminate.rank` over exact finite and rational fields.
 - **Galois Adjunctions & Residuation**: `GaloisConnection` and `tarski_fixpoints` unify Heyting implication ($\wedge \dashv \to$), Glivenko double-negation skeletons, Łukasiewicz residuation ($\odot \dashv \to$), Sasaki quantum adjunctions ($\varphi_a \dashv \to_S$), and general residuated lattices ($\cdot \dashv \backslash, /$), while `FormalContext.from_registry()` mines canonical protocol and law implications directly from AlgebraX's live catalog.

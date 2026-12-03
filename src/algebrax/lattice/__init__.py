@@ -2,8 +2,8 @@
 Order theory, finite posets & lattices, Birkhoff duality, Dedekind-MacNeille completion,
 Galois connections, closure/interior operators, Knaster-Tarski fixed points, Formal Concept
 Analysis (FCA), non-classical & quantum logics (Heyting locales, Lukasiewicz MV-algebras,
-orthomodular quantum lattices, residuated lattices), Rota Zeta/Möbius incidence transforms,
-and sparse-mapping lattice utilities.
+orthomodular quantum lattices, residuated lattices), finite matroids & Whitney-Rota geometric
+lattices, Rota Zeta/Möbius incidence transforms, and sparse-mapping lattice utilities.
 """
 
 from algebrax.algebra._lattice import (
@@ -75,6 +75,15 @@ from algebrax.lattice._mapping import (
     ratio,
     symmetric_difference,
 )
+from algebrax.lattice._matroid import (
+    FiniteMatroid,
+    fano_matroid,
+    graphic_matroid,
+    linear_matroid,
+    matroid_from_geometric_lattice,
+    non_fano_matroid,
+    uniform_matroid,
+)
 from algebrax.lattice._poset import (
     FinitePoset,
 )
@@ -87,6 +96,7 @@ __all__ = [
     'DistributiveLattice',
     'FiniteHeytingAlgebra',
     'FiniteLattice',
+    'FiniteMatroid',
     'FiniteOrtholattice',
     'FiniteOrthomodularLattice',
     'FinitePoset',
@@ -118,14 +128,19 @@ __all__ = [
     'divisor_lattice',
     'exclude',
     'exclusive',
+    'fano_matroid',
     'geometric_mean',
+    'graphic_matroid',
     'greatest_fixpoint',
     'harmonic_mean',
     'heyting_chain',
     'join',
     'least_fixpoint',
+    'linear_matroid',
     'mask',
+    'matroid_from_geometric_lattice',
     'meet',
+    'non_fano_matroid',
     'partition_lattice',
     'pentagon_n5',
     'power_set_lattice',
@@ -136,4 +151,5 @@ __all__ = [
     'subspace_lattice_fq',
     'symmetric_difference',
     'tarski_fixpoints',
+    'uniform_matroid',
 ]

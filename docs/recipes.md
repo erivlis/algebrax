@@ -419,6 +419,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 
 ---
 
+### Matroids, Geometric Lattices, Chromatic & Tutte Polynomials
+* **Files**: [`matroids_geometric_lattices_and_tutte.py`](https://github.com/erivlis/algebrax/blob/main/recipes/matroids_geometric_lattices_and_tutte.py) | [`matroids_geometric_lattices_and_tutte.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/matroids_geometric_lattices_and_tutte.ipynb)
+* **Run**: `uv run recipes/matroids_geometric_lattices_and_tutte.py`
+* **Components**: `lattice.graphic_matroid`, `lattice.linear_matroid`, `lattice.fano_matroid`, `lattice.non_fano_matroid`, `lattice.matroid_from_geometric_lattice`, `lattice.partition_lattice`, `lattice.subspace_lattice_fq`, `verification.verify_tutte_identities`
+* **Summary**: Analyzes the complete network $K_4$ via `graphic_matroid`, its 15-element geometric flat lattice $\mathcal{L}(M(K_4)) \cong \Pi_4$, exact Rota Möbius characteristic polynomial $\chi_{K_4}(t) = (t-1)(t-2)(t-3)$, Cayley's 16 spanning trees, and exact rational all-terminal network reliability via `evaluate_tutte`; then separates the Fano ($F_7$) and Non-Fano ($F_7^-$) matroids across `ModularField(2)` vs. `ModularField(3)` and `StandardField(Fraction)`.
+
+---
+
 ## Graphical Laboratory
 
 ### DearPyGui Interactive Lab

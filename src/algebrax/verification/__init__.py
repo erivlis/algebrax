@@ -39,6 +39,8 @@ from algebrax.verification._lattice import (
     verify_galois_connection,
     verify_heyting_laws,
     verify_interior_operator,
+    verify_matroid_cryptomorphism,
+    verify_matroid_rank_axioms,
     verify_modular_laws,
     verify_mv_algebra_laws,
     verify_ortholattice_laws,
@@ -47,6 +49,7 @@ from algebrax.verification._lattice import (
     verify_residuated_lattice_laws,
     verify_rota_mobius_inversion,
     verify_tarski_fixpoints,
+    verify_tutte_identities,
 )
 from algebrax.verification._magma_group import (
     verify_add_comm_group_laws,
@@ -237,6 +240,8 @@ __all__ = [
     'verify_magma_laws',
     'verify_malcev_laws',
     'verify_matrix_conway_laws',
+    'verify_matroid_cryptomorphism',
+    'verify_matroid_rank_axioms',
     'verify_meet_semilattice_laws',
     'verify_modular_laws',
     'verify_module_laws',
@@ -283,5 +288,6 @@ __all__ = [
     'verify_transitivity_of_induction',
     'verify_triangle_inequality',
     'verify_tropical_hypersurface_laws',
+    'verify_tutte_identities',
     'verify_yang_baxter_equation',
 ]

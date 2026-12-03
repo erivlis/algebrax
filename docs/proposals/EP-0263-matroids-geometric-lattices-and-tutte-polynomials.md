@@ -2,7 +2,7 @@
 title: "EP-0263: Matroids, Geometric Lattices, Characteristic & Tutte Polynomials"
 description: "Introduce zero-dependency bitmask FiniteMatroid, graphic and exact finite-field linear matroids, the Whitney-Rota geometric flat lattice cryptomorphism, Rota Mobius characteristic polynomials, and Tutte polynomials."
 icon: lucide/shapes
-status: draft
+status: final
 ---
 
 # EP-0263: Matroids, Geometric Lattices, Characteristic & Tutte Polynomials
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                    |
 | **Sponsor**       | Core Maintainers                                                                               |
 | **Delegate**      | ⚡ Shannon (Bitmask Flats & D/C), ⚖️ Noether (Whitney–Rota Cryptomorphism) & 🧭 Explorer       |
-| **Status**        | Draft                                                                                          |
+| **Status**        | Final                                                                                          |
 | **Type**          | Standards Track                                                                                |
 | **Created**       | 2026-11-28                                                                                     |
-| **Updated**       | 2026-11-28                                                                                     |
+| **Updated**       | 2026-12-03                                                                                     |
 | **Replaces**      | —                                                                                              |
 | **Superseded-By** | —                                                                                              |
 
@@ -25,7 +25,7 @@ status: draft
 
 ## Abstract
 
-This proposal implements **Phase 12, Wave 4** on top of [`EP-0260`](EP-0260-lattice-protocol-soundness-finite-posets-and-lattices.md) and [`EP-0251`](EP-0251-sparse-linear-algebra-kernel-decompositions-and-hot-paths.md), bringing combinatorial geometry and matroid theory into `algebrax.lattice._matroid`. It delivers a zero-dependency bitmask-backed `FiniteMatroid`, canonical constructors (`uniform_matroid`, `graphic_matroid`, exact `linear_matroid` over `ModularField`/`GaloisField`/`FractionField` via `algebrax.matrix.eliminate.rank`, `fano_matroid`, and `non_fano_matroid`), the bidirectional **Whitney–Rota cryptomorphism** between simple matroids and geometric lattices, exact **characteristic polynomials** $\chi_M(t)$ computed directly from `EP-0260`'s Rota Möbius matrix, and bivariate **Tutte polynomials** $T_M(x, y)$ stored in unboxed sparse `dict` carriers.
+This proposal implements **Phase 12, Wave 4** on top of [`EP-0260`](EP-0260-lattice-protocol-soundness-finite-posets-and-lattices.md) and [`EP-0251`](EP-0251-sparse-linear-algebra-kernel-decompositions-and-hot-paths.md), bringing combinatorial geometry and matroid theory into `algebrax.lattice._matroid`. It delivers a zero-dependency bitmask-backed `FiniteMatroid`, canonical constructors (`uniform_matroid`, `graphic_matroid`, exact `linear_matroid` over `ModularField`/`GaloisField`/`StandardField(Fraction)` via `algebrax.matrix.eliminate.rank`, `fano_matroid`, and `non_fano_matroid`), the bidirectional **Whitney–Rota cryptomorphism** between simple matroids and geometric lattices, exact **characteristic polynomials** $\chi_M(t)$ computed directly from `EP-0260`'s Rota Möbius matrix, and bivariate **Tutte polynomials** $T_M(x, y)$ stored in unboxed sparse `dict` carriers.
 
 ---
 
@@ -105,16 +105,18 @@ def uniform_matroid(r: int, n: int) -> FiniteMatroid[int]:
     ...
 
 
-def graphic_matroid(edges: Sequence[tuple[Hashable, Hashable]]) -> FiniteMatroid[int]:
-    r"""Cycle matroid $M(G)$ of an undirected multigraph (edges indexed $0 \dots |E|-1$)."""
+def graphic_matroid(
+    edges: Sequence[tuple[Hashable, Hashable]] | Mapping[Hashable, Mapping[Hashable, Any]],
+) -> FiniteMatroid[int]:
+    r"""Cycle matroid $M(G)$ of an undirected multigraph or sparse adjacency mapping (edges indexed $0 \dots |E|-1$)."""
     ...
 
 
 def linear_matroid(
-    columns: Sequence[SparseVector[int, V]],
+    columns: Sequence[SparseVector[R, V]],
     field: Field[V],
 ) -> FiniteMatroid[int]:
-    r"""Vector matroid represented by sparse columns over an exact `Field[V]` (`ModularField`, `GaloisField`, `FractionField`)."""
+    r"""Vector matroid represented by sparse columns over an exact `Field[V]` (`ModularField`, `GaloisField`, `StandardField(Fraction)`)."""
     ...
 
 
@@ -135,12 +137,13 @@ def matroid_from_geometric_lattice(lattice: FiniteLattice[T]) -> FiniteMatroid[T
 
 ### 3. Verification Oracles (`src/algebrax/verification/`)
 
-- `verify_matroid_rank_axioms(matroid)`: checks $0 \le r(A) \le |A|$, monotonicity $A \subseteq B \implies r(A) \le r(B)$, and submodularity $r(A \cup B) + r(A \cap B) \le r(A) + r(B)$.
-- `verify_matroid_cryptomorphism(matroid)`: verifies `matroid.flat_lattice().is_geometric() == True` and (for simple matroids) exact round-trip isomorphism via `matroid_from_geometric_lattice`.
+- `verify_matroid_rank_axioms(matroid)`: checks $r(\emptyset) = 0$, $0 \le r(A) \le |A|$, monotonicity $A \subseteq B \implies r(A) \le r(B)$, and submodularity $r(A \cup B) + r(A \cap B) \le r(A) + r(B)$.
+- `verify_matroid_cryptomorphism(matroid)`: verifies `matroid.flat_lattice().is_geometric() == True` and exact Whitney–Rota round-trip recovery via `matroid_from_geometric_lattice`.
 - `verify_tutte_identities(matroid)`: checks:
   1. Exact Rota–Tutte identity $\chi_M(t) = (-1)^{r(M)} T_M(1 - t, 0)$.
   2. Duality identity $T_{M^*}(x, y) = T_M(y, x)$.
   3. Basis count $T_M(1, 1) = |\mathcal{B}(M)|$.
+  4. Total subset count $T_M(2, 2) = 2^{|E|}$.
 
 ---
 
@@ -152,15 +155,18 @@ Strictly additive inside `src/algebrax/lattice/` and `src/algebrax/verification/
 
 ## How to Teach This / Documentation Plan
 
-1. Add a **"Matroids, Geometric Lattices & Tutte Polynomials"** guide section showcasing $M(K_4)$'s chromatic polynomial via Rota Möbius inversion, Cayley's spanning-tree count $T_{K_4}(1, 1) = 16$, and the Fano ($F_7$) vs. Non-Fano ($F_7^-$) characteristic-2 representability split over `ModularField(2)` vs. `ModularField(3)`.
-2. Add a Tier-4 recipe connecting `graphic_matroid`, `flat_lattice()`, and `tutte_polynomial()`.
+1. Added Section 7 (**"Matroids, Geometric Lattices & Tutte Polynomials"**) to [`docs/guide/algebra/lattices_and_order.md`](../guide/algebra/lattices_and_order.md) showcasing $M(K_4)$'s chromatic polynomial via Rota Möbius inversion, Cayley's spanning-tree count $T_{K_4}(1, 1) = 16$, and the Fano ($F_7$) vs. Non-Fano ($F_7^-$) characteristic-2 representability split over `ModularField(2)` vs. `ModularField(3)`.
+2. Added Tier-4 recipe [`recipes/matroids_geometric_lattices_and_tutte.py`](https://github.com/erivlis/algebrax/blob/main/recipes/matroids_geometric_lattices_and_tutte.py) (and synced `.ipynb`) connecting `graphic_matroid`, `flat_lattice()`, `tutte_polynomial()`, exact rational network reliability, and the $F_7$ vs. $F_7^-$ representability split.
 
 ---
 
 ## Reference Implementation
 
+- **Core Module:** `src/algebrax/lattice/_matroid.py` (exported in `src/algebrax/lattice/__init__.py`)
+- **Verification Oracles:** `src/algebrax/verification/_lattice.py` (exported in `src/algebrax/verification/__init__.py`)
+- **Test Suite:** `tests/algebrax/test_matroid.py`
+- **Tier-4 Recipe:** `recipes/matroids_geometric_lattices_and_tutte.py`
 - **Research Compendium:** [`references/explorations/EXP-0013-lattice-and-order-continent/README.md`](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0013-lattice-and-order-continent/README.md) (Section 2.2, Region IV)
-- **Zero-Dependency Prototype:** [`playground/lattice_continent_prototype.py`](https://github.com/erivlis/algebrax/blob/main/playground/lattice_continent_prototype.py) (`GraphicMatroid`, `M(K_4)` flat lattice, Rota Möbius $\chi_{K_4}(t)$, and Tutte $T_{K_4}(1, 1) = 16$)
 
 ---
 
@@ -169,7 +175,7 @@ Strictly additive inside `src/algebrax/lattice/` and `src/algebrax/verification/
 1. **Re-Implementing Matrix Rank Inside `_matroid.py`:**
    *Rejected*: Duplicates `EP-0251`'s `algebrax.matrix.eliminate.rank` and risks diverging on finite-field or exact `Fraction` pivoting.
 2. **Dense `2^|E|` Precomputation of All Subsets on `__init__`:**
-   *Rejected*: Prevents creating matroids with $|E| > 16$ even when users only query `rank()`, `is_independent()`, or `closure()`. Rank caching should be lazy per bitmask, while exhaustive methods (`flats()`, `tutte_polynomial()`) guard reasonable size bounds cleanly.
+   *Rejected*: Prevents creating matroids with $|E| > 16$ even when users only query `rank()`, `is_independent()`, or `closure()`. Rank caching is lazy per bitmask, while exhaustive methods (`flats()`, `bases()`, `circuits()`, `tutte_polynomial()`) guard reasonable size bounds cleanly.
 3. **Boxing Polynomial Outputs in Custom `TuttePolynomial` Wrapper Classes:**
    *Rejected*: Violates `EP-0004`'s unboxed storage invariant. Returning `dict[int, int]` (univariate) and `dict[tuple[int, int], int]` (bivariate) keeps outputs directly interoperable with `PolynomialAlgebra` and `MultivariatePolynomialAlgebra` (`EP-0220`).
 
@@ -177,12 +183,14 @@ Strictly additive inside `src/algebrax/lattice/` and `src/algebrax/verification/
 
 ## Open Questions
 
-- [ ] Should `graphic_matroid` also accept a `SparseMatrix` adjacency representation directly for interoperability with `algebrax.analysis` spectral graph routines?
-- [ ] What default ground-set size limit should `tutte_polynomial()` enforce before requiring an explicit `allow_large=True` flag (e.g., $|E| \le 18$)?
+- [x] *Resolved*: `graphic_matroid` accepts both a `Sequence[tuple[Hashable, Hashable]]` edge list (supporting multigraph parallel edges and self-loops) and a sparse adjacency `Mapping[Hashable, Mapping[Hashable, Any]]` (`SparseMatrix`) directly, extracting canonical undirected edges (ignoring zero weights and preserving self-loops) for seamless `algebrax.analysis` interoperability.
+- [x] *Resolved*: `tutte_polynomial()` and `evaluate_tutte()` enforce a default ground-set guardrail of `max_ground_size=18`, bypassed cleanly with `allow_large=True` (or a custom `max_ground_size`).
 
 ---
 
 ## Change Log
 
+* **2026-12-03:**
+    * Promoted to `Final`: implemented `FiniteMatroid`, canonical constructors (`uniform_matroid`, `graphic_matroid`, `linear_matroid`, `fano_matroid`, `non_fano_matroid`, `matroid_from_geometric_lattice`), verification oracles (`verify_matroid_rank_axioms`, `verify_matroid_cryptomorphism`, `verify_tutte_identities`), unit test suite (`tests/algebrax/test_matroid.py`), guide section (`docs/guide/algebra/lattices_and_order.md`), and Tier-4 recipe (`recipes/matroids_geometric_lattices_and_tutte.py`).
 * **2026-11-28:**
     * Initial Draft authored from `EXP-0013` as Phase 12 Wave 4.
