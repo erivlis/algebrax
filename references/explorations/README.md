@@ -23,5 +23,4 @@ formal Enhancement Proposals (EPs).
 | **EXP-0013** | Expanding the Lattice & Order Continent — Finite Posets, Galois/FCA, Non-Classical & Quantum Logics, Matroids & Residuated Quantales | **Concluded** | 2026-11-28 | EP-0260 through EP-0264 | [EXP-0013](./EXP-0013-lattice-and-order-continent/README.md) |
 | **EXP-0014** | Uncharted Continents & Protocol Shells — Semigroups, Homological Algebra, Symmetric Functions, Coding Theory, Free Probability, Higher Categories & Algebraic Logic | **Active** | 2026-11-29 | *Radar / Backlog (Post-Phase 12)* | [EXP-0014](./EXP-0014-uncharted-continents-and-protocol-shells/README.md) |
 | **EXP-0015** | Visual Cartography of Mathematical Continents — Oracle Δ Code, Academic Precedents, `EP-0120` Synergy & `Graphinate` | **Active** | 2026-11-29 | EP-0120, EP-0255 *(Pure Exploration)* | [EXP-0015](./EXP-0015-visual-cartography-of-mathematical-continents/README.md) |
-
-
+| **EXP-0016** | Asymptotic Tensor Geometry & Hadamard Spectral Spaces — Multipartite Tensor Semirings, Exterior Contractions, and $\mathrm{CAT}(0)$ Wire Metrics | **Concluded** | 2026-12-03 | EP-0267 | [EXP-0016](./EXP-0016-asymptotic-tensor-geometry-and-hadamard-spectral-spaces/README.md) |

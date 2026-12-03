@@ -1,0 +1,70 @@
+{
+  "section_1_2_spectral_semiring": {
+    "ranks_u": [
+      2,
+      1
+    ],
+    "ranks_v": [
+      1,
+      2
+    ],
+    "ranks_direct_sum_q": [
+      3,
+      3
+    ],
+    "ranks_direct_sum_f2": [
+      3,
+      3
+    ],
+    "ranks_kronecker_q": [
+      2,
+      2
+    ],
+    "ranks_kronecker_f2": [
+      2,
+      2
+    ],
+    "geometric_mean_u_plus_v": 3.0,
+    "sum_of_geometric_means": 2.8284271247461903,
+    "square_2cut_cat0_violation": 1.0,
+    "figure1_ghz_cut_ranks": [
+      2,
+      2,
+      2
+    ],
+    "figure1_triangle_wires_cut_ranks": [
+      4,
+      4,
+      4
+    ]
+  },
+  "section_3_4_exterior_car_and_crossing": {
+    "car_blades_checked": 32,
+    "d_X": 4,
+    "d_Y": 3,
+    "unsplit_crossing_rank": 12,
+    "det_C_matrix": -1,
+    "T_plus_rank_cut_XplusYplus_Q": 9,
+    "T_minus_rank_cut_XplusYminus_Q": 5,
+    "T_plus_rank_cut_XplusYplus_F2": 8,
+    "T_minus_rank_cut_XplusYminus_F2": 4
+  },
+  "section_5_mean_width": {
+    "triangle_3_4_5_exact_W": 6.0,
+    "triangle_3_4_5_quadrature_W": 5.999999709518123,
+    "triangle_with_interior_copy_W": 6.0,
+    "unit_square_exact_W": 2.0,
+    "unit_square_quadrature_W": 1.9999999019542907
+  },
+  "section_11_grassmannian_cat0": {
+    "num_subspaces_gr_2_4": 35,
+    "num_adjacent_ordered_pairs": 630,
+    "num_complementary_ordered_pairs": 560,
+    "euclidean_B1": 4.0,
+    "euclidean_B2": 6.0,
+    "euclidean_ratio_B2_over_B1": 1.5,
+    "linf_grassmann_graph_B1": 1.0,
+    "linf_grassmann_graph_B2": 4.0,
+    "linf_ratio_B2_over_B1": 4.0
+  }
+}
