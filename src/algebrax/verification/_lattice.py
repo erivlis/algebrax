@@ -758,15 +758,8 @@ def verify_residuated_lattice_laws(
 
 
 def _check_matroid_submodularity(ranks: list[int], n: int) -> bool:
-    """Check submodularity r(A u B) + r(A n B) <= r(A) + r(B) (direct for n <= 7, local for n > 7)."""
+    """Check submodularity via the equivalent O(n^2 2^n) local condition on all pairs {x, y}."""
     total = 1 << n
-    if n <= 7:
-        for a in range(total):
-            ra = ranks[a]
-            for b in range(a + 1, total):
-                if ranks[a | b] + ranks[a & b] > ra + ranks[b]:
-                    return False
-        return True
     for mask in range(total):
         rm = ranks[mask]
         absent = [1 << i for i in range(n) if not ((mask >> i) & 1)]
@@ -789,6 +782,8 @@ def verify_matroid_rank_axioms(
     """
     if not isinstance(matroid, FiniteMatroid):
         raise TypeError(f'Expected FiniteMatroid, got {type(matroid).__name__}.')
+    if isinstance(max_ground_size, bool) or not isinstance(max_ground_size, int) or max_ground_size < 0:
+        raise ValueError(f'max_ground_size must be an integer >= 0, got {max_ground_size!r}.')
     n = len(matroid)
     if n > max_ground_size:
         raise ValueError(
@@ -797,7 +792,7 @@ def verify_matroid_rank_axioms(
         )
 
     total = 1 << n
-    ranks = [matroid._rank_mask(mask) for mask in range(total)]
+    ranks = [matroid._raw_rank_mask(mask) for mask in range(total)]
 
     empty_ok = ranks[0] == 0
     card_ok = all(0 <= ranks[mask] <= mask.bit_count() for mask in range(total))
@@ -832,7 +827,8 @@ def _check_matroid_round_trip(
         return False
 
     if matroid.is_simple():
-        if len(recovered) != len(matroid):
+        atom_set = set(atoms)
+        if len(recovered) != len(matroid) or not all(frozenset({e}) in atom_set for e in matroid.ground):
             return False
         if len(matroid) <= 12:
             for mask in range(1 << len(matroid)):

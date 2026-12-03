@@ -13,9 +13,10 @@ Algebraic Signatures:
 from __future__ import annotations
 
 import html
+import math
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from fractions import Fraction
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, overload
 
 from algebrax.algebra._field import Field, ModularField
 from algebrax.converters import canonical_sort_keys
@@ -60,12 +61,23 @@ def _check_rank_value(val: Any) -> int:
     return val
 
 
+def _is_nan_weight(weight: Any) -> bool:
+    """Return True if a scalar edge weight is float/complex NaN."""
+    if isinstance(weight, float):
+        return math.isnan(weight)
+    if isinstance(weight, complex):
+        return math.isnan(weight.real) or math.isnan(weight.imag)
+    return False
+
+
 def _extract_undirected_edges(
     adjacency: Mapping[Hashable, Mapping[Hashable, Any]],
 ) -> tuple[tuple[Hashable, Hashable], ...]:
     """Extract canonical undirected edges (including self-loops) from a sparse adjacency mapping."""
     all_vertices: set[Hashable] = set(adjacency.keys())
-    for row in adjacency.values():
+    for u, row in adjacency.items():
+        if not isinstance(row, Mapping):
+            raise TypeError(f'Adjacency row for vertex {u!r} must be a Mapping, got {type(row).__name__}.')
         all_vertices.update(row.keys())
     ordered_vertices = canonical_sort_keys(all_vertices)
     v_index = {v: i for i, v in enumerate(ordered_vertices)}
@@ -79,6 +91,8 @@ def _extract_undirected_edges(
         iu = v_index[u]
         for v in canonical_sort_keys(row.keys()):
             weight = row[v]
+            if _is_nan_weight(weight):
+                raise ValueError(f'Adjacency weight for edge ({u!r}, {v!r}) cannot be NaN.')
             if weight == 0:
                 continue
             iv = v_index[v]
@@ -187,6 +201,7 @@ class FiniteMatroid(Generic[E]):
     __slots__ = (
         '_all_mask',
         '_flat_lattice_cache',
+        '_flat_masks_cache',
         '_ground',
         '_index',
         '_mask_rank_fn',
@@ -238,6 +253,7 @@ class FiniteMatroid(Generic[E]):
         self._rank_fn = rank_fn
         self._mask_rank_fn = mask_rank_fn
         self._rank_cache: dict[int, int] = {}
+        self._flat_masks_cache: tuple[int, ...] | None = None
         self._flat_lattice_cache: FiniteLattice[frozenset[E]] | None = None
         self._tutte_cache: dict[tuple[int, int], int] | None = None
 
@@ -298,16 +314,24 @@ class FiniteMatroid(Generic[E]):
                         )
 
     @classmethod
-    def from_bases(cls, ground: Sequence[E], bases: Iterable[Iterable[E]]) -> FiniteMatroid[E]:
+    def from_bases(
+        cls,
+        ground: Sequence[E],
+        bases: Iterable[Iterable[E]],
+        *,
+        validate: bool = True,
+    ) -> FiniteMatroid[E]:
         r"""Construct a `FiniteMatroid` from its collection of bases $\mathcal{B}$ (validating exchange axioms).
 
         Args:
             ground: Sequence of distinct hashable ground elements $E$.
             bases: Non-empty iterable of equicardinal basis subsets satisfying the basis exchange axiom.
+            validate: When `True` (default), validates equicardinality and the basis exchange axiom.
+                Set `validate=False` for pre-validated large basis collections.
 
         Raises:
-            ValueError: If `bases` is empty, contains unknown elements, has unequal sizes, or
-                violates the basis exchange axiom.
+            ValueError: If `bases` is empty, contains unknown elements, or (when `validate=True`)
+                has unequal sizes or violates the basis exchange axiom.
         """
         elems = _validate_ground(ground)
         index = {e: i for i, e in enumerate(elems)}
@@ -321,7 +345,10 @@ class FiniteMatroid(Generic[E]):
             seen_masks[mask] = None
 
         basis_masks = tuple(seen_masks.keys())
-        _validate_basis_masks(basis_masks)
+        if not basis_masks:
+            raise ValueError('Matroid basis collection must be non-empty.')
+        if validate:
+            _validate_basis_masks(basis_masks)
 
         def rank_from_bases(mask: int) -> int:
             return max((mask & bm).bit_count() for bm in basis_masks)
@@ -329,17 +356,25 @@ class FiniteMatroid(Generic[E]):
         return cls._from_mask_rank_fn(elems, rank_from_bases, validate=False)
 
     @classmethod
-    def from_circuits(cls, ground: Sequence[E], circuits: Iterable[Iterable[E]]) -> FiniteMatroid[E]:
+    def from_circuits(
+        cls,
+        ground: Sequence[E],
+        circuits: Iterable[Iterable[E]],
+        *,
+        validate: bool = True,
+    ) -> FiniteMatroid[E]:
         r"""Construct a `FiniteMatroid` from its collection of circuits $\mathcal{C}$ (validating C1-C3).
 
         Args:
             ground: Sequence of distinct hashable ground elements $E$.
             circuits: Iterable of minimal dependent subsets satisfying non-emptiness,
                 incomparability, and the circuit elimination axiom.
+            validate: When `True` (default), validates circuit non-emptiness, incomparability,
+                and the circuit elimination axiom. Set `validate=False` for pre-validated circuit tables.
 
         Raises:
-            ValueError: If any circuit is empty, references unknown elements, contains another circuit,
-                or violates the circuit elimination axiom.
+            ValueError: If any circuit references unknown elements, or (when `validate=True`)
+                is empty, contains another circuit, or violates the circuit elimination axiom.
         """
         elems = _validate_ground(ground)
         index = {e: i for i, e in enumerate(elems)}
@@ -353,7 +388,8 @@ class FiniteMatroid(Generic[E]):
             seen_masks[mask] = None
 
         circuit_masks = tuple(seen_masks.keys())
-        _validate_circuit_masks(circuit_masks)
+        if validate:
+            _validate_circuit_masks(circuit_masks)
 
         def rank_from_circuits(mask: int) -> int:
             # By matroid greedy optimality, every maximal independent subset of A has cardinality r(A).
@@ -411,6 +447,20 @@ class FiniteMatroid(Generic[E]):
             out.append(elems[lsb.bit_length() - 1])
             rem ^= lsb
         return frozenset(out)
+
+    def _raw_rank_mask(self, mask: int) -> int:
+        """Evaluate raw integer rank without enforcing non-negativity (used by verification oracles)."""
+        cached = self._rank_cache.get(mask)
+        if cached is not None:
+            return cached
+        if self._mask_rank_fn is not None:
+            val: Any = self._mask_rank_fn(mask)
+        else:
+            assert self._rank_fn is not None
+            val = self._rank_fn(self._mask_to_frozenset(mask))
+        if isinstance(val, bool) or not isinstance(val, int):
+            raise TypeError(f'Matroid rank function must return int, got {type(val).__name__}.')
+        return val
 
     def _rank_mask(self, mask: int) -> int:
         cached = self._rank_cache.get(mask)
@@ -547,6 +597,13 @@ class FiniteMatroid(Generic[E]):
     def _flat_masks(self, *, max_flats: int = 10_000) -> tuple[int, ...]:
         """Enumerate all flat bitmasks via Ganter's lectic NextClosure over the matroid closure operator."""
         _validate_positive_int('max_flats', max_flats)
+        if self._flat_masks_cache is not None:
+            if len(self._flat_masks_cache) > max_flats:
+                raise ValueError(
+                    f'Matroid flat enumeration exceeds max_flats={max_flats}. Pass a larger max_flats to override.'
+                )
+            return self._flat_masks_cache
+
         n = self._n
         cur = self._closure_mask(0)
         masks: list[int] = [cur]
@@ -571,7 +628,9 @@ class FiniteMatroid(Generic[E]):
             cur = nxt
 
         masks.sort(key=lambda m: (self._rank_mask(m), m.bit_count(), m))
-        return tuple(masks)
+        result = tuple(masks)
+        self._flat_masks_cache = result
+        return result
 
     def flats(self, *, max_flats: int = 10_000) -> tuple[frozenset[E], ...]:
         r"""Return all flats (closed subsets $F = \mathrm{cl}(F)$) ordered by rank and cardinality."""
@@ -579,6 +638,7 @@ class FiniteMatroid(Generic[E]):
 
     def hyperplanes(self, *, max_flats: int = 10_000) -> tuple[frozenset[E], ...]:
         r"""Return all hyperplanes (maximal proper flats of rank $r(M) - 1$)."""
+        _validate_positive_int('max_flats', max_flats)
         full_rank = self._rank_mask(self._all_mask)
         if full_rank == 0:
             return ()
@@ -589,7 +649,12 @@ class FiniteMatroid(Generic[E]):
 
     def flat_lattice(self, *, max_flats: int = 10_000) -> FiniteLattice[frozenset[E]]:
         r"""Return the geometric lattice of flats $\mathcal{L}(M)$ ordered by subset inclusion."""
-        if self._flat_lattice_cache is not None and len(self._flat_lattice_cache) <= max_flats:
+        _validate_positive_int('max_flats', max_flats)
+        if self._flat_lattice_cache is not None:
+            if len(self._flat_lattice_cache) > max_flats:
+                raise ValueError(
+                    f'Matroid flat enumeration exceeds max_flats={max_flats}. Pass a larger max_flats to override.'
+                )
             return self._flat_lattice_cache
         ordered_masks = self._flat_masks(max_flats=max_flats)
         flat_sets = tuple(self._mask_to_frozenset(m) for m in ordered_masks)
@@ -716,6 +781,16 @@ class FiniteMatroid(Generic[E]):
 
             r_c = rank_mask(contracted)
             r_all = rank_mask(avail | contracted)
+            avail_count = avail.bit_count()
+            if r_all == r_c:
+                res = {(0, avail_count): 1}
+                memo[key] = res
+                return res
+            if r_all - r_c == avail_count:
+                res = {(avail_count, 0): 1}
+                memo[key] = res
+                return res
+
             loops = 0
             coloops = 0
             reduced = 0
@@ -754,6 +829,46 @@ class FiniteMatroid(Generic[E]):
         ordered = {k: v for k, v in sorted(raw.items()) if v != 0}
         self._tutte_cache = ordered
         return dict(ordered)
+
+    @overload
+    def evaluate_tutte(
+        self,
+        x: int,
+        y: int,
+        *,
+        allow_large: bool = ...,
+        max_ground_size: int = ...,
+    ) -> int: ...
+
+    @overload
+    def evaluate_tutte(
+        self,
+        x: Fraction,
+        y: int | Fraction,
+        *,
+        allow_large: bool = ...,
+        max_ground_size: int = ...,
+    ) -> Fraction: ...
+
+    @overload
+    def evaluate_tutte(
+        self,
+        x: int | Fraction,
+        y: Fraction,
+        *,
+        allow_large: bool = ...,
+        max_ground_size: int = ...,
+    ) -> Fraction: ...
+
+    @overload
+    def evaluate_tutte(
+        self,
+        x: int | Fraction,
+        y: int | Fraction,
+        *,
+        allow_large: bool = ...,
+        max_ground_size: int = ...,
+    ) -> int | Fraction: ...
 
     def evaluate_tutte(
         self,
@@ -907,7 +1022,9 @@ def linear_matroid(
     r"""Construct the vector (linear) matroid represented by sparse columns over an exact `Field[V]`.
 
     Delegates exact rank computation directly to `algebrax.matrix.eliminate.rank` over any
-    `Field[V]` (such as `ModularField`, `GaloisField`, or `StandardField(Fraction)`).
+    exact `Field[V]` (such as `ModularField`, `GaloisField`, or `StandardField(Fraction)`).
+    Inexact floating-point fields (`float`, `complex`) are rejected because tolerance-pivoted
+    elimination can violate matroid submodularity.
 
     Args:
         columns: Sequence of sparse column vectors `SparseVector[R, V]`, indexed $0, \dots, |E|-1$.
@@ -917,10 +1034,15 @@ def linear_matroid(
         `FiniteMatroid[int]` where $r(A)$ is the column rank of $\{ v_i : i \in A \}$ over `field`.
 
     Raises:
-        TypeError: If `field` does not satisfy the `Field` protocol.
+        TypeError: If `field` does not satisfy the `Field` protocol or uses inexact `float`/`complex` scalars.
     """
     if not isinstance(field, Field):
         raise TypeError(f'Expected Field protocol instance, got {type(field).__name__}.')
+    if isinstance(field.zero, (float, complex)) or isinstance(field.one, (float, complex)):
+        raise TypeError(
+            'linear_matroid requires an exact Field (e.g., ModularField, GaloisField, StandardField(Fraction)); '
+            f'inexact floating-point fields ({type(field.zero).__name__}) can violate matroid submodularity.'
+        )
 
     f_one = field.one
     f_mul = field.mul

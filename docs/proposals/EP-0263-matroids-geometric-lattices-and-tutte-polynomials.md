@@ -71,10 +71,22 @@ class FiniteMatroid(Generic[E]):
     ) -> None: ...
 
     @classmethod
-    def from_bases(cls, ground: Sequence[E], bases: Iterable[Iterable[E]]) -> FiniteMatroid[E]: ...
+    def from_bases(
+        cls,
+        ground: Sequence[E],
+        bases: Iterable[Iterable[E]],
+        *,
+        validate: bool = True,
+    ) -> FiniteMatroid[E]: ...
 
     @classmethod
-    def from_circuits(cls, ground: Sequence[E], circuits: Iterable[Iterable[E]]) -> FiniteMatroid[E]: ...
+    def from_circuits(
+        cls,
+        ground: Sequence[E],
+        circuits: Iterable[Iterable[E]],
+        *,
+        validate: bool = True,
+    ) -> FiniteMatroid[E]: ...
 
     @property
     def ground(self) -> tuple[E, ...]: ...
@@ -82,19 +94,28 @@ class FiniteMatroid(Generic[E]):
     def is_independent(self, subset: Iterable[E]) -> bool: ...
     def is_loop(self, element: E) -> bool: ...
     def is_coloop(self, element: E) -> bool: ...
+    def is_simple(self) -> bool: ...
     def closure(self, subset: Iterable[E]) -> frozenset[E]: ...
     def is_flat(self, subset: Iterable[E]) -> bool: ...
-    def bases(self) -> tuple[frozenset[E], ...]: ...
-    def circuits(self) -> tuple[frozenset[E], ...]: ...
-    def flats(self) -> tuple[frozenset[E], ...]: ...
-    def hyperplanes(self) -> tuple[frozenset[E], ...]: ...
-    def flat_lattice(self) -> FiniteLattice[frozenset[E]]: ...
+    def bases(self, *, max_bases: int = 10_000) -> tuple[frozenset[E], ...]: ...
+    def circuits(self, *, max_circuits: int = 10_000) -> tuple[frozenset[E], ...]: ...
+    def flats(self, *, max_flats: int = 10_000) -> tuple[frozenset[E], ...]: ...
+    def hyperplanes(self, *, max_flats: int = 10_000) -> tuple[frozenset[E], ...]: ...
+    def flat_lattice(self, *, max_flats: int = 10_000) -> FiniteLattice[frozenset[E]]: ...
     def dual(self) -> FiniteMatroid[E]: ...
     def delete(self, element: E) -> FiniteMatroid[E]: ...
     def contract(self, element: E) -> FiniteMatroid[E]: ...
-    def characteristic_polynomial(self) -> dict[int, int]: ...
-    def tutte_polynomial(self) -> dict[tuple[int, int], int]: ...
-    def evaluate_tutte(self, x: int | Fraction, y: int | Fraction) -> int | Fraction: ...
+    def characteristic_polynomial(self, *, max_flats: int = 10_000) -> dict[int, int]: ...
+    def tutte_polynomial(self, *, allow_large: bool = False, max_ground_size: int = 18) -> dict[tuple[int, int], int]: ...
+    # Overloaded: (int, int) -> int; any Fraction argument -> Fraction
+    def evaluate_tutte(
+        self,
+        x: int | Fraction,
+        y: int | Fraction,
+        *,
+        allow_large: bool = False,
+        max_ground_size: int = 18,
+    ) -> int | Fraction: ...
 ```
 
 ### 2. Canonical Constructors & Cryptomorphism Inverse (`src/algebrax/lattice/_matroid.py`)
@@ -116,7 +137,10 @@ def linear_matroid(
     columns: Sequence[SparseVector[R, V]],
     field: Field[V],
 ) -> FiniteMatroid[int]:
-    r"""Vector matroid represented by sparse columns over an exact `Field[V]` (`ModularField`, `GaloisField`, `StandardField(Fraction)`)."""
+    r"""Vector matroid represented by sparse columns over an exact `Field[V]` (`ModularField`, `GaloisField`, `StandardField(Fraction)`).
+
+    Rejects inexact `float` and `complex` fields with `TypeError` because tolerance-pivoted rank can violate matroid submodularity.
+    """
     ...
 
 
@@ -137,9 +161,9 @@ def matroid_from_geometric_lattice(lattice: FiniteLattice[T]) -> FiniteMatroid[T
 
 ### 3. Verification Oracles (`src/algebrax/verification/`)
 
-- `verify_matroid_rank_axioms(matroid)`: checks $r(\emptyset) = 0$, $0 \le r(A) \le |A|$, monotonicity $A \subseteq B \implies r(A) \le r(B)$, and submodularity $r(A \cup B) + r(A \cap B) \le r(A) + r(B)$.
-- `verify_matroid_cryptomorphism(matroid)`: verifies `matroid.flat_lattice().is_geometric() == True` and exact Whitney–Rota round-trip recovery via `matroid_from_geometric_lattice`.
-- `verify_tutte_identities(matroid)`: checks:
+- `verify_matroid_rank_axioms(matroid, *, max_ground_size=12)`: checks $r(\emptyset) = 0$, $0 \le r(A) \le |A|$, monotonicity $A \subseteq B \implies r(A) \le r(B)$, and exact local submodularity $r(A \cup \{x, y\}) + r(A) \le r(A \cup \{x\}) + r(A \cup \{y\})$ in $O(n^2 2^n)$ time, cleanly falsifying negative-rank `validate=False` impostors without crashing.
+- `verify_matroid_cryptomorphism(matroid, *, max_flats=10_000)`: verifies `matroid.flat_lattice().is_geometric() == True` and exact Whitney–Rota round-trip recovery via `matroid_from_geometric_lattice`.
+- `verify_tutte_identities(matroid, *, allow_large=False, max_ground_size=18, max_flats=10_000)`: checks:
   1. Exact Rota–Tutte identity $\chi_M(t) = (-1)^{r(M)} T_M(1 - t, 0)$.
   2. Duality identity $T_{M^*}(x, y) = T_M(y, x)$.
   3. Basis count $T_M(1, 1) = |\mathcal{B}(M)|$.
@@ -178,18 +202,30 @@ Strictly additive inside `src/algebrax/lattice/` and `src/algebrax/verification/
    *Rejected*: Prevents creating matroids with $|E| > 16$ even when users only query `rank()`, `is_independent()`, or `closure()`. Rank caching is lazy per bitmask, while exhaustive methods (`flats()`, `bases()`, `circuits()`, `tutte_polynomial()`) guard reasonable size bounds cleanly.
 3. **Boxing Polynomial Outputs in Custom `TuttePolynomial` Wrapper Classes:**
    *Rejected*: Violates `EP-0004`'s unboxed storage invariant. Returning `dict[int, int]` (univariate) and `dict[tuple[int, int], int]` (bivariate) keeps outputs directly interoperable with `PolynomialAlgebra` and `MultivariatePolynomialAlgebra` (`EP-0220`).
+4. **Accepting Inexact Floating-Point Fields (`StandardField(float)` / `StandardField(complex)`) in `linear_matroid`:**
+   *Rejected (Grand Council Review)*: Tolerance-pivoted elimination breaks transitivity of linear dependence near the pivot threshold (empirically verified to violate matroid submodularity on three near-collinear columns over `StandardField(float)`). `linear_matroid` strictly requires an exact `Field[V]`.
+5. **Matroid Simplification (`simplify()`), Direct Sum (`direct_sum()`), and Connectivity (`components()`, `is_connected()`) in EP-0263:**
+   *Deferred (Grand Council Review)*: Deliberately deferred to keep the Wave 4 API surface lean. Simplification $\mathrm{si}(M)$ is already available directly via `matroid_from_geometric_lattice(m.flat_lattice())`, and memoized deletion–contraction with $O(1)$ loop/coloop base-case short-circuits already evaluates disconnected matroids such as $5 K_3$ (15 edges) in under 7 ms. Direct-sum and connected-component APIs will be revisited only when an active downstream consumer (such as Tropical Bergman fans / Dressians in `EP-0222` or matroid intersection) requires them.
 
 ---
 
 ## Open Questions
 
-- [x] *Resolved*: `graphic_matroid` accepts both a `Sequence[tuple[Hashable, Hashable]]` edge list (supporting multigraph parallel edges and self-loops) and a sparse adjacency `Mapping[Hashable, Mapping[Hashable, Any]]` (`SparseMatrix`) directly, extracting canonical undirected edges (ignoring zero weights and preserving self-loops) for seamless `algebrax.analysis` interoperability.
+- [x] *Resolved*: `graphic_matroid` accepts both a `Sequence[tuple[Hashable, Hashable]]` edge list (supporting multigraph parallel edges and self-loops) and a sparse adjacency `Mapping[Hashable, Mapping[Hashable, Any]]` (`SparseMatrix`) directly, extracting canonical undirected edges (validating row mappings, rejecting `NaN` weights, ignoring zero weights, and preserving self-loops) for seamless `algebrax.analysis` interoperability.
 - [x] *Resolved*: `tutte_polynomial()` and `evaluate_tutte()` enforce a default ground-set guardrail of `max_ground_size=18`, bypassed cleanly with `allow_large=True` (or a custom `max_ground_size`).
+- [x] *Resolved*: `simplify()`, `direct_sum()`, `components()`, and `is_connected()` are explicitly deferred (see *Rejected Ideas* #5).
 
 ---
 
 ## Change Log
 
+* **2026-12-03 (Grand Council Hardening Pass):**
+    * Rejected inexact `float`/`complex` fields in `linear_matroid` (`TypeError`) to preserve exact matroid submodularity.
+    * Fixed `flat_lattice()` / `hyperplanes()` `max_flats` guardrail ordering with warm caches and shared `_flat_masks_cache` across `flats()`, `hyperplanes()`, and `flat_lattice()`.
+    * Hardened `graphic_matroid()` adjacency extraction against non-`Mapping` rows (`TypeError`) and `NaN` weights (`ValueError`).
+    * Hardened `verify_matroid_rank_axioms()` to falsify negative-rank `validate=False` impostors without crashing, validate `max_ground_size`, and use the unified $O(n^2 2^n)$ exact local submodularity check.
+    * Added $O(1)$ all-loop / all-coloop terminal short-circuits to `tutte_polynomial()`, `validate: bool = True` symmetry to `from_bases()` / `from_circuits()`, and `@overload` return-type narrowing to `evaluate_tutte()`.
+    * Documented deliberate deferral of `simplify()`, `direct_sum()`, `components()`, and `is_connected()`.
 * **2026-12-03:**
     * Promoted to `Final`: implemented `FiniteMatroid`, canonical constructors (`uniform_matroid`, `graphic_matroid`, `linear_matroid`, `fano_matroid`, `non_fano_matroid`, `matroid_from_geometric_lattice`), verification oracles (`verify_matroid_rank_axioms`, `verify_matroid_cryptomorphism`, `verify_tutte_identities`), unit test suite (`tests/algebrax/test_matroid.py`), guide section (`docs/guide/algebra/lattices_and_order.md`), and Tier-4 recipe (`recipes/matroids_geometric_lattices_and_tutte.py`).
 * **2026-11-28:**

@@ -523,3 +523,66 @@ def test_matroid_rich_display_and_amds_signature() -> None:
     card = m._repr_html_()
     assert 'FiniteMatroid' in card
     assert 'Simple' in card
+
+
+def test_council_hardening_regressions() -> None:
+    """Regression suite for Grand Council hardening fixes (Golem, Popper, Shannon, Noether, Russell)."""
+    # 1. Golem: linear_matroid rejects inexact floating-point and complex fields
+    with pytest.raises(TypeError, match='exact Field'):
+        linear_matroid([{0: 1.0}], StandardField(float))
+    with pytest.raises(TypeError, match='exact Field'):
+        linear_matroid([{0: 1.0 + 0.0j}], StandardField(complex))
+
+    # 2. Golem: flat_lattice validates max_flats even when cache is warm (no bool/small-bound bypass)
+    u00 = uniform_matroid(0, 0)
+    u00.flat_lattice()
+    with pytest.raises(ValueError, match='max_flats'):
+        u00.flat_lattice(max_flats=True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match='max_flats'):
+        u00.hyperplanes(max_flats=True)  # type: ignore[arg-type]
+
+    u23 = uniform_matroid(2, 3)
+    lat_u23 = u23.flat_lattice()
+    assert len(lat_u23) == 5
+    with pytest.raises(ValueError, match='max_flats'):
+        u23.flat_lattice(max_flats=2)
+    with pytest.raises(ValueError, match='max_flats'):
+        u23.flats(max_flats=2)
+
+    # 3. Golem: graphic_matroid adjacency validation (non-Mapping row & NaN weight)
+    with pytest.raises(TypeError, match='Mapping'):
+        graphic_matroid({0: 1})  # type: ignore[dict-item]
+    with pytest.raises(ValueError, match='NaN'):
+        graphic_matroid({0: {1: float('nan')}})
+    with pytest.raises(ValueError, match='NaN'):
+        graphic_matroid({0: {1: complex(float('nan'), 1.0)}})
+
+    # 4. Popper: verify_matroid_rank_axioms handles negative-rank impostors without crashing
+    bad_neg = FiniteMatroid([0, 1], lambda s: -1, validate=False)
+    res_neg = verify_matroid_rank_axioms(bad_neg)
+    assert res_neg['empty_rank_zero'] is False
+    assert res_neg['cardinality_bound'] is False
+    with pytest.raises(ValueError, match='max_ground_size'):
+        verify_matroid_rank_axioms(u23, max_ground_size=True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match='max_ground_size'):
+        verify_matroid_rank_axioms(u23, max_ground_size=-1)
+
+    # 5. Noether: from_bases and from_circuits support validate=False symmetrically (while guarding empty bases)
+    m_b = FiniteMatroid.from_bases([0, 1, 2], [{0, 1}, {0, 2}, {1, 2}], validate=False)
+    assert m_b.rank() == 2
+    with pytest.raises(ValueError, match='non-empty'):
+        FiniteMatroid.from_bases([0, 1], [], validate=False)
+    m_c = FiniteMatroid.from_circuits([0, 1, 2], [{0, 1, 2}], validate=False)
+    assert m_c.rank() == 2
+
+    # 6. Shannon & Russell: O(1) pure-loop / pure-coloop Tutte short-circuits + exact narrowed evaluate_tutte types
+    u05 = uniform_matroid(0, 5)
+    u55 = uniform_matroid(5, 5)
+    assert u05.tutte_polynomial() == {(0, 5): 1}
+    assert u55.tutte_polynomial() == {(5, 0): 1}
+    int_val: int = u23.evaluate_tutte(1, 1)
+    frac_val: Fraction = u23.evaluate_tutte(Fraction(1, 2), 1)
+    frac_val2: Fraction = u23.evaluate_tutte(1, Fraction(1, 2))
+    assert int_val == 3
+    assert isinstance(frac_val, Fraction)
+    assert isinstance(frac_val2, Fraction)
