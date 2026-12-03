@@ -40,7 +40,6 @@ from algebrax.algebra import (
     NilpotentIdeal,
     NonAssocAlgebra,
     NormedSpace,
-    PathAlgebra,
     PoissonAlgebra,
     PolynomialAlgebra,
     Quasigroup,
@@ -54,7 +53,7 @@ from algebrax.algebra import (
     SubspaceLieIdeal,
 )
 from algebrax.algebra import _normed as normed_mod
-from algebrax.category import Groupoid, HasMorInv
+from algebrax.category import FiniteQuiver, Groupoid, HasMorInv
 from algebrax.category import Quiver as CategoryQuiver
 from algebrax.clifford import CliffordAlgebra
 from algebrax.group import compose as perm_compose
@@ -62,9 +61,9 @@ from algebrax.group import cyclic_group, symmetric_group, symmetric_mul
 from algebrax.lie import LieAlgebra, clifford_lie_algebra, se_n, so_n
 from algebrax.rep import (
     ExplicitLieRep,
-    FiniteQuiver,
     GroupRepresentation,
     LieRepresentation,
+    PathAlgebra,
     dynkin_quiver,
     spin_representation,
 )

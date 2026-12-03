@@ -520,7 +520,7 @@ def test_registry_catalog_filters_and_immutability() -> None:
 def test_registry_bridge_popper_vacuity_guards() -> None:
     """Verify bridge helpers fail loudly instead of returning vacuous truth on empty/incomplete fixtures."""
     from algebrax.algebra import Algebra
-    from algebrax.rep.quiver import FiniteQuiver
+    from algebrax.category import FiniteQuiver
     from algebrax.verification._registry_bridge import StructureFixture, _dispatch_protocol, _verify_quiver_laws
 
     # 1. Empty samples with non-empty laws must raise ValueError (not return {})

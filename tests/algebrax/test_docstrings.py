@@ -17,7 +17,7 @@ from algebrax.algebra import (
 )
 from algebrax.analysis import pagerank
 from algebrax.automata import nfa_closure
-from algebrax.category import kan_extension_left, kleisli_compose
+from algebrax.category import FiniteQuiver, kan_extension_left, kleisli_compose
 from algebrax.converters import canonical_sort_keys, make_zero_predicate
 from algebrax.display import (
     AlgebraicMeta,
@@ -27,7 +27,6 @@ from algebrax.display import (
 )
 from algebrax.lie import LieAlgebra, RootSystem, StructureConstants
 from algebrax.matrix import nullspace, rank, sparse_rref
-from algebrax.rep import FiniteQuiver
 from algebrax.semiring import Semiring, TropicalSemiring
 from algebrax.topology import SimplicialComplex, SparseChainComplex, VectorBundleSemiring
 from algebrax.trie import AlgebraicTrie

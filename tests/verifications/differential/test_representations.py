@@ -400,15 +400,15 @@ def test_differential_quantum_groups_yang_baxter_and_jones_vs_sympy() -> None:
 
 def test_differential_quiver_tits_form_and_gabriel_ade_vs_sympy() -> None:
     """Verify Tits quadratic form, Gabriel ADE/tame/wild classification, and PathAlgebra against SymPy."""
-    from algebrax.algebra import path_algebra
+    from algebrax.category import FiniteQuiver
     from algebrax.rep import (
-        FiniteQuiver,
         QuiverRepresentation,
         classify_representation_type,
         cycle_quiver,
         dynkin_quiver,
         gabriel_positive_roots,
         kronecker_quiver,
+        path_algebra,
         tits_quadratic_form,
     )
 
@@ -492,7 +492,8 @@ def test_differential_quiver_tits_form_and_gabriel_ade_vs_sympy() -> None:
     )
     kq = path_algebra(q_a3)
     p01 = kq.mul(kq.arrow('e0'), kq.arrow('e1'))
-    phi_p01 = kq.evaluate_in_rep(p01, rep)
+    phi_p01 = rep(p01)
+    assert phi_p01 == rep.evaluate(p01)
     expected_block = m1_sp * m0_sp
     for col in range(2):
         assert math.isclose(

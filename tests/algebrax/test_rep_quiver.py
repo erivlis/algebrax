@@ -6,11 +6,12 @@ from fractions import Fraction
 
 import pytest
 
-from algebrax.algebra import Algebra, PathAlgebra, Ring, path_algebra
+from algebrax.algebra import Algebra, Ring
+from algebrax.category import FiniteQuiver
 from algebrax.category import Quiver as CategoryQuiver
 from algebrax.matrix.core import dot
 from algebrax.rep import (
-    FiniteQuiver,
+    PathAlgebra,
     QuiverRepresentation,
     bgp_reflect_dimension,
     classify_dynkin_type,
@@ -22,6 +23,7 @@ from algebrax.rep import (
     gabriel_positive_roots,
     interval_representation,
     kronecker_quiver,
+    path_algebra,
     simple_representation,
     tits_quadratic_form,
     to_cellular_sheaf,
@@ -298,7 +300,7 @@ class TestPathAlgebra:
         assert kq.mul(p01, a0) == kq.zero
         assert len(kq.basis()) == 6  # 2 len-0 + 2 len-1 + 2 len-2
 
-    def test_path_algebra_evaluate_in_rep_right_module_homomorphism(self) -> None:
+    def test_quiver_rep_call_and_evaluate_right_module_homomorphism(self) -> None:
         q = dynkin_quiver('A', 3)
         rep = QuiverRepresentation(
             quiver=q,
@@ -308,18 +310,168 @@ class TestPathAlgebra:
                 'e1': {0: {0: 3.0, 1: 4.0}},
             },
         )
+        assert rep.dimension == rep.total_dimension == 5
         kq = path_algebra(q)
         x = kq.add(kq.smul(2.0, kq.arrow('e0')), kq.vertex_idempotent(0))
         y = kq.add(kq.arrow('e1'), kq.smul(-1.0, kq.vertex_idempotent(1)))
 
         # Right-module action: Phi(x * y) == Phi(y) @ Phi(x)
-        lhs = kq.evaluate_in_rep(kq.mul(x, y), rep)
-        rhs = dot(kq.evaluate_in_rep(y, rep), kq.evaluate_in_rep(x, rep))
+        lhs = rep(kq.mul(x, y))
+        rhs = dot(rep(y), rep(x))
         assert lhs == rhs
+        assert rep.evaluate(kq.mul(x, y)) == lhs
 
         # Identity evaluates to full 5x5 identity matrix
-        phi_one = kq.evaluate_in_rep(kq.one, rep)
+        phi_one = rep(kq.one)
         assert phi_one == {i: {i: 1.0} for i in range(5)}
+        assert rep.evaluate(kq.one) == phi_one
+
+        # Exact rational path evaluation preserves Fraction scalars
+        qq = StandardSemiring(Fraction)
+        kq_q = path_algebra(q, coeff_semiring=qq)
+        rep_q = QuiverRepresentation(
+            quiver=q,
+            dimensions={0: 1, 1: 1, 2: 1},
+            edge_maps={
+                'e0': {0: {0: Fraction(1, 3)}},
+                'e1': {0: {0: Fraction(3, 5)}},
+            },
+        )
+        p01_q = kq_q.mul(kq_q.arrow('e0'), kq_q.arrow('e1'))
+        assert rep_q(p01_q) == {2: {0: Fraction(1, 5)}}
+
+        # Validation guards reject non-mapping elements, unknown vertices/arrows, and non-composable paths
+        with pytest.raises(TypeError, match='PathAlgebra element'):
+            rep('not-a-mapping')  # type: ignore[arg-type]
+        with pytest.raises(ValueError, match='not in representation quiver'):
+            rep({(99, ()): 1.0})
+        with pytest.raises(ValueError, match='not in representation quiver'):
+            rep({(0, ('bad_edge',)): 1.0})
+        with pytest.raises(ValueError, match='Non-composable path'):
+            rep({(0, ('e1',)): 1.0})
+
+    def test_symmetric_evaluation_contract_across_all_rep_classes(self) -> None:
+        """All concrete rep classes share .dimension, __call__, and .evaluate."""
+        from algebrax.rep import spin_representation, symmetric_standard_rep
+
+        # 1. ExplicitGroupRep
+        g_rep = symmetric_standard_rep(3)
+        perm = (1, 0, 2)
+        assert g_rep.dimension == 2
+        assert g_rep.evaluate(perm) == g_rep(perm)
+
+        # 2. ExplicitLieRep
+        l_rep = spin_representation(1)
+        vec = {0: 1.0, 2: -0.5}
+        assert l_rep.dimension == 2
+        assert l_rep.evaluate(vec) == l_rep(vec)
+
+        # 3. QuiverRepresentation
+        q = dynkin_quiver('A', 2)
+        q_rep = interval_representation(q, [0, 1])
+        kq = path_algebra(q)
+        elem = kq.arrow('e0')
+        assert q_rep.dimension == 2
+        assert q_rep.evaluate(elem) == q_rep(elem)
+
+        # PathAlgebra no longer exposes evaluate_in_rep or Layer-2 *Protocol shims
+        assert not hasattr(kq, 'evaluate_in_rep')
+
+    def test_council_hardening_invariants_and_clean_cut_namespaces(self) -> None:
+        """Popper/Golem invariants: clean-cut exports, deep immutability, pickling, phantom keys, exact scalars."""
+        import importlib
+        import pickle
+
+        import algebrax.algebra as algebra_mod
+        import algebrax.rep as rep_mod
+
+        # 1. Clean-cut namespace invariants (no legacy re-export shims)
+        assert not hasattr(rep_mod, 'FiniteQuiver')
+        assert 'FiniteQuiver' not in rep_mod.__all__
+        assert not hasattr(algebra_mod, 'PathAlgebra')
+        assert not hasattr(algebra_mod, 'path_algebra')
+        assert 'PathAlgebra' not in algebra_mod.__all__
+        assert 'path_algebra' not in algebra_mod.__all__
+        with pytest.raises(ModuleNotFoundError):
+            importlib.import_module('algebrax.algebra._path_algebra')
+
+        # 2. Phantom / extra key rejection in FiniteQuiver and QuiverRepresentation
+        with pytest.raises(ValueError, match='Unknown edge'):
+            FiniteQuiver(
+                vertices=(0, 1),
+                edges=('e0',),
+                source_map={'e0': 0, 'ghost': 0},
+                target_map={'e0': 1, 'ghost': 1},
+            )
+        q = dynkin_quiver('A', 3)
+        with pytest.raises(ValueError, match='Unknown vertex'):
+            QuiverRepresentation(q, {0: 1, 1: 1, 2: 1, 99: 1}, {})
+        with pytest.raises(ValueError, match='Unknown edge'):
+            QuiverRepresentation(q, {0: 1, 1: 1, 2: 1}, {'e0_typo': {0: {0: 1.0}}})
+
+        # 3. Deep immutability & pickle round-trip parity across FiniteQuiver and QuiverRepresentation
+        rep_frac = QuiverRepresentation(
+            quiver=q,
+            dimensions={0: 1, 1: 1, 2: 1},
+            edge_maps={
+                'e0': {0: {0: Fraction(0)}},
+                'e1': {0: {0: Fraction(2, 3)}},
+            },
+        )
+        assert rep_frac.edge_maps['e0'] == {}  # Fraction(0) pruned in __post_init__
+        with pytest.raises(TypeError):
+            rep_frac.dimensions[0] = 99  # type: ignore[index]
+        with pytest.raises(TypeError):
+            rep_frac.edge_maps['e1'] = {}  # type: ignore[index]
+        with pytest.raises(TypeError):
+            rep_frac.edge_maps['e1'][0][0] = Fraction(5)  # type: ignore[index]
+        assert pickle.loads(pickle.dumps(q)) == q
+        assert pickle.loads(pickle.dumps(rep_frac)) == rep_frac
+
+        # 4. Non-tuple edges payload rejection (prevents string iteration trap)
+        with pytest.raises(TypeError, match='tuple of arrows'):
+            rep_frac({(0, 'e0'): 1.0})  # type: ignore[dict-item]
+        with pytest.raises(TypeError, match='tuple of arrows'):
+            rep_frac({(0, 42): 1.0})  # type: ignore[dict-item]
+
+        # 5. Exact int edge maps composed with Fraction PathAlgebra coefficients (and pure int preservation)
+        rep_int = QuiverRepresentation(
+            quiver=q,
+            dimensions={0: 1, 1: 1, 2: 1},
+            edge_maps={'e0': {0: {0: 2}}, 'e1': {0: {0: 3}}},
+        )
+        kq_q = path_algebra(q, coeff_semiring=StandardSemiring(Fraction))
+        p01_q = kq_q.smul(Fraction(1, 7), kq_q.mul(kq_q.arrow('e0'), kq_q.arrow('e1')))
+        res_q = rep_int(p01_q)
+        assert res_q == {2: {0: Fraction(6, 7)}}
+        assert isinstance(res_q[2][0], Fraction)
+
+        kq_z = path_algebra(q, coeff_semiring=StandardSemiring(int))
+        res_z = rep_int(kq_z.mul(kq_z.arrow('e0'), kq_z.arrow('e1')))
+        assert res_z == {2: {0: 6}}
+        assert type(res_z[2][0]) is int
+
+        # 6. Exact cancellation on parallel Kronecker arrows, empty quiver, and zero intermediate vertex
+        k2 = kronecker_quiver(2)
+        rep_k2 = QuiverRepresentation(
+            quiver=k2,
+            dimensions={0: 1, 1: 1},
+            edge_maps={'a0': {0: {0: Fraction(1, 2)}}, 'a1': {0: {0: Fraction(1, 2)}}},
+        )
+        kq_k2 = path_algebra(k2, coeff_semiring=StandardSemiring(Fraction))
+        diff_elem = kq_k2.sub(kq_k2.arrow('a0'), kq_k2.arrow('a1'))
+        assert rep_k2(diff_elem) == {}
+
+        empty_q: FiniteQuiver[int, str] = FiniteQuiver(vertices=(), edges=(), source_map={}, target_map={})
+        rep_empty = QuiverRepresentation(empty_q, {}, {})
+        kq_empty = path_algebra(empty_q)
+        assert rep_empty.dimension == 0
+        assert rep_empty(kq_empty.one) == {}
+        assert rep_empty({}) == {}
+
+        rep_zero_mid = QuiverRepresentation(q, {0: 2, 1: 0, 2: 2}, {})
+        kq_a3 = path_algebra(q)
+        assert rep_zero_mid(kq_a3.mul(kq_a3.arrow('e0'), kq_a3.arrow('e1'))) == {}
 
 
 # =============================================================================
