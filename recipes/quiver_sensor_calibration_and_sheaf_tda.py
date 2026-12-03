@@ -33,9 +33,9 @@ from __future__ import annotations
 import math
 
 import algebrax as ax
-from algebrax.algebra import StandardField, path_algebra
+from algebrax.algebra import StandardField
+from algebrax.category import FiniteQuiver
 from algebrax.rep import (
-    Quiver,
     QuiverRepresentation,
     bgp_reflect_dimension,
     classify_dynkin_type,
@@ -45,6 +45,7 @@ from algebrax.rep import (
     from_cellular_sheaf,
     gabriel_positive_roots,
     kronecker_quiver,
+    path_algebra,
     tits_quadratic_form,
     to_cellular_sheaf,
 )
@@ -62,7 +63,7 @@ from algebrax.verification import (
 # transform `'lidar_3d' -> 'cam_left' -> 'cam_right'`, while invalid sensor chains annihilate to `{}` automatically.
 
 # %%
-sensor_quiver = Quiver.from_edges(
+sensor_quiver = FiniteQuiver.from_edges(
     vertices=('lidar_3d', 'cam_left', 'cam_right', 'altimeter_1d'),
     edge_specs=[
         ('proj_left', 'lidar_3d', 'cam_left'),
@@ -102,10 +103,10 @@ assert invalid_path == {}  # Target 'altimeter_1d' != source 'cam_left'
 
 # Evaluate composite two-hop operator lidar_3d -> cam_right in the direct-sum space R^8
 direct_product = ax.matrix.dot(sensor_rep.edge_maps['rectify_lr'], sensor_rep.edge_maps['proj_left'])
-global_composite = kq.evaluate_in_rep(two_hop_path, sensor_rep)
+global_composite = sensor_rep(two_hop_path)
 assert global_composite == ax.matrix.dot(
-    kq.evaluate_in_rep(p_rectify, sensor_rep),
-    kq.evaluate_in_rep(p_proj, sensor_rep),
+    sensor_rep(p_rectify),
+    sensor_rep(p_proj),
 )
 # Extract the 2x3 block from lidar_3d (cols 0..2) to cam_right (rows 5..6)
 cam_right_offset = sensor_rep.dimensions['lidar_3d'] + sensor_rep.dimensions['cam_left']
@@ -121,7 +122,7 @@ unit_scales = {'lidar_3d': 1000.0, 'cam_left': 0.5, 'cam_right': 0.5, 'altimeter
 rescaled_maps = {
     edge: {
         r: {
-            c: val * (unit_scales[sensor_quiver.target[edge]] / unit_scales[sensor_quiver.source[edge]])
+            c: val * (unit_scales[sensor_quiver.target(edge)] / unit_scales[sensor_quiver.source(edge)])
             for c, val in row.items()
         }
         for r, row in mat.items()
@@ -133,10 +134,7 @@ rescaled_rep = QuiverRepresentation(
     dimensions=sensor_rep.dimensions,
     edge_maps=rescaled_maps,
 )
-gauge_morphism = {
-    v: {i: {i: unit_scales[v]} for i in range(sensor_rep.dimensions[v])}
-    for v in sensor_quiver.vertices
-}
+gauge_morphism = {v: {i: {i: unit_scales[v]} for i in range(sensor_rep.dimensions[v])} for v in sensor_quiver.vertices}
 assert all(verify_quiver_morphism_commutation(sensor_rep, rescaled_rep, gauge_morphism).values())
 
 # %% [markdown]
