@@ -87,50 +87,12 @@ single pure-Python polymorphic framework.
 
 ## Key Features
 
-* ⚡ **Zero Heavy Dependencies**: Pure-Python core requiring no C++ compilation (`mappingtools` is the sole core runtime
-  dependency), with optional bridges to NumPy, SciPy, and PIL.
-* 🧱 **Deductive Algebraic Hierarchy (`algebrax.algebra`, `algebrax.category`, `algebrax.variety`)**: Lean 4 / Mathlib-aligned
-  **65** `@runtime_checkable` protocols composed flatly from **43 orthogonal atomic mixins** (30 algebraic `Has*` + 9
-  categorical `Has*` + 4 geometric `Has*`) and **16 equational `Law*` witnesses** — spanning `Magma`, `Monoid`, `Group`
-  & `GroupWithZero`, `Lattice` / `CompleteLattice` / `HeytingAlgebra` / `MVAlgebra` / `OrthomodularLattice` /
-  `ResiduatedLattice` / `BooleanAlgebra`, `Semiring` / `StarSemiring` / `KleeneAlgebra`, `Ring` / `Field` /
-  `GaloisField` / `PAdicField`, `Ideal` / `GroebnerIdeal` / `QuotientRing`, `MultivariatePolynomialAlgebra`,
-  `GeometricVariety` / `SmoothableVariety`, `Module` / `Algebra` / `NormedSpace` / `InnerProductSpace`, dual
-  `Coalgebra` / `Bialgebra` / `HopfAlgebra`, and `Category` / `Groupoid` / `CartesianClosedCategory`.
-* 🔄 **Polymorphic Semiring Computing (`algebrax.semiring`)**: 33 built-in semirings and algebras. Swap $(\oplus, \otimes)$
-  in `matrix.dot`, `tensor.einsum`, or `AlgebraicTrie` to switch seamlessly between linear algebra, tropical shortest paths,
-  Viterbi probabilities, statistical moments, or symbolic rule provenance.
-* 🎯 **Exact Drift-Free Linear Solvers, Gröbner Ideals, Varieties & $p$-Adic Fields (`algebrax.matrix`, `algebrax.algebra`, `algebrax.variety`)**: Gaussian
-  elimination, LU, QR, SVD, Cholesky, determinants, matrix inversion, multivariate polynomials $k[x_1, \dots, x_n]$,
-  exact Gröbner bases (Buchberger & Faugère $F_4$), affine algebraic varieties (`AffineVariety`, `PolynomialMap`,
-  Stickelberger companion matrix solvers, finite-field elliptic curves, `CoordinateHopfAlgebra`, and algebraic
-  $K$-theory bridges), and piecewise-linear tropical varieties (`TropicalPolynomialAlgebra`, `TropicalHypersurface`,
-  dual Newton polytope subdivisions, Noether/Minkowski balancing, and Dressian $\operatorname{Trop}(\operatorname{Gr}(k, n))$
-  Plücker relations) — parameterized over exact `Field[V]` implementations including rationals (`StandardField(Fraction)`),
-  prime fields (`ModularField(p)`), finite extension fields (`GaloisField`), and non-archimedean $p$-adic numbers
-  (`PAdicField(p)`).
-* 🔷 **Order Theory, Non-Classical & Quantum Logics, FCA & Matroids (`algebrax.lattice`)**: Bitmask `FinitePoset` and
-  `FiniteLattice` (Birkhoff duality, Dedekind–MacNeille completion, Rota Zeta/Möbius transforms), `GaloisConnection`,
-  closure/interior operators, Knaster–Tarski fixed points, Formal Concept Analysis (`FormalContext`, `FormalConcept`,
-  Duquenne–Guigues implications), intuitionistic/many-valued/quantum/substructural logics (`FiniteHeytingAlgebra` &
-  `alexandroff_locale`, `LukasiewiczMVAlgebra`, `FiniteOrthomodularLattice`, `FiniteResiduatedLattice`), and finite
-  matroids (`FiniteMatroid`, `graphic_matroid`, `linear_matroid`, Fano $F_7$ & Non-Fano $F_7^-$, geometric flat
-  lattices, chromatic & exact Tutte polynomials).
-* 🌌 **Geometry, Symmetry, Representation Theory, Tensors & Topology**: Multivector Clifford algebras $Cl(p,q,r)$ with
-  Grassmann `exterior_wedge` & signed `interior_contraction` CAR operators (`clifford`), Strassen multipartite tensor
-  semirings & exact cut-flattening ranks (`tensor`), Alexandrov $\mathrm{CAT}(0)$ curvature, nonlinear Poincaré ratios
-  & Cauchy–Crofton planar mean width (`analysis`), classical & exceptional Lie algebras, Langlands dual root systems &
-  `IwahoriHeckeAlgebra` (`lie`), finite fields $\mathrm{GF}(p^m)$ (`algebra.GaloisField`, `galois`), full representation
-  theory (`rep`: finite-group characters & Schur projectors, Frobenius induction & Mackey theory, Lie weights,
-  Clebsch–Gordan 3-tensors & cubic Casimirs, Molien invariant series, $U_q(\mathfrak{sl}_2)$ quantum groups,
-  Yang–Baxter $R$-matrices & Jones knot invariants, quiver representations, `PathAlgebra` & Gabriel's ADE theorem), and
-  unified algebraic topology (`topology`: homology, cohomology cup products, persistent barcodes, DEC, cellular sheaves,
-  discrete bundles, K-theory & Chern classes, and path groupoids $\Pi_1(K)$).
-* 🧪 **Unified 121-structure Registry, CLI & Axiomatic Verification (`algebrax.registry`, `algebrax.verification`)**:
-  Discover, inspect, and empirically verify all **121** built-in 0-cell algebraic structures via `ax.registry` or the
-  `python -m algebrax` CLI (`catalog`, `describe`, `inspect`, `verify`), backed by property-based testing, differential
-  SymPy/SciPy/NumPy oracles, Ramanujan expander verification (`is_ramanujan_graph`), and Z3 proofs, plus a 12-module
-  [DearPyGui](https://github.com/hoffstadt/DearPyGui) desktop laboratory (`recipes/lab.py`).
+* ⚡ **Pure Python, Zero Heavy Dependencies**: Native `dict`-based sparse carriers with no C/C++ build chain (`mappingtools` is the sole core dependency), plus optional bridges to NumPy, SciPy, and PIL.
+* 🧱 **Deductive Algebraic Hierarchy**: 65 `@runtime_checkable` protocols composed from 43 orthogonal `Has*` mixins and 16 `Law*` witnesses — spanning magmas, groups, lattices, semirings, rings, fields, Hopf algebras, varieties, and categories.
+* 🔄 **Polymorphic Semiring & Tensor Computing**: Swap any of 33 built-in semirings in sparse linear algebra, Einstein contractions, multipartite tensors, or tries to switch seamlessly between linear math, shortest paths, probabilities, and symbolic provenance.
+* 🎯 **Exact, Drift-Free Algebra & Geometry**: Parameterize linear solvers, Gröbner bases, and classical or tropical varieties over exact rationals ($\mathbb{Q}$), finite fields ($\mathbb{F}_p$, $\mathrm{GF}(p^m)$), and $p$-adic numbers ($\mathbb{Q}_p$).
+* 🌌 **Broad Mathematical Domains**: Pure-Python modules for order theory, non-classical logics & matroids; Clifford & Lie algebras; representation theory & quantum groups; discrete topology, sheaves & K-theory; and spectral graph & metric geometry.
+* 🧪 **Unified Registry, CLI & Multi-Oracle Verification**: Discover, inspect, and verify all 121 built-in algebraic structures from Python or `python -m algebrax`, backed by property testing, NumPy/SciPy/SymPy differential oracles, Z3 proofs, and an interactive [DearPyGui](https://github.com/hoffstadt/DearPyGui) lab.
 
 ---
 
