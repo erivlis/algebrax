@@ -24,10 +24,10 @@ AlgebraX treats native Python `dict` (and `Mapping`) as the canonical sparse car
 The core runtime depends solely on Python `>=3.11` and `mappingtools` — zero C/C++ compilation required. Optional bridges (`numpy`, `scipy`, `PIL`) live strictly behind lazy imports in `algebrax.converters` and differential verification tests.
 
 ### The Law of Flat Protocol Composition
-All algebraic, categorical, and geometric protocols in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` are `@runtime_checkable` `typing.Protocol` definitions composed flatly from **43 orthogonal atomic operational mixins** (`30` algebraic + `9` categorical + `4` geometric, plus `14` equational `Law*` witnesses) with zero diamond inheritance ([`EP-0005`](../proposals/EP-0005-universal-algebraic-protocol-architecture.md)).
+All algebraic, categorical, and geometric protocols in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` are **65** `@runtime_checkable` `typing.Protocol` definitions composed flatly from **43 orthogonal atomic operational mixins** (`30` algebraic + `9` categorical + `4` geometric, plus `16` equational `Law*` witnesses) with zero diamond inheritance ([`EP-0005`](../proposals/EP-0005-universal-algebraic-protocol-architecture.md)).
 
 - **Structural over Nominal**: Concrete structures never inherit from a monolithic `Structure` base class; conformance is checked structurally via `isinstance(obj, Protocol)`.
-- **Law Markers (`Law*`)**: Semantic axioms that cannot be expressed as method signatures (e.g., `LawCommutative`, `LawIdempotent`, `LawAssociative`) are declared via marker protocols and verified empirically by `algebrax.verification`.
+- **Law Markers (`Law*`)**: Semantic axioms that cannot be expressed as method signatures (e.g., `LawCommutative`, `LawIdempotent`, `LawAssociative`, `LawModular`, `LawOrthomodular`, `LawTotalInv`) are declared via marker protocols and verified empirically by `algebrax.verification`.
 
 ---
 
@@ -59,7 +59,7 @@ flowchart TD
 
 ## 3. Unified Registry Invariants (`I-1`–`I-5`)
 
-`algebrax.registry` exposes an immutable `MappingProxyType` catalog of all built-in concrete **0-cell algebraic structures** (classes and canonical factory families), governed by five CI-enforced invariants ([`EP-0255`](../proposals/EP-0255-unified-algebraic-structure-registry-and-cli.md)):
+`algebrax.registry` exposes an immutable `MappingProxyType` catalog of all **121** built-in concrete **0-cell algebraic structures** (classes and canonical factory families), governed by five CI-enforced invariants ([`EP-0255`](../proposals/EP-0255-unified-algebraic-structure-registry-and-cli.md)):
 
 1. **`I-1` — Reified Protocol & Law Types**: Every `StructureEntry.protocols` and `StructureEntry.laws` tuple holds live `type` objects, never raw strings.
 2. **`I-2` — Protocol & Law Honesty (Anti-Vacuity)**: Every registered structure must pass `verify_structure(key)` with zero vacuous checks, including explicit Popper negative controls confirming false law claims fail.

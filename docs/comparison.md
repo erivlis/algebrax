@@ -22,7 +22,8 @@ This document provides a comparative analysis of `algebrax` against low-level li
 | **Zero Required Dependencies**                |  🟢 Pure Python  |           🔴 C / Assembly           |     🔴 C Toolchain      |           🔴 C / Fortran            |                🔴 C                 |  🟡 Pure Python   |  🟡 Pure Python   |
 | **Arbitrary Hashable Keys (`str`, `tuple`)**  |  🟢 First-Class  |       🔴 Contiguous Integers        | 🔴 Contiguous Integers  |      🔴 Integer $0 \dots N-1$       |      🔴 Integer $0 \dots N-1$       |  🟢 First-Class   | 🔴 Symbolic Vars  |
 | **Polymorphic Semirings $(\oplus, \otimes)$** |  🟢 33 Built-in  | 🔴 Field $(\mathbb{R}, \mathbb{C})$ |     🟢 C Semirings      | 🔴 Field $(\mathbb{R}, \mathbb{C})$ | 🔴 Field $(\mathbb{R}, \mathbb{C})$ |      🔴 N/A       | 🔴 Symbolic Rings |
-| **Deductive Mixins, Rings, Gröbner Ideals & CCC** | 🟢 41 Atomic Mixins |           🔴 N/A                |         🔴 N/A          |               🔴 N/A                |               🔴 N/A                |      🔴 N/A       | 🟡 Rings / Ideals |
+| **Deductive Mixins, Rings, Gröbner Ideals & CCC** | 🟢 43 Mixins & 16 Laws |           🔴 N/A                |         🔴 N/A          |               🔴 N/A                |               🔴 N/A                |      🔴 N/A       | 🟡 Rings / Ideals |
+| **Order Theory, Non-Classical Logics & Matroids** | 🟢 Posets, FCA, Logics, Tutte |     🔴 N/A                |         🔴 N/A          |               🔴 N/A                |               🔴 N/A                |      🔴 N/A       |      🔴 N/A       |
 | **Sparse Structure Representation**           | 🟢 Dict-of-Dicts |            🔴 Dense Grid            |      🟢 CSR / CSC       |            🟢 CSR / CSC             |            🔴 Dense Grid            | 🟢 Adjacency Dict | 🔴 Symbolic Expr  |
 | **Matrix Decompositions & Exact Field Solvers** | 🟢 Pure Python / $\mathbb{Q}, \mathbb{F}_p, \mathrm{GF}(p^m), \mathbb{Q}_p$ | 🟢 LAPACK (`dgemm`) | 🟡 Basic Matrix Ops | 🟢 SuperLU / ARPACK | 🟢 LAPACK | 🔴 N/A | 🟢 Symbolic |
 | **Multivariate Polynomials, Gröbner Bases & Varieties** | 🟢 Buchberger / $F_4$ & `algebrax.variety` | 🔴 N/A | 🔴 N/A | 🔴 N/A | 🔴 N/A | 🔴 N/A | 🟢 `sympy.groebner` |
@@ -58,7 +59,7 @@ This document provides a comparative analysis of `algebrax` against low-level li
       Compressed Sparse Row/Column (CSR/CSC) formats. `algebrax` supports arbitrary symbolic keys (`str`, `tuple`,
       `UUID`, custom objects) directly without string-to-integer mapping tables.
     * **Environment**: GraphBLAS requires a compiled C environment (such as `SuiteSparse` compiled shared libraries).
-      `algebrax` runs out-of-the-box on any Python interpreter (PyPy, CPython 3.10–3.14) with **zero C dependencies**.
+      `algebrax` runs out-of-the-box on any Python interpreter (PyPy, CPython 3.11–3.15) with **zero C dependencies**.
     * **Multidimensional Extension**: GraphBLAS is strictly restricted to 2D matrices. `algebrax` extends semiring
       matrix multiplication into multidimensional sparse tensors (`ax.tensor.einsum`), tensor prefix trees
       (`AlgebraicTrie`), and simplicial chain complexes (`SimplicialComplex`).

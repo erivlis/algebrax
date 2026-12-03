@@ -90,12 +90,13 @@ single pure-Python polymorphic framework.
 * ⚡ **Zero Heavy Dependencies**: Pure-Python core requiring no C++ compilation (`mappingtools` is the sole core runtime
   dependency), with optional bridges to NumPy, SciPy, and PIL.
 * 🧱 **Deductive Algebraic Hierarchy (`algebrax.algebra`, `algebrax.category`, `algebrax.variety`)**: Lean 4 / Mathlib-aligned
-  `@runtime_checkable` protocols composed from **43 orthogonal atomic mixins** (30 algebraic `Has*` + 9 categorical
-  `Has*` + 4 geometric `Has*`) — spanning `Magma`, `Monoid`, `Group`, `Lattice` & `BooleanAlgebra`, `Semiring` /
-  `StarSemiring` / `KleeneAlgebra`, `Ring` / `Field` / `GaloisField` / `PAdicField`, `Ideal` / `GroebnerIdeal` /
-  `QuotientRing`, `MultivariatePolynomialAlgebra`, `GeometricVariety` / `SmoothableVariety`, `Module` / `Algebra` /
-  `NormedSpace` / `InnerProductSpace`, dual `Coalgebra` / `Bialgebra` / `HopfAlgebra`, and `Category` / `Groupoid` /
-  `CartesianClosedCategory`.
+  **65** `@runtime_checkable` protocols composed flatly from **43 orthogonal atomic mixins** (30 algebraic `Has*` + 9
+  categorical `Has*` + 4 geometric `Has*`) and **16 equational `Law*` witnesses** — spanning `Magma`, `Monoid`, `Group`
+  & `GroupWithZero`, `Lattice` / `CompleteLattice` / `HeytingAlgebra` / `MVAlgebra` / `OrthomodularLattice` /
+  `ResiduatedLattice` / `BooleanAlgebra`, `Semiring` / `StarSemiring` / `KleeneAlgebra`, `Ring` / `Field` /
+  `GaloisField` / `PAdicField`, `Ideal` / `GroebnerIdeal` / `QuotientRing`, `MultivariatePolynomialAlgebra`,
+  `GeometricVariety` / `SmoothableVariety`, `Module` / `Algebra` / `NormedSpace` / `InnerProductSpace`, dual
+  `Coalgebra` / `Bialgebra` / `HopfAlgebra`, and `Category` / `Groupoid` / `CartesianClosedCategory`.
 * 🔄 **Polymorphic Semiring Computing (`algebrax.semiring`)**: 33 built-in semirings and algebras. Swap $(\oplus, \otimes)$
   in `matrix.dot`, `tensor.einsum`, or `AlgebraicTrie` to switch seamlessly between linear algebra, tropical shortest paths,
   Viterbi probabilities, statistical moments, or symbolic rule provenance.
@@ -108,16 +109,25 @@ single pure-Python polymorphic framework.
   Plücker relations) — parameterized over exact `Field[V]` implementations including rationals (`StandardField(Fraction)`),
   prime fields (`ModularField(p)`), finite extension fields (`GaloisField`), and non-archimedean $p$-adic numbers
   (`PAdicField(p)`).
-* 🌌 **Geometry, Symmetry, Representation Theory & Topology**: Multivector Clifford algebras $Cl(p,q,r)$ (`clifford`),
-  classical & exceptional Lie algebras, Langlands dual root systems & `IwahoriHeckeAlgebra` (`lie`), finite fields
-  $\mathrm{GF}(p^m)$ (`algebra.GaloisField`, `galois`), full representation theory (`rep`: finite-group characters & Schur
-  projectors, Frobenius induction & Mackey theory, Lie weights, Clebsch–Gordan 3-tensors & cubic Casimirs, Molien
-  invariant series, $U_q(\mathfrak{sl}_2)$ quantum groups, Yang–Baxter $R$-matrices & Jones knot invariants, quiver
-  representations, `PathAlgebra` & Gabriel's ADE theorem), and unified algebraic topology (`topology`: homology,
-  cohomology cup products, persistent barcodes, DEC, cellular sheaves, discrete bundles, K-theory & Chern classes, and
-  path groupoids $\Pi_1(K)$).
-* 🧪 **Unified 109-structure Registry, CLI & Axiomatic Verification (`algebrax.registry`, `algebrax.verification`)**:
-  Discover, inspect, and empirically verify all **109** built-in 0-cell algebraic structures via `ax.registry` or the
+* 🔷 **Order Theory, Non-Classical & Quantum Logics, FCA & Matroids (`algebrax.lattice`)**: Bitmask `FinitePoset` and
+  `FiniteLattice` (Birkhoff duality, Dedekind–MacNeille completion, Rota Zeta/Möbius transforms), `GaloisConnection`,
+  closure/interior operators, Knaster–Tarski fixed points, Formal Concept Analysis (`FormalContext`, `FormalConcept`,
+  Duquenne–Guigues implications), intuitionistic/many-valued/quantum/substructural logics (`FiniteHeytingAlgebra` &
+  `alexandroff_locale`, `LukasiewiczMVAlgebra`, `FiniteOrthomodularLattice`, `FiniteResiduatedLattice`), and finite
+  matroids (`FiniteMatroid`, `graphic_matroid`, `linear_matroid`, Fano $F_7$ & Non-Fano $F_7^-$, geometric flat
+  lattices, chromatic & exact Tutte polynomials).
+* 🌌 **Geometry, Symmetry, Representation Theory, Tensors & Topology**: Multivector Clifford algebras $Cl(p,q,r)$ with
+  Grassmann `exterior_wedge` & signed `interior_contraction` CAR operators (`clifford`), Strassen multipartite tensor
+  semirings & exact cut-flattening ranks (`tensor`), Alexandrov $\mathrm{CAT}(0)$ curvature, nonlinear Poincaré ratios
+  & Cauchy–Crofton planar mean width (`analysis`), classical & exceptional Lie algebras, Langlands dual root systems &
+  `IwahoriHeckeAlgebra` (`lie`), finite fields $\mathrm{GF}(p^m)$ (`algebra.GaloisField`, `galois`), full representation
+  theory (`rep`: finite-group characters & Schur projectors, Frobenius induction & Mackey theory, Lie weights,
+  Clebsch–Gordan 3-tensors & cubic Casimirs, Molien invariant series, $U_q(\mathfrak{sl}_2)$ quantum groups,
+  Yang–Baxter $R$-matrices & Jones knot invariants, quiver representations, `PathAlgebra` & Gabriel's ADE theorem), and
+  unified algebraic topology (`topology`: homology, cohomology cup products, persistent barcodes, DEC, cellular sheaves,
+  discrete bundles, K-theory & Chern classes, and path groupoids $\Pi_1(K)$).
+* 🧪 **Unified 121-structure Registry, CLI & Axiomatic Verification (`algebrax.registry`, `algebrax.verification`)**:
+  Discover, inspect, and empirically verify all **121** built-in 0-cell algebraic structures via `ax.registry` or the
   `python -m algebrax` CLI (`catalog`, `describe`, `inspect`, `verify`), backed by property-based testing, differential
   SymPy/SciPy/NumPy oracles, Ramanujan expander verification (`is_ramanujan_graph`), and Z3 proofs, plus a 12-module
   [DearPyGui](https://github.com/hoffstadt/DearPyGui) desktop laboratory (`recipes/lab.py`).
@@ -193,14 +203,14 @@ print(solve(a, b, field=ModularField(11)))
 # Output: {'x': 4, 'y': 2}
 ```
 
-### 3. Explore & Verify the 109-structure Registry (Python & CLI)
+### 3. Explore & Verify the 121-structure Registry (Python & CLI)
 
-Browse, inspect, and empirically verify all **109** built-in 0-cell algebraic structures from Python or the terminal:
+Browse, inspect, and empirically verify all **121** built-in 0-cell algebraic structures from Python or the terminal:
 
 ```python
 import algebrax as ax
 
-print(len(ax.registry.catalog()))  # 109 concrete 0-cell structures
+print(len(ax.registry.catalog()))  # 121 concrete 0-cell structures
 entry = ax.registry.get('TropicalHypersurface')
 print(entry.domain, [p.__name__ for p in entry.protocols])
 ```
@@ -217,20 +227,22 @@ python -m algebrax verify TropicalHypersurface
 
 | Pillar | Submodules | Highlights |
 |:-------|:-----------|:-----------|
-| **Algebraic Foundations** | `algebra`, `semiring`, `group`, `lattice` | 30 algebraic mixins, `Semiring`/`StarSemiring`/`KleeneAlgebra`, `Ring`/`Field`/`GaloisField`/`PAdicField`, `FinitePoset`/`FiniteLattice`/Birkhoff duality/Rota Möbius, `MultivariatePolynomialAlgebra`, `GroebnerIdeal` ($F_4$ & Buchberger), `GrothendieckRing`, `HopfAlgebra`, `PathAlgebra`, `ActionAlgebra`, `Ideal` & `QuotientRing` |
-| **Linear & Tensor Computing** | `matrix`, `tensor`, `trie` | Sparse `dot`/`power`/`closure`, LU/QR/SVD/Cholesky, exact `Field` solvers, `einsum`, Clebsch–Gordan 3-tensors, `AlgebraicTrie` |
-| **Geometry, Symmetry, Representations & Topology** | `variety`, `clifford`, `lie`, `rep`, `galois`, `topology` | Classical & tropical varieties (`AffineVariety`, `PolynomialMap`, Stickelberger solvers, `CoordinateHopfAlgebra`, `TropicalHypersurface`, `TropicalPolynomialAlgebra`, Newton polytopes & Dressians $\operatorname{Trop}(\operatorname{Gr}(k, n))$), Clifford $Cl(p,q,r)$ rotors, Lie algebras ($\mathfrak{so}(3)$, $\mathfrak{e}_8$, BCH, Langlands duals, `IwahoriHeckeAlgebra`), group/induced/Lie/invariant/quantum ($U_q(\mathfrak{sl}_2)$, Jones)/quiver (Gabriel ADE) representations, $\mathrm{GF}(p^m)$, homology, cohomology, persistence, DEC, sheaves, K-theory & path groupoids $\Pi_1(K)$ |
-| **Dynamics, Categories, Registry & Tools** | `category`, `automata`, `transforms`, `analysis`, `probability`, `metrics`, `converters`, `display`, `registry`, `verification` | 9 categorical mixins, `CartesianClosedCategory`, `CoeffectContext`, Kleisli composition, DFA/NFA, DFT/Walsh–Hadamard/Z-transform, Fiedler/curvature/Ramanujan expanders & RKHS, entropy, NumPy/SciPy bridges, 109-structure `registry` & `python -m algebrax` CLI, axiom verifiers |
+| **Algebraic Foundations** | `algebra`, `semiring`, `group`, `lattice` | 30 algebraic mixins & 16 `Law*` witnesses, `Semiring`/`StarSemiring`/`KleeneAlgebra`, `Ring`/`Field`/`GaloisField`/`PAdicField`, `FiniteGroup`/`ZeroAdjoinedGroup`, `FinitePoset`/`FiniteLattice` (Birkhoff duality, Dedekind–MacNeille, Rota Möbius), `GaloisConnection`/FCA, Heyting/MV/orthomodular/residuated logics, `FiniteMatroid` & Tutte polynomials, `MultivariatePolynomialAlgebra`, `GroebnerIdeal` ($F_4$ & Buchberger), `GrothendieckRing`, `HopfAlgebra`, `ActionAlgebra`, `Ideal` & `QuotientRing` |
+| **Linear & Tensor Computing** | `matrix`, `tensor`, `trie` | Sparse `dot`/`power`/`closure`, LU/QR/SVD/Cholesky, exact `Field` solvers, `einsum`, Strassen multipartite tensor semiring (`party_direct_sum`, `party_kronecker`, `flattening_rank`), Clebsch–Gordan 3-tensors, `AlgebraicTrie` |
+| **Geometry, Symmetry, Representations & Topology** | `variety`, `clifford`, `lie`, `rep`, `galois`, `topology` | Classical & tropical varieties (`AffineVariety`, `PolynomialMap`, Stickelberger solvers, `CoordinateHopfAlgebra`, `TropicalHypersurface`, `TropicalPolynomialAlgebra`, Newton polytopes & Dressians $\operatorname{Trop}(\operatorname{Gr}(k, n))$), Clifford $Cl(p,q,r)$ rotors & Grassmann `exterior_wedge`/`interior_contraction` (CAR), Lie algebras ($\mathfrak{so}(3)$, $\mathfrak{e}_8$, BCH, Langlands duals, `IwahoriHeckeAlgebra`), group/induced/Lie/invariant/quantum ($U_q(\mathfrak{sl}_2)$, Jones)/quiver (`PathAlgebra`, Gabriel ADE) representations, $\mathrm{GF}(p^m)$, homology, cohomology, persistence, DEC, sheaves, K-theory & path groupoids $\Pi_1(K)$ |
+| **Dynamics, Categories, Registry & Tools** | `category`, `automata`, `transforms`, `analysis`, `probability`, `metrics`, `converters`, `display`, `registry`, `verification` | 9 categorical mixins, `FiniteQuiver`, `CartesianClosedCategory`, `CoeffectContext`, Kleisli composition, DFA/NFA, DFT/Walsh–Hadamard/Z-transform, Fiedler/curvature/Ramanujan expanders, RKHS & Alexandrov $\mathrm{CAT}(0)$/Poincaré/mean-width metric geometry, entropy, NumPy/SciPy bridges, 121-structure `registry` & `python -m algebrax` CLI, axiom verifiers |
 
 ---
 
 ## Recipe Highlights & Jupyter Notebooks
 
-The [`recipes/`](recipes) directory includes **51** runnable CLI scripts and synced `.ipynb` notebooks. Here is a curated
+The [`recipes/`](recipes) directory includes **53** runnable CLI scripts and synced `.ipynb` notebooks. Here is a curated
 sample across domains — see the full catalog in [**Recipes & Applications**](docs/recipes.md):
 
 | Domain | Recipe & Notebook | Algebraic Components |
 |:-------|:------------------|:---------------------|
+| **Tensor Complexity & Metric Geometry** | **Asymptotic Tensor Geometry** — [`🐍`](recipes/asymptotic_tensor_geometry.py) [`📓`](recipes/asymptotic_tensor_geometry.ipynb) | `diagonal_tensor`, `party_direct_sum`, `party_kronecker`, `flattening_rank`, `exterior_wedge`, `interior_contraction`, `is_cat0_four_point`, `planar_mean_width` |
+| **Combinatorics, Matroids & Reliability** | **Matroids, Geometric Lattices & Tutte** — [`🐍`](recipes/matroids_geometric_lattices_and_tutte.py) [`📓`](recipes/matroids_geometric_lattices_and_tutte.ipynb) | `graphic_matroid`, `linear_matroid`, `fano_matroid`, `non_fano_matroid`, `partition_lattice`, `subspace_lattice_fq`, `evaluate_tutte` |
 | **Tropical Geometry, ReLU & Phylogenetics** | **Tropical Curves, ReLU & Dressians** — [`🐍`](recipes/tropical_algebraic_curves.py) [`📓`](recipes/tropical_algebraic_curves.ipynb) | `TropicalHypersurface`, `TropicalPolynomialAlgebra`, `newton_subdivision`, `balancing_cochain`, `tropical_plucker_relations` |
 | **Kinematics & Algebraic Geometry** | **2R Robot IK & Singularities** — [`🐍`](recipes/robot_kinematics_algebraic_variety.py) [`📓`](recipes/robot_kinematics_algebraic_variety.ipynb) | `AffineVariety`, `companion_matrix`, `solve_zero_dimensional`, `radical_zero_dim`, `is_smooth_at` |
 | **Quantum & Algebraic Stats** | **Segre Entanglement & Markov Models** — [`🐍`](recipes/quantum_segre_entanglement_and_algebraic_stats.py) [`📓`](recipes/quantum_segre_entanglement_and_algebraic_stats.ipynb) | `AffineVariety`, `PolynomialMap`, `syzygy_variety`, `tensor.einsum`, `probability.mutual_information` |
@@ -279,9 +291,10 @@ uv run recipes/lab.py
 Full documentation is published at **[erivlis.github.io/algebrax](https://erivlis.github.io/algebrax)** and structured in `docs/`:
 
 * 🚀 [**Start & Concepts**](docs/index.md): Installation, quickstart, [Periodic Table of Mixins](docs/concepts.md), [Library Comparison](docs/comparison.md), and [Axiomatic Verification](docs/verification.md).
-* 📖 [**7-Tier User Guide**](docs/guide/index.md): Deductive tour from Magmas & Monoids to Semirings, Rings, Exact Fields, Classical & Tropical Varieties, Clifford & Lie Algebras, Hopf Algebras, Categories, Topological Sheaves, and the 109-structure Registry & CLI.
-* 🍳 [**All 51 Recipes & GUI Lab**](docs/recipes.md): Complete index of runnable scripts, Jupyter notebooks, and the DearPyGui laboratory.
-* 📜 [**Enhancement Proposals**](docs/eps.md): Architectural design records and roadmap (`EP-0099`+).
+* 📖 [**7-Tier User Guide**](docs/guide/index.md): Deductive tour from Magmas & Monoids to Lattices, Non-Classical Logics & Matroids, Semirings, Rings, Exact Fields, Classical & Tropical Varieties, Clifford & Lie Algebras, Hopf Algebras, Representations, Categories, Topological Sheaves, and the 121-structure Registry & CLI.
+* 🍳 [**All 53 Recipes & GUI Lab**](docs/recipes.md): Complete index of runnable scripts, Jupyter notebooks, and the DearPyGui laboratory.
+* 🪶 [**Philosophical & Architectural Essays**](docs/essays/index.md): Historical epochs and *The Executable Atlas*.
+* 🏗️ [**Architecture, Contributing & EPs**](docs/development/architecture.md): Living invariants, [Contributing & Quality Gates](docs/development/contributing.md), and [Enhancement Proposals](docs/eps.md) (`EP-0001`+).
 
 ---
 

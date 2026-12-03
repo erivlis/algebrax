@@ -21,9 +21,9 @@ concepts helps clarify why certain operations are grouped together and how they 
 
 ## The Periodic Table of Algebraic Mixins (`algebrax.algebra`)
 
-Every algebraic, categorical, and geometric protocol in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` is assembled from **41 purely orthogonal atomic operational mixins** (28 algebraic `Has*` + 9 categorical `Has*` + 4 geometric `Has*`). Each mixin inherits directly from `typing.Protocol` and defines a single operational cluster, guaranteeing a diamond-free inheritance graph and a **1-to-1 left-to-right correspondence** between Python class bases and formal mathematical signatures:
+Every algebraic, categorical, and geometric protocol in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` is assembled from **43 purely orthogonal atomic operational mixins** (30 algebraic `Has*` + 9 categorical `Has*` + 4 geometric `Has*`). Each mixin inherits directly from `typing.Protocol` and defines a single operational cluster, guaranteeing a diamond-free inheritance graph and a **1-to-1 left-to-right correspondence** between Python class bases and formal mathematical signatures:
 
-$$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\mathbf{0}, \operatorname{is\_zero}, +, -) \longrightarrow \text{Multiplicative Cluster } (\mathbf{1}, \cdot, {}^{-1}) \longrightarrow \text{Coalgebraic Cluster } (\Delta, \epsilon, S) \longrightarrow \text{Closure / Bounds / Quotients / Derivation } ({}^*, \vee, \wedge, \bot, \top, \neg, \in, \bmod I, \partial_i)$$
+$$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\mathbf{0}, \operatorname{is\_zero}, +, -) \longrightarrow \text{Multiplicative Cluster } (\mathbf{1}, \cdot, {}^{-1}) \longrightarrow \text{Coalgebraic Cluster } (\Delta, \epsilon, S) \longrightarrow \text{Closure / Order / Quotients / Derivation } ({}^*, {}^+, \backslash, /, \vee, \wedge, \bot, \top, \neg, \to, {}^\perp, \in, \bmod I, \partial_i)$$
 
 | Cluster               | Atomic Mixin                 | Required Member(s)       | Default Helper(s)    | Mathematical Symbol                             |
 |:----------------------|:-----------------------------|:-------------------------|:---------------------|:------------------------------------------------|
@@ -40,13 +40,15 @@ $$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\m
 |                       | `HasAntipode[H]`             | `antipode(h) -> H`       | —                    | $S: H \to H$                                    |
 | **Closure & Action**  | `HasStar[V]`                 | `star(a) -> V`           | —                    | ${}^*: V \to V$                                 |
 |                       | `HasPlus[V]`                 | `plus(a) -> V`           | —                    | ${}^+: V \to V$                                 |
-|                       | `HasResiduals[V]`            | `lres`, `rres`           | —                    | $\backslash, /: V \times V \to V$               |
+|                       | `HasResiduals[V]`            | `ldiv`, `rdiv`           | —                    | $\backslash, /: V \times V \to V$               |
 | **Norm & Inner Prod** | `HasNorm[V]`                 | `norm(v) -> float`       | —                    | $\|\cdot\|: V \to \mathbb{R}_{\ge 0}$           |
 |                       | `HasInner[R, V]`             | `inner(u, v) -> R`       | —                    | $\langle \cdot, \cdot \rangle: V \times V \to R$ |
 | **Order / Lattice**   | `HasJoin[V]`                 | `join(a, b) -> V`        | —                    | $\vee: V \times V \to V$                        |
 |                       | `HasMeet[V]`                 | `meet(a, b) -> V`        | —                    | $\wedge: V \times V \to V$                      |
 |                       | `HasBounds[V]`               | `bot -> V`, `top -> V`   | —                    | $\bot, \top \in V$                              |
 |                       | `HasComplement[V]`           | `complement(a) -> V`     | —                    | $\neg: V \to V$                                 |
+|                       | `HasImplication[V]`          | `implies(a, b) -> V`     | —                    | $\to: V \times V \to V$                         |
+|                       | `HasOrthocomplement[V]`      | `ortho(a) -> V`          | —                    | ${}^\perp: V \to V$                             |
 | **Domain-Agnostic**   | `HasIdentity[V]`             | `identity -> V`          | —                    | $e \in V$                                       |
 |                       | `HasOp[V]`                   | `op(a, b) -> V`          | —                    | $\circ: V \times V \to V$                       |
 | **Non-Associative**   | `HasBracket[V]`              | `bracket(a, b) -> V`     | —                    | $[\cdot, \cdot]: V \times V \to V$              |
@@ -75,12 +77,13 @@ $$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\m
 
 ### Equational Law Witness Mixins (Pillar 2)
 
-Alongside operational mixins (`Has*`), `algebrax.algebra` defines **10 lightweight Law Witness Mixins** that advertise equational axioms satisfied by a structure:
+Alongside operational mixins (`Has*`), `algebrax.algebra` defines **16 lightweight Law Witness Mixins** that advertise equational axioms satisfied by a structure:
 
 | Law Witness | Property / Witness Method | Axiom / Equational Law | Canonical Examples |
 |:------------|:--------------------------|:-----------------------|:-------------------|
 | `LawAssociative` | `is_associative -> True` | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$ | Monoids, Groups, Semirings, Associative Algebras |
 | `LawCommutative` | `is_commutative -> True` | $a \cdot b = b \cdot a$ | Abelian groups, Commutative rings, Fields |
+| `LawTotalInv` | `is_total_inv -> True` | $\forall a \in V,\, a \cdot a^{-1} = a^{-1} \cdot a = \mathbf{1}$ | Total `Group` / `CommGroup` (distinguishing `Group` from `GroupWithZero` / `Field`) |
 | `LawAddAssociative` | `is_add_associative -> True` | $(a + b) + c = a + (b + c)$ | Additive semigroups, Monoids, Rings |
 | `LawAddCommutative` | `is_add_commutative -> True` | $a + b = b + a$ | Additive commutative monoids, Abelian groups |
 | `LawAnticommutative` | `is_anticommutative -> True` | $[a, b] = -[b, a]$ | Lie brackets, Poisson brackets, Malcev algebras |
@@ -89,6 +92,11 @@ Alongside operational mixins (`Has*`), `algebrax.algebra` defines **10 lightweig
 | `LawJordan` | `is_jordan -> True` | $(a \circ b) \circ a^2 = a \circ (b \circ a^2)$ | Jordan algebras, Symmetric quantum observables |
 | `LawAlternative` | `is_alternative -> True` | $(a \cdot a) \cdot b = a \cdot (a \cdot b)$ and $(b \cdot a) \cdot a = b \cdot (a \cdot a)$ | Octonions $\mathbb{O}$, Cayley–Dickson algebras |
 | `LawMalcev` | `is_malcev -> True` | $J(x, y, x \cdot z) = J(x, y, z) \cdot x$ | Imaginary octonions $\operatorname{Im}(\mathbb{O})$ |
+| `LawModular` | `is_modular_law -> True` | $a \le c \implies a \vee (b \wedge c) = (a \vee b) \wedge c$ | Modular lattices ($M_3$, subspace lattices $\mathcal{L}(\mathbb{F}_q^n)$) |
+| `LawDistributive` | `is_distributive_law -> True` | $a \wedge (b \vee c) = (a \wedge b) \vee (a \wedge c)$ | Distributive lattices, Heyting algebras, Boolean algebras |
+| `LawComplemented` | `is_complemented_law -> True` | $a \vee \neg a = \top$ and $a \wedge \neg a = \bot$ | Boolean algebras, Ortholattices |
+| `LawOrthomodular` | `is_orthomodular_law -> True` | $a \le b \implies b = a \vee (a^\perp \wedge b)$ | Quantum logic orthomodular lattices ($\mathrm{MO}_n$, Hilbert subspaces) |
+| `LawComplete` | `is_complete_law -> True` | Every subset $S$ admits $\bigvee S$ and $\bigwedge S$ | Complete lattices, Finite lattices, Alexandroff locales |
 
 ---
 
@@ -502,9 +510,9 @@ Type**.
 | `QuotientRing`, `QuotientAlgebra`            | Structure  | Canonical unboxed quotient arithmetic $R/I$.                                     |
 | `GroupHopfAlgebra`, `DividedPowerCoalgebra`  | Structure  | Coalgebras, bialgebras, and Hopf algebras ($\Delta, \epsilon, S$).               |
 
-### 10. Affine Algebraic Varieties (`algebrax.variety`)
+### 10. Classical & Tropical Algebraic Varieties (`algebrax.variety`)
 
-*Input: Polynomial Ideals over Exact Fields*
+*Input: Polynomial Ideals over Exact Fields & Tropical Polynomials*
 
 | Function/Class                               | Type       | Meaning                                                                          |
 |:---------------------------------------------|:-----------|:---------------------------------------------------------------------------------|
@@ -514,6 +522,7 @@ Type**.
 | `enum_variety_points`, `solve_f2_sat`        | Structural | Finite-field point enumeration ($\mathbb{F}_p, \mathrm{GF}(p^m)$) and $\mathbb{F}_2$ SAT. |
 | `PolynomialMap`, `syzygy_variety`            | Structural | Contravariant pullbacks $\phi^*: k[W] \to k[V]$ and GIT invariant implicitization. |
 | `plucker_grassmannian_variety`, `CoordinateHopfAlgebra` | Generator | Plücker cones over $\operatorname{Gr}(k, n)$ and matrix-group Hopf algebras $k[G]$. |
+| `TropicalPolynomialAlgebra`, `TropicalHypersurface`, `newton_subdivision` | Structure / Structural | Piecewise-linear tropical curves, dual Newton polytope subdivisions, Noether balancing, and Dressians $\operatorname{Trop}(\operatorname{Gr}(k, n))$. |
 | `tame_symbol_padic`, `schubert_chern_cohomology_ring` | Metric / Structure | Higher algebraic $K$-theory ($K_0, K_1, K_2^M$) bridges.                |
 
 ### 11. Lie Algebras & Representation Theory (`algebrax.lie`, `algebrax.rep`)
@@ -526,7 +535,7 @@ Type**.
 | `LieAlgebra.bch`, `killing_form`, `is_semisimple` | Structural / Predicate | Baker–Campbell–Hausdorff series, Killing form, and Cartan criterion. |
 | `CharacterTable`, `isotypic_projector`, `reynolds_average` | Structural | Finite-group Schur orthogonality and irreducible subspace projectors. |
 | `clebsch_gordan_matrix`, `quadratic_casimir`, `QuantumSL2` | Structural | Lie spin coupling, Casimir invariants, $U_q(\mathfrak{sl}_2)$, and Jones polynomials. |
-| `compute_molien_series`, `Quiver`, `classify_representation_type` | Structural / Predicate | Invariant theory Molien series and Gabriel ADE quiver classification. |
+| `compute_molien_series`, `PathAlgebra`, `classify_representation_type` | Structural / Predicate | Invariant theory Molien series, quiver path algebras, and Gabriel ADE classification. |
 
 ### 12. Simplicial Topology, Sheaves & Categories (`algebrax.topology`, `algebrax.category`)
 
@@ -537,4 +546,25 @@ Type**.
 | `SimplicialComplex`, `hodge_laplacian`, `helmholtz_hodge_decomposition` | Structure / Structural | Boundary operators $\partial_k$, Betti numbers, and discrete Hodge decomposition. |
 | `FilteredSimplicialComplex`, `persistent_homology`, `cup_product` | Structural | Persistence barcodes, bottleneck distance, and Alexander–Whitney cohomology ring. |
 | `CellularSheaf`, `DiscreteOrthogonalConnection`, `TopologicalKTheoryRing` | Structure | Twisted sheaf Laplacians, Wilson holonomy, and quantized Chern numbers. |
-| `MatrixCategory`, `LawvereMetricCategory`, `FiniteSetCCC`, `CoeffectContext` | Structure | Categorical duality, Lawvere tropical metrics, CCC currying, and semiring coeffects. |
+| `MatrixCategory`, `LawvereMetricCategory`, `FiniteSetCCC`, `FiniteQuiver`, `CoeffectContext` | Structure | Categorical duality, Lawvere tropical metrics, CCC currying, finite quivers, and semiring coeffects. |
+
+### 13. Order Theory, Non-Classical Logics, FCA & Matroids (`algebrax.lattice`)
+
+*Input: Finite Posets, Lattices, Formal Contexts & Matroids*
+
+| Function/Class                               | Type       | Meaning                                                                          |
+|:---------------------------------------------|:-----------|:---------------------------------------------------------------------------------|
+| `FinitePoset`, `FiniteLattice`, `dedekind_macneille` | Structure / Generator | Bitmask posets/lattices, Birkhoff duality, Rota Zeta/Möbius transforms, and completions. |
+| `GaloisConnection`, `ClosureOperator`, `tarski_fixpoints`, `FormalContext` | Structure / Structural | Adjunctions, Knaster–Tarski fixed points, Formal Concept Analysis, and Duquenne–Guigues implications. |
+| `FiniteHeytingAlgebra`, `LukasiewiczMVAlgebra`, `FiniteOrthomodularLattice`, `FiniteResiduatedLattice` | Structure | Intuitionistic/Alexandroff locales, many-valued MV-algebras, quantum orthomodular, and substructural logics. |
+| `FiniteMatroid`, `graphic_matroid`, `linear_matroid`, `fano_matroid`, `non_fano_matroid` | Structure / Generator | Whitney–Rota geometric flat lattices, characteristic polynomials, and exact Tutte polynomials. |
+
+### 14. Multipartite Tensors, Exterior Contractions & Metric Geometry (`algebrax.tensor`, `algebrax.clifford`, `algebrax.analysis`)
+
+*Input: Multipartite Sparse Tensors, Exterior Blades & Metric Spaces*
+
+| Function/Class                               | Type       | Meaning                                                                          |
+|:---------------------------------------------|:-----------|:---------------------------------------------------------------------------------|
+| `diagonal_tensor`, `party_direct_sum`, `party_kronecker`, `flattening_rank` | Structural / Metric | Strassen multipartite tensor semiring operations and exact cut-flattening spectral ranks. |
+| `exterior_wedge`, `interior_contraction`     | Structural | Polymorphic Grassmann wedge product and signed interior contractions satisfying CAR. |
+| `is_cat0_four_point`, `nonlinear_poincare_ratio`, `planar_mean_width` | Predicate / Metric | Alexandrov $\mathrm{CAT}(0)$ curvature comparison, nonlinear Poincaré spectral gaps, and Cauchy–Crofton mean width. |
