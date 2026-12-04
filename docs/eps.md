@@ -286,6 +286,7 @@ subtraction-free non-associative quantales.
 |:---------------------------------------------------------------------------------------------------------|:------------------------------------------------------------------------------------------------|:------------------------------------------|:-----------------------:|
 | [EP-0265](proposals/EP-0265-total-group-invertibility-and-group-with-zero-protocols.md)                  | Total Group Invertibility Witness & GroupWithZero Protocols                                     | ⚖️ Noether, 🧩 Russell & 🔬 Popper        | :material-check-all: Final |
 | [EP-0266](proposals/EP-0266-quiver-categorical-alignment-and-symmetric-representations.md)               | Quiver Categorical Alignment, PathAlgebra Relocalization & Symmetric Representation Evaluation  | ⚖️ Noether, 🧩 Russell & 🧭 Steward       | :material-check-all: Final |
+| [EP-0269](proposals/EP-0269-algebraic-hierarchy-protocol-integrity-and-law-witness-soundness.md)       | Algebraic Hierarchy Protocol Integrity & Law-Witness Soundness                                  | ⚖️ Noether & 🧩 Russell                   | :material-pencil: Draft    |
 
 ---
 
