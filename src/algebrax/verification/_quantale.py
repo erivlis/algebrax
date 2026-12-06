@@ -1,5 +1,5 @@
 r"""
-Quantale, non-associative quantale, Kleene–Hopf bialgebra, and differential-Kleene verifiers.
+Quantale, non-associative quantale, Kleene-Hopf bialgebra, and differential-Kleene verifiers.
 
 Provides property-based axiom and invariant verifiers for:
 - The quantale family: original associative quantales (`verify_quantale_laws`), unital quantales
@@ -7,10 +7,10 @@ Provides property-based axiom and invariant verifiers for:
   (`verify_non_assoc_quantale_laws`, `verify_unital_non_assoc_quantale_laws`)
 - Special & exceptional Jordan quantales (`verify_jordan_quantale_laws`,
   `verify_jordan_specialness_criterion`)
-- Three-tier subtraction-free Artin–Moufang hierarchy (`verify_alternative_quantale_laws`,
+- Three-tier subtraction-free Artin-Moufang hierarchy (`verify_alternative_quantale_laws`,
   `verify_flexible_alternative_quantale_laws`, `verify_moufang_quantale_laws`,
   `verify_artin_moufang_tier`)
-- Idempotent semibialgebras and Kleene–Hopf bialgebras (`verify_semibialgebra_laws`,
+- Idempotent semibialgebras and Kleene-Hopf bialgebras (`verify_semibialgebra_laws`,
   `verify_kleene_hopf_laws`, `classify_kleene_hopf_phase`)
 - Unital-drift differential Kleene algebras (`verify_unital_drift_star_law`)
 """
@@ -357,7 +357,7 @@ def verify_jordan_specialness_criterion(
 
 
 # =============================================================================
-# 3. Three-Tier Artin–Moufang Alternative Quantales
+# 3. Three-Tier Artin-Moufang Alternative Quantales
 # =============================================================================
 
 
@@ -439,7 +439,7 @@ def verify_artin_moufang_tier(
     tol: float = 1e-7,
     min_count: int = 2,
 ) -> dict[str, Any]:
-    r"""Classify a quantale or magma along the subtraction-free Artin–Moufang hierarchy.
+    r"""Classify a quantale or magma along the subtraction-free Artin-Moufang hierarchy.
 
     Returns boolean witnesses for `left_alternative`, `right_alternative`, `alternative`,
     `flexible`, `left_moufang`, `right_moufang`, `middle_moufang`, `moufang`, and `associative`,
@@ -500,7 +500,7 @@ def verify_artin_moufang_tier(
 
 
 # =============================================================================
-# 4. Idempotent Semibialgebras & Kleene–Hopf Bialgebras
+# 4. Idempotent Semibialgebras & Kleene-Hopf Bialgebras
 # =============================================================================
 
 
@@ -689,7 +689,9 @@ def verify_kleene_hopf_laws(
 
     unit_bound = all(leq(eta_eps(x), conv_star(x)) for x in elements)
     id_bound = all(leq(x, conv_star(x)) for x in elements)
-    additive = all(eq(conv_star(add(a, b)), add(conv_star(a), conv_star(b))) for a, b in itertools.product(elements, repeat=2))
+    additive = all(
+        eq(conv_star(add(a, b)), add(conv_star(a), conv_star(b))) for a, b in itertools.product(elements, repeat=2)
+    )
     left_unfold = all(
         leq(conv_star(x), add(eta_eps(x), _convolve_with_id_left(bialgebra, conv_star, x))) for x in elements
     )
@@ -724,7 +726,7 @@ def classify_kleene_hopf_phase(
     tol: float = 1e-7,
     min_count: int = 2,
 ) -> dict[str, Any]:
-    r"""Classify a `KleeneHopfBialgebra` in the 2×2 commutativity/cocommutativity phase diagram.
+    r"""Classify a `KleeneHopfBialgebra` in the 2x2 commutativity/cocommutativity phase diagram.
 
     Returns diagnostic booleans for `commutative`, `cocommutative`, `conv_star_idempotent`,
     `conv_star_lax_homomorphism`, `conv_star_exact_homomorphism`, and the `'quadrant'` label.

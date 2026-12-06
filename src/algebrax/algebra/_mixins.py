@@ -407,7 +407,9 @@ class HasAntipode(Protocol[H]):
 
 @runtime_checkable
 class HasConvStar(Protocol[V]):
-    r"""Convolution Kleene star $\circledast = \bigoplus_{n \ge 0} \mu^{(n)} \circ \Delta^{(n)}$ on idempotent bialgebras.
+    r"""Convolution Kleene star $\circledast = \bigoplus_{n \ge 0} \mu^{(n)} \circ \Delta^{(n)}$.
+
+    Defined on idempotent bialgebras.
 
     Algebraic Signature:
         $\langle V, \circledast \rangle$

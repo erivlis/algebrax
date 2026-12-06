@@ -1485,10 +1485,15 @@ def _dispatch_protocol(
         KleeneHopfBialgebra,
     ):
         verifier = PROTOCOL_VERIFIERS[proto]
-        min_c = min(
-            2 if proto in (DivisionRing, Field, GroupWithZero, CommGroupWithZero, Semibialgebra, KleeneHopfBialgebra) else 3,
-            len(samples),
+        two_sample_protos = (
+            DivisionRing,
+            Field,
+            GroupWithZero,
+            CommGroupWithZero,
+            Semibialgebra,
+            KleeneHopfBialgebra,
         )
+        min_c = min(2 if proto in two_sample_protos else 3, len(samples))
         return verifier(inst, samples, tol=tol, min_count=min_c)
     if proto in (Semiring, StarSemiring, KleeneAlgebra, ActionAlgebra):
         verifier = PROTOCOL_VERIFIERS[proto]

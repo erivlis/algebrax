@@ -481,10 +481,11 @@ class ShuffleDeconcatBialgebra(
     LawAssociative,
     LawCommutative,
 ):
-    r"""Commutative, non-cocommutative Boolean shuffle–deconcatenation Kleene–Hopf bialgebra.
+    r"""Commutative, non-cocommutative Boolean shuffle-deconcatenation Kleene-Hopf bialgebra.
 
     Algebraic Signature:
-        $\langle \mathcal{P}_{\mathrm{fin}}(\Sigma^*), \emptyset, \cup, \{\varepsilon\}, \shuffle, \Delta_{\mathrm{decat}}, \epsilon, \circledast \rangle$
+        $\langle \mathcal{P}_{\mathrm{fin}}(\Sigma^*), \emptyset, \cup, \{\varepsilon\},
+        \shuffle, \Delta_{\mathrm{decat}}, \epsilon, \circledast \rangle$
 
     Carrier:
         `frozenset[str]` representing finite Boolean-weighted languages of words over $\Sigma$.
@@ -495,15 +496,16 @@ class ShuffleDeconcatBialgebra(
         - `counit(c)`: Returns `True` iff the empty word `''` is in `c`.
         - `conv_star(a)`: Convolution Kleene star $\circledast(a)$ yielding the full multiset
           permutation closure of every word in `a` (exact idempotent homomorphism on the
-          commutative boundary of the 2×2 Kleene–Hopf phase diagram).
+          commutative boundary of the 2x2 Kleene-Hopf phase diagram).
 
     Properties:
         Idempotent, Associative, Commutative, Non-Cocommutative, Coassociative, Bialgebra-Compatible.
-        Satisfies exact idempotence $\circledast^2 = \circledast$ and $\circledast(a \shuffle b) = \circledast(a) \shuffle \circledast(b)$.
+        Satisfies exact idempotence $\circledast^2 = \circledast$ and
+        $\circledast(a \shuffle b) = \circledast(a) \shuffle \circledast(b)$.
 
     Applications:
         Riffle-shuffle concurrency closure, trace interleaving languages, and semi-commutative
-        Kleene–Hopf phase-boundary verification.
+        Kleene-Hopf phase-boundary verification.
     """
 
     __slots__ = ()
@@ -542,7 +544,10 @@ class ShuffleDeconcatBialgebra(
         )
 
     def _repr_latex_(self) -> str:
-        return r'$$\langle \mathcal{P}_{\mathrm{fin}}(\Sigma^*), \cup, \shuffle, \Delta_{\mathrm{decat}}, \circledast \rangle$$'
+        return (
+            r'$$\langle \mathcal{P}_{\mathrm{fin}}(\Sigma^*), \cup, \shuffle, '
+            r'\Delta_{\mathrm{decat}}, \circledast \rangle$$'
+        )
 
 
 class ConcatUnshuffleBialgebra(
@@ -551,10 +556,11 @@ class ConcatUnshuffleBialgebra(
     LawAssociative,
     LawCocommutative,
 ):
-    r"""Non-commutative, cocommutative Boolean concatenation–unshuffle Kleene–Hopf bialgebra.
+    r"""Non-commutative, cocommutative Boolean concatenation-unshuffle Kleene-Hopf bialgebra.
 
     Algebraic Signature:
-        $\langle \mathcal{P}_{\mathrm{fin}}(\Sigma^*), \emptyset, \cup, \{\varepsilon\}, \cdot, \Delta_{\shuffle}, \epsilon, \circledast \rangle$
+        $\langle \mathcal{P}_{\mathrm{fin}}(\Sigma^*), \emptyset, \cup, \{\varepsilon\},
+        \cdot, \Delta_{\shuffle}, \epsilon, \circledast \rangle$
 
     Carrier:
         `frozenset[str]` representing finite Boolean-weighted languages of words over $\Sigma$.
@@ -573,8 +579,8 @@ class ConcatUnshuffleBialgebra(
         $\circledast(a) \cdot \circledast(b) \le \circledast(a \cdot b)$.
 
     Applications:
-        Dual of shuffle–deconcatenation, fork–join scatter–gather schedules, and cocommutative
-        Kleene–Hopf phase-boundary verification.
+        Dual of shuffle-deconcatenation, fork-join scatter-gather schedules, and cocommutative
+        Kleene-Hopf phase-boundary verification.
     """
 
     __slots__ = ()
@@ -624,7 +630,8 @@ class NonCommMatrixBialgebra(
     r"""Non-commutative, non-cocommutative Boolean matrix bialgebra $\mathcal{O}_{\mathrm{nc}}(M_n)$.
 
     Algebraic Signature:
-        $\langle \mathcal{O}_{\mathrm{nc}}(M_n), \emptyset, \cup, \{\varepsilon\}, \cdot, \Delta_M, \epsilon_M, \circledast \rangle$
+        $\langle \mathcal{O}_{\mathrm{nc}}(M_n), \emptyset, \cup, \{\varepsilon\},
+        \cdot, \Delta_M, \epsilon_M, \circledast \rangle$
 
     Carrier:
         `frozenset[tuple[tuple[int, int], ...]]` of finite formal sums of non-commutative words
@@ -642,7 +649,7 @@ class NonCommMatrixBialgebra(
 
     Properties:
         Idempotent, Associative, Non-Commutative, Non-Cocommutative, Coassociative, Bialgebra-Compatible.
-        Occupies the interior quadrant of the 2×2 Kleene–Hopf phase diagram where $\circledast$
+        Occupies the interior quadrant of the 2x2 Kleene-Hopf phase diagram where $\circledast$
         is neither idempotent nor a multiplicative homomorphism.
 
     Applications:

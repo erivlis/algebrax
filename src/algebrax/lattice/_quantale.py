@@ -889,7 +889,8 @@ class TropicalMatrixJordanQuantale(JordanQuantale[SparseMatrix[int, V]], Generic
         - `mat_ldiv(a, c)` / `mat_rdiv(c, a)`: Associative matrix Galois residuals $A \backslash C$ and $C / A$.
         - `jdiv(a, c)` / `ldiv(a, c)` / `rdiv(c, a)`: Symmetric Jordan residual
           $A \multimap_\circ C = (A \backslash C) \wedge (C / A)$.
-        - `star(a)` / `plus(a)`: Exact Kleene matrix closure $A^* = \bigoplus_{k \ge 0} A^{\circ k} = \bigoplus_{k \ge 0} A^k$.
+        - `star(a)` / `plus(a)`: Exact Kleene matrix closure
+          $A^* = \bigoplus_{k \ge 0} A^{\circ k} = \bigoplus_{k \ge 0} A^k$.
 
     Properties:
         Idempotent, Commutative, Non-Associative (for $n \ge 2$), Jordan, Residuated. Always
@@ -1346,7 +1347,10 @@ class FiniteJordanQuantale(
         )
 
     def _repr_latex_(self) -> str:
-        return rf'$$\langle Q, \mathbf{{0}}, \oplus, \mathbf{{1}}, \circ, ^*, \multimap_\circ \rangle \quad (|Q| = {len(self)})$$'
+        return (
+            rf'$$\langle Q, \mathbf{{0}}, \oplus, \mathbf{{1}}, \circ, ^*, '
+            rf'\multimap_\circ \rangle \quad (|Q| = {len(self)})$$'
+        )
 
 
 def j4_jordan_quantale() -> FiniteJordanQuantale[int]:
@@ -1400,7 +1404,8 @@ def e5_exceptional_jordan_quantale() -> FiniteJordanQuantale[int]:
 
     Properties:
         Provably exceptional (non-special): $e = 2 \multimap_\circ 2 = 4$ satisfies
-        $e \circ e = 3 \not\le 4 = e$, violating Pratt's pure induction $(a \multimap_\circ a)^2 \le a \multimap_\circ a$.
+        $e \circ e = 3 \not\le 4 = e$, violating Pratt's pure induction
+        $(a \multimap_\circ a)^2 \le a \multimap_\circ a$.
         Acts as a 5-element subtraction-free Albert algebra and negative control proving that
         non-associative residuated structures must not satisfy `ActionAlgebra`.
 
@@ -1536,7 +1541,10 @@ class FiniteAlternativeQuantale(
         )
 
     def _repr_latex_(self) -> str:
-        return rf'$$\langle Q, \mathbf{{0}}, \oplus, \mathbf{{1}}, \cdot, \backslash, / \rangle \quad (|Q| = {len(self)})$$'
+        return (
+            rf'$$\langle Q, \mathbf{{0}}, \oplus, \mathbf{{1}}, \cdot, '
+            rf'\backslash, / \rangle \quad (|Q| = {len(self)})$$'
+        )
 
 
 class FiniteFlexibleAlternativeQuantale(FiniteAlternativeQuantale[T], LawFlexible):
@@ -1809,28 +1817,14 @@ class FiniteDifferentialKleene(
         '_star_idx',
     )
 
-    def __init__(
-            self,
-            lattice: FiniteLattice[T],
-            mul_table: Mapping[tuple[T, T], T],
-            one: T,
-            diff_map: Mapping[T, T],
-    ) -> None:
-        if not isinstance(lattice, FiniteLattice):
-            raise TypeError(f'Expected FiniteLattice, got {type(lattice).__name__}.')
-        if not isinstance(mul_table, Mapping):
-            raise TypeError(f'mul_table must be a Mapping, got {type(mul_table).__name__}.')
-        if not isinstance(diff_map, Mapping):
-            raise TypeError(f'diff_map must be a Mapping, got {type(diff_map).__name__}.')
-
+    @staticmethod
+    def _parse_mul_table(
+        lattice: FiniteLattice[T],
+        mul_table: Mapping[tuple[T, T], T],
+    ) -> tuple[tuple[int, ...], ...]:
         elems = lattice.elements
         n = len(elems)
         idx_of = lattice._poset._index
-
-        if one not in idx_of:
-            raise ValueError(f'Unit element one={one!r} is not in lattice.')
-        one_idx = idx_of[one]
-
         if len(mul_table) != n * n:
             raise ValueError(f'mul_table must define all {n * n} pairs, got {len(mul_table)}.')
         mul_rows: list[tuple[int, ...]] = []
@@ -1845,10 +1839,12 @@ class FiniteDifferentialKleene(
                     raise ValueError(f'mul_table value {prod!r} for pair {pair!r} is not in lattice.')
                 row.append(idx_of[prod])
             mul_rows.append(tuple(row))
-        mul_idx = tuple(mul_rows)
+        return tuple(mul_rows)
 
-        _FiniteQuantaleBase._validate_quantale_mul(lattice, mul_idx, one_idx, require_associative=True)
-
+    @staticmethod
+    def _parse_diff_map(lattice: FiniteLattice[T], diff_map: Mapping[T, T]) -> tuple[int, ...]:
+        elems = lattice.elements
+        idx_of = lattice._poset._index
         if set(diff_map.keys()) != set(elems):
             raise ValueError('diff_map keys must exactly match lattice elements.')
         diff_list: list[int] = []
@@ -1857,8 +1853,16 @@ class FiniteDifferentialKleene(
             if img not in idx_of:
                 raise ValueError(f'diff_map image {img!r} for {a!r} is not in lattice.')
             diff_list.append(idx_of[img])
-        diff_idx = tuple(diff_list)
+        return tuple(diff_list)
 
+    @staticmethod
+    def _validate_derivation(
+        lattice: FiniteLattice[T],
+        mul_idx: tuple[tuple[int, ...], ...],
+        diff_idx: tuple[int, ...],
+    ) -> None:
+        elems = lattice.elements
+        n = len(elems)
         jm = lattice._join_idx
         bot_idx = lattice._bot_idx
         if diff_idx[bot_idx] != bot_idx:
@@ -1876,9 +1880,11 @@ class FiniteDifferentialKleene(
                         f'Derivation violates Leibniz rule on ({elems[i]!r}, {elems[j]!r}).'
                     )
 
-        star_idx = _FiniteQuantaleBase._compute_star(lattice, mul_idx, one_idx)
+    @staticmethod
+    def _compute_diff_star(lattice: FiniteLattice[T], diff_idx: tuple[int, ...]) -> tuple[int, ...]:
+        jm = lattice._join_idx
         diff_star_list: list[int] = []
-        for ia in range(n):
+        for ia in range(len(lattice.elements)):
             cur = ia
             while True:
                 nxt = jm[cur][diff_idx[cur]]
@@ -1886,13 +1892,38 @@ class FiniteDifferentialKleene(
                     diff_star_list.append(cur)
                     break
                 cur = nxt
+        return tuple(diff_star_list)
+
+    def __init__(
+            self,
+            lattice: FiniteLattice[T],
+            mul_table: Mapping[tuple[T, T], T],
+            one: T,
+            diff_map: Mapping[T, T],
+    ) -> None:
+        if not isinstance(lattice, FiniteLattice):
+            raise TypeError(f'Expected FiniteLattice, got {type(lattice).__name__}.')
+        if not isinstance(mul_table, Mapping):
+            raise TypeError(f'mul_table must be a Mapping, got {type(mul_table).__name__}.')
+        if not isinstance(diff_map, Mapping):
+            raise TypeError(f'diff_map must be a Mapping, got {type(diff_map).__name__}.')
+
+        idx_of = lattice._poset._index
+        if one not in idx_of:
+            raise ValueError(f'Unit element one={one!r} is not in lattice.')
+        one_idx = idx_of[one]
+
+        mul_idx = self._parse_mul_table(lattice, mul_table)
+        _FiniteQuantaleBase._validate_quantale_mul(lattice, mul_idx, one_idx, require_associative=True)
+        diff_idx = self._parse_diff_map(lattice, diff_map)
+        self._validate_derivation(lattice, mul_idx, diff_idx)
 
         self._lattice = lattice
         self._mul_idx = mul_idx
         self._one_idx = one_idx
         self._diff_idx = diff_idx
-        self._star_idx = star_idx
-        self._diff_star_idx = tuple(diff_star_list)
+        self._star_idx = _FiniteQuantaleBase._compute_star(lattice, mul_idx, one_idx)
+        self._diff_star_idx = self._compute_diff_star(lattice, diff_idx)
         self._hash_cache: int | None = None
 
     @classmethod
@@ -2032,7 +2063,10 @@ class FiniteDifferentialKleene(
         )
 
     def _repr_latex_(self) -> str:
-        return rf'$$\langle K, \mathbf{{0}}, \oplus, \mathbf{{1}}, \cdot, ^*, \partial \rangle \quad (|K| = {len(self)})$$'
+        return (
+            rf'$$\langle K, \mathbf{{0}}, \oplus, \mathbf{{1}}, \cdot, ^*, '
+            rf'\partial \rangle \quad (|K| = {len(self)})$$'
+        )
 
 
 def d3_non_inner_drift() -> FiniteDifferentialKleene[int]:
