@@ -52,7 +52,13 @@ dev = [
 ]
 docs = [
     "zensical",
-    "mkdocstrings-python"
+    "mkdocstrings-python",
+    "mdformat",
+    "mdformat-pyproject",
+    #    "mdformat-beautysh", # covers shell code blocks.
+    #    "mdformat-ruff", # covers ruff linting.
+    "mdformat-mkdocs", # covers admonitions, tabs, attribute lists, math and more.
+    "mdformat-simple-breaks"
 ]
 test = [
     "pytest",
