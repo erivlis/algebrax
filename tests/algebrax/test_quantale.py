@@ -454,7 +454,7 @@ def test_from_tables_rejects_inconsistent_join_tables() -> None:
     with pytest.raises(ValueError, match='induced'):
         FiniteJordanQuantale.from_tables([[0, 1, 2], [1, 2, 2], [2, 2, 2]], mul, one=1)
     # Asymmetric table: no lattice has such a join; rejected (by lattice construction) as a ValueError.
-    with pytest.raises(ValueError, match='lattice|induced'):
+    with pytest.raises(ValueError, match=r'lattice|induced'):
         FiniteJordanQuantale.from_tables([[0, 2, 2], [1, 1, 2], [2, 2, 2]], mul, one=1)
     # Short row.
     with pytest.raises(ValueError, match='row 1 has length'):
