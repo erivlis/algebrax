@@ -53,6 +53,12 @@ Evaluate every decision against these eight pillars:
 If two classes differ only by a small behavior, prefer merging them into a single class with a **Mode Flag** or a *
 *Factory Method** rather than maintaining a class hierarchy.
 
+**Exception — distinct algebraic varieties:** This heuristic applies to implementation variants that are
+mathematically the same structure. It does **not** apply to structures that differ in their equational theory
+(e.g. `Ring` vs. `NonAssocRing`, `Quantale` vs. `NonAssocQuantale`). Those must be separate flat protocols with
+distinct law witnesses and separate concrete classes, because a runtime flag cannot change `isinstance` or protocol
+conformance (see `EP-0005`, the "Algebraic Isomer Dilemma").
+
 ### Factory Method for Specialization
 
 If a decorator creates a specialized subclass, move that logic into a `classmethod` on the base class. This improves
