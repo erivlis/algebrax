@@ -130,8 +130,10 @@ def verify_section_1_and_2() -> dict[str, Any]:
 
     assert ranks_u == (2, 1)
     assert ranks_v == (1, 2)
-    assert ranks_sum == (3, 3) and ranks_sum_f2 == (3, 3)
-    assert ranks_prod == (2, 2) and ranks_prod_f2 == (2, 2)
+    assert ranks_sum == (3, 3)
+    assert ranks_sum_f2 == (3, 3)
+    assert ranks_prod == (2, 2)
+    assert ranks_prod_f2 == (2, 2)
 
     geom_u = math.sqrt(ranks_u[0] * ranks_u[1])
     geom_v = math.sqrt(ranks_v[0] * ranks_v[1])
@@ -379,10 +381,8 @@ def c_ij_entry(i_set: tuple[int, ...], j_set: tuple[int, ...]) -> int:
     return sign * det_int(minor)
 
 
-def verify_section_3_and_4() -> dict[str, Any]:
-    """Verify CAR over Z and Theorem 4.1 integral shifted crossing decomposition."""
-    # 1. Verify CAR D_j L_i + L_i D_j = delta_{ij} I on /\ Z^5 (32 basis blades)
-    q_dim = 5
+def _verify_car_on_exterior(q_dim: int) -> int:
+    """Verify CAR D_j L_i + L_i D_j = delta_{ij} I on /\\ Z^q_dim and return blade count."""
     all_blades = [
         comb for r in range(q_dim + 1) for comb in combinations(range(q_dim), r)
     ]
@@ -407,6 +407,73 @@ def verify_section_3_and_4() -> dict[str, Any]:
                 acc = {k: v for k, v in acc.items() if v != 0}
                 expected = {blade: 1} if i == j else {}
                 assert acc == expected
+    return len(all_blades)
+
+
+def _compute_shifted_crossing_entry(
+    i_st: tuple[int, ...],
+    j_st: tuple[int, ...],
+    alpha: tuple[int, ...],
+    beta: tuple[int, ...],
+    *,
+    twice_h: int,
+    twice_e: int,
+    shift_s: int,
+    max_mode: int,
+) -> tuple[int, int]:
+    """Compute the (plus, minus) shifted crossing amplitudes for a single state quadruple."""
+    m = len(i_st)
+    twice_hi = state_energy_twice(i_st)
+    twice_hj = state_energy_twice(j_st)
+    assert (twice_hi + twice_hj) % 2 == 0
+    l_deg = (twice_hi + twice_hj) // 2 - 1
+
+    val_plus = 0
+    val_minus = 0
+    rev_sign = -((-1) ** (m * m))
+    for a_pow in range(l_deg + 1):
+        mult = ((-1) ** a_pow) * math.comb(l_deg, a_pow)
+        pow_z = -shift_s - 1 - l_deg + a_pow
+        pow_w = shift_s - a_pow
+
+        # Term +: <alpha | [z^pow_z] Y_I | gamma> <gamma | [w^pow_w] Y_J | beta>
+        mid_plus = apply_normal_ordered_block(j_st, pow_w, beta, max_mode)
+        for gamma, c_gb in mid_plus.items():
+            assert state_energy_twice(gamma) <= twice_e + twice_h + 2 * shift_s
+            out_plus = apply_normal_ordered_block(i_st, pow_z, gamma, max_mode)
+            if alpha in out_plus:
+                val_plus += mult * out_plus[alpha] * c_gb
+
+        # Term -: -(-1)^{m^2} <alpha | [w^pow_w] Y_J | gamma> <gamma | [z^pow_z] Y_I | beta>
+        mid_minus = apply_normal_ordered_block(i_st, pow_z, beta, max_mode)
+        for gamma, c_gb in mid_minus.items():
+            assert state_energy_twice(gamma) <= twice_e + twice_h - 2 * shift_s
+            out_minus = apply_normal_ordered_block(j_st, pow_w, gamma, max_mode)
+            if alpha in out_minus:
+                val_minus += rev_sign * mult * out_minus[alpha] * c_gb
+    return val_plus, val_minus
+
+
+def _apply_unimodular_on_axis0(
+    raw: TensorDict,
+    c_inv: list[list[int]],
+    d_x: int,
+) -> TensorDict:
+    """Apply unimodular matrix C^{-1} along axis 0 and prune exact zeros."""
+    out: TensorDict = {}
+    for (i0, j0, a0, b0), val in raw.items():
+        for new_i in range(d_x):
+            w = c_inv[new_i][i0] * val
+            if w != 0:
+                k = (new_i, j0, a0, b0)
+                out[k] = out.get(k, 0) + w
+    return {k: v for k, v in out.items() if v != 0}
+
+
+def verify_section_3_and_4() -> dict[str, Any]:
+    """Verify CAR over Z and Theorem 4.1 integral shifted crossing decomposition."""
+    # 1. Verify CAR D_j L_i + L_i D_j = delta_{ij} I on /\ Z^5 (32 basis blades)
+    blades_checked = _verify_car_on_exterior(q_dim=5)
 
     # 2. Theorem 4.1 explicit finite-energy verification:
     # Choose H = 5/2 (twice_H = 5 -> nonempty states: {0}(1), {1}(3), {0,1}(4), {2}(5) => d_X = 4)
@@ -433,38 +500,18 @@ def verify_section_3_and_4() -> dict[str, Any]:
         for idx_j, j_st in enumerate(x_states):
             if len(i_st) != len(j_st):
                 continue
-            m = len(i_st)
-            twice_hi = state_energy_twice(i_st)
-            twice_hj = state_energy_twice(j_st)
-            assert (twice_hi + twice_hj) % 2 == 0
-            l_deg = (twice_hi + twice_hj) // 2 - 1
-
             for idx_a, alpha in enumerate(y_states):
                 for idx_b, beta in enumerate(y_states):
-                    val_plus = 0
-                    val_minus = 0
-                    for a_pow in range(l_deg + 1):
-                        mult = ((-1) ** a_pow) * math.comb(l_deg, a_pow)
-                        pow_z = -shift_s - 1 - l_deg + a_pow
-                        pow_w = shift_s - a_pow
-
-                        # Term +: <alpha | [z^pow_z] Y_I | gamma> <gamma | [w^pow_w] Y_J | beta>
-                        mid_plus = apply_normal_ordered_block(j_st, pow_w, beta, max_mode)
-                        for gamma, c_gb in mid_plus.items():
-                            assert state_energy_twice(gamma) <= twice_e + twice_h + 2 * shift_s
-                            out_plus = apply_normal_ordered_block(i_st, pow_z, gamma, max_mode)
-                            if alpha in out_plus:
-                                val_plus += mult * out_plus[alpha] * c_gb
-
-                        # Term -: -(-1)^{m^2} <alpha | [w^pow_w] Y_J | gamma> <gamma | [z^pow_z] Y_I | beta>
-                        mid_minus = apply_normal_ordered_block(i_st, pow_z, beta, max_mode)
-                        rev_sign = -((-1) ** (m * m))
-                        for gamma, c_gb in mid_minus.items():
-                            assert state_energy_twice(gamma) <= twice_e + twice_h - 2 * shift_s
-                            out_minus = apply_normal_ordered_block(j_st, pow_w, gamma, max_mode)
-                            if alpha in out_minus:
-                                val_minus += rev_sign * mult * out_minus[alpha] * c_gb
-
+                    val_plus, val_minus = _compute_shifted_crossing_entry(
+                        i_st,
+                        j_st,
+                        alpha,
+                        beta,
+                        twice_h=twice_h,
+                        twice_e=twice_e,
+                        shift_s=shift_s,
+                        max_mode=max_mode,
+                    )
                     key = (idx_i, idx_j, idx_a, idx_b)
                     if val_plus != 0:
                         raw_plus[key] = val_plus
@@ -475,22 +522,8 @@ def verify_section_3_and_4() -> dict[str, Any]:
                     assert val_plus + val_minus == expected_raw
 
     # Apply unimodular C^{-1} on X_+ (axis 0) to obtain exact two-wire decomposition T_+ + T_-
-    t_plus: TensorDict = {}
-    t_minus: TensorDict = {}
-    for (i0, j0, a0, b0), val in raw_plus.items():
-        for new_i in range(d_x):
-            w = c_inv[new_i][i0] * val
-            if w != 0:
-                k = (new_i, j0, a0, b0)
-                t_plus[k] = t_plus.get(k, 0) + w
-    for (i0, j0, a0, b0), val in raw_minus.items():
-        for new_i in range(d_x):
-            w = c_inv[new_i][i0] * val
-            if w != 0:
-                k = (new_i, j0, a0, b0)
-                t_minus[k] = t_minus.get(k, 0) + w
-    t_plus = {k: v for k, v in t_plus.items() if v != 0}
-    t_minus = {k: v for k, v in t_minus.items() if v != 0}
+    t_plus = _apply_unimodular_on_axis0(raw_plus, c_inv, d_x)
+    t_minus = _apply_unimodular_on_axis0(raw_minus, c_inv, d_x)
 
     target_two_wires = party_kronecker_int(
         diagonal_tensor_int(4, d_x, (0, 1)),
@@ -519,7 +552,7 @@ def verify_section_3_and_4() -> dict[str, Any]:
     assert cut_pm_q < full_cut_rank
 
     return {
-        'car_blades_checked': len(all_blades),
+        'car_blades_checked': blades_checked,
         'd_X': d_x,
         'd_Y': d_y,
         'unsplit_crossing_rank': full_cut_rank,
