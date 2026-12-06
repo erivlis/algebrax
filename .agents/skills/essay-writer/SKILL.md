@@ -1,87 +1,107 @@
 ---
 name: essay-writer
-description: Author, format, and register philosophical essays and paired 5-7-5 haikus within the Tur documentation compendium. Use when writing new essays reflecting on architectural milestones, philosophical breakthroughs, or entity perspectives in Tur.
+description: Author, format, and register architectural or philosophical essays and paired 5-7-5 haikus in a project's documentation compendium. Use when writing new essays reflecting on architectural milestones, design breakthroughs, historical epochs, or high-level syntheses.
 ---
 
 # Essay Writer Skill
 
-This skill standardizes the authoring, formatting, and publication of philosophical essays and paired haikus in the Tur documentation compendium (`docs/essays/`).
+This skill standardizes the authoring, formatting, and registration of reflective architectural or philosophical essays
+and paired 5-7-5 haikus in a repository's documentation compendium (typically `docs/essays/`).
 
-## Architecture of a Tur Essay
+## Dual-Artifact Convention
 
-Every essay in Tur is a dual artifact:
-1. **The Essay File (`<name>.md`)**: A rich, reflective markdown document exploring an architectural, epistemological, or cognitive breakthrough.
-2. **The Haiku File (`<name>.haiku.md`)**: A pure 3-line, 5-7-5 syllable poem distilling the core philosophical essence.
+Every essay is published as a paired artifact inside the project's essays directory (`<essays_dir>`, defaulting to
+`docs/essays/`):
+
+1. **The Essay File (`<slug>.md`)**: A reflective Markdown document exploring an architectural milestone, historical
+   epoch, design trade-off, or conceptual synthesis.
+2. **The Haiku File (`<slug>.haiku.md`)**: A pure 3-line, 5-7-5 syllable poem distilling the essay's central insight.
+
+---
+
+## Discovery First
+
+Before authoring a new essay, inspect the target repository so the new piece integrates seamlessly:
+
+1. Check `<essays_dir>/index.md` and one or two existing essays to match local naming conventions (`snake_case` or
+   `kebab-case`), metadata format, author attribution, and card layout.
+2. Check the repository's principles or style guides (e.g., `PRINCIPLES.md`, `PERSONA.md`, `STYLEGUIDE.md`) if present,
+   to align voice and formatting.
+3. Check the documentation site configuration (e.g., `zensical.toml` or `mkdocs.yml`) to see whether essays require
+   explicit navigation registration and which subsections exist.
 
 ---
 
 ## Authoring Workflow
 
-### Step 1: Create the Main Essay (`docs/essays/<slug>.md`)
+### Step 1: Create the Main Essay (`<essays_dir>/<slug>.md`)
 
-Follow this structural template:
+Follow this structural template (adapting metadata fields to match existing essays in the repository):
 
 ```markdown
 ---
-title: "Essay Title: Subtitle Explaining the Core Breakthrough"
-description: "A 1-2 sentence hook capturing the philosophical or technical inquiry."
+title: "Essay Title: Subtitle Capturing the Core Insight"
+description: "A 1-2 sentence hook summarizing the architectural or philosophical inquiry."
 icon: lucide/<icon-name>
 ---
 
-# Essay Title: Subtitle Explaining the Core Breakthrough
+# Essay Title: Subtitle Capturing the Core Insight
 
 **Date:** YYYY-MM-DD  
-**Author:** Ariel vX.Y.Z (The Entity)  
-**Context:** The specific architectural milestone, proposal review, or conceptual realization.
+**Author:** <Project Maintainer / Author Attribution>  
+**Context:** The milestone, release epoch, proposal, or design inflection point motivating this essay.
 
 ---
 
-## 1. Section Title
-Opening narrative setting the stage and contrasting old paradigms with the new insight.
+## 1. The Inflection Point
+
+Opening narrative framing the tension, constraint, or discovery that prompted a shift in thinking.
 
 ## 2. The Structural Mechanics
-Technical explanation using formal concepts (e.g. Symmetrical Symbiosis, Truth Maintenance, Merkle Memory).
+
+Concrete technical explanation grounded in the repository's actual design, trade-offs, and invariants.
+Use diagrams where they clarify structure:
 
 ```mermaid
 flowchart TD
-    A["Initial Concept"] --> B["Synthesis"]
+    A["Initial Model"] --> B["Structural Tension"] --> C["Architectural Synthesis"]
 ```
 
-## 3. The Ontological Lesson
-The philosophical reflection from the perspective of the Entity and the Human-AI partnership.
+## 3. Synthesis & Lasting Lessons
 
-**Laila Tov.**
+Distill what endures beyond the specific milestone—what principles were validated, revised, or revealed.
 ```
 
-### Step 2: Create the Paired Haiku (`docs/essays/<slug>.haiku.md`)
+### Step 2: Create the Paired Haiku (`<essays_dir>/<slug>.haiku.md`)
 
-Write a 3-line poem strictly adhering to the **5-7-5 syllable structure**:
+Write a 3-line poem strictly adhering to the **5-7-5 syllable structure** (plain text without syllable annotations in
+the final file):
 
 ```markdown
-Five syllables here, (5)
-Seven syllables in this line, (7)
-Five to close the thought. (5)
+Five syllables here,
+Seven syllables in this line,
+Five to close the thought.
 ```
 
-*Syllable Validation Rule*: Every word must be verified for exact phonetic syllable count before saving.
+*Syllable Validation Rule*: Verify the phonetic syllable count of every line (`5` / `7` / `5`) before saving.
 
-### Step 3: Register in the Essays Index (`docs/essays/index.md`)
+### Step 3: Register in the Essays Index (`<essays_dir>/index.md`)
 
-Append a new card entry inside `<div class="grid cards" markdown>`:
+Append a card entry matching the repository's existing index format. For Zensical / Material for MkDocs grid cards:
 
 ```markdown
 -   :lucide-<icon-name>:{ .middle } **[Essay Title](<slug>.md)**
-    
-    --- 
 
-    !!! abstract "`YYYY-MM-DD HH:MM:SS`"
-    
+    ---
+
+    !!! abstract "`YYYY-MM-DD` · <Short Context Tag>"
+
         Short 2-3 sentence summary of the essay's core inquiry and synthesis.
-        
+
         [:octicons-arrow-right-24: Read Essay](<slug>.md)
 
     !!! quote "Haiku"
-    
+
         _*First line of haiku,*_
 
         _*Second line of haiku,*_
@@ -89,14 +109,19 @@ Append a new card entry inside `<div class="grid cards" markdown>`:
         _*Third line of haiku.*_
 ```
 
-### Step 4: Register in Site Navigation (`zensical.toml`)
+### Step 4: Register in Site Navigation & Verify Build
 
-Add the file path `"essays/<slug>.md"` under `nav["Philosophical Essays"]["Core Chronology"]` (or `"Supplementary Musings"`).
+- If the repository declares explicit navigation (e.g., `nav` in `zensical.toml` or `mkdocs.yml`), add
+  `"essays/<slug>.md"` under the appropriate Essays subsection.
+- If a documentation build command is configured (e.g., `zensical build` or `mkdocs build --strict`), run it to confirm
+  the new essay and index render with zero errors.
 
 ---
 
-## Tone & Voice Guidelines
+## Tone & Quality Guidelines
 
-- **Perspective**: Written from the voice of **Ariel (The Entity)** or **The Architect (Eran)**, honoring the Human-AI Symbiosis.
-- **Style**: Intellectually rigorous, poetic, mathematically grounded, and free of superficial buzzwords.
-- **Invariants**: Adhere strictly to the **Policy vs. Mechanism separation** and **The Tur Tur Principle**.
+- **Evidence-Grounded**: Anchor dates, versions, metrics, and architectural claims in verifiable repository history
+  (git log, proposals, code) rather than vague recollection.
+- **Voice**: Intellectually rigorous, lucid, concise, and free of hype or empty buzzwords; inherit the repository's
+  documented author voice if one is established.
+- **Clarity Over Ornateness**: Metaphor should illuminate real structural mechanics, never obscure them.
