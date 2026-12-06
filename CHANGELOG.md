@@ -1,3 +1,31 @@
+## v0.19.0 (2026-12-06)
+
+### Feat
+
+- add mdformat plugins to docs dependencies
+- add quantale protocols and Kleene-Hopf bialgebras
+- add multipartite tensor semirings and metric geometry
+- **lattice**: implement EP-0263 FiniteMatroid, Whitney-Rota lattices, and Tutte polynomials
+- **algebra**: implement EP-0265 LawTotalInv, GroupWithZero, and ZeroAdjoinedGroup
+- **lattice**: implement non-classical and quantum logic structures (EP-0262)
+- **lattice**: implement EP-0261 Galois connections, closure/interior operators, Tarski fixpoints, and FCA
+- **lattice**: implement EP-0260 order mixins, FinitePoset, FiniteLattice, families, and verifiers
+
+### Fix
+
+- support Python 3.11 in registry protocol attribute detection
+- **lattice**: apply EP-0263 Grand Council hardening pass and update proposal
+- **algebra**: apply Grand Council hardening pass to EP-0265
+- **lattice**: apply Grand Council hardening pass to EP-0262
+- **lattice**: harden EP-0261 per Council review (semantic eq/hash, DG canonicality, coinsertion/compose, fast witnesses)
+
+### Refactor
+
+- simplify EXP-0016 part1_algebraic_verification.py
+- normalize Kleene-Hopf naming and reformat quantale docstrings
+- move FiniteQuiver to category and PathAlgebra to rep
+- **group**: move ZeroAdjoinedGroup and ZeroAdjoinedCommGroup to group/pointed.py
+
 ## v0.18.0 (2026-11-30)
 
 ### Feat
