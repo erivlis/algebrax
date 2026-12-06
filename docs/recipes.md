@@ -435,6 +435,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 
 ---
 
+### Quantales, Scott Domains & Subtraction-Free Non-Associative Algebras
+* **Files**: [`quantales_and_subtraction_free_algebras.py`](https://github.com/erivlis/algebrax/blob/main/recipes/quantales_and_subtraction_free_algebras.py) | [`quantales_and_subtraction_free_algebras.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/quantales_and_subtraction_free_algebras.ipynb)
+* **Run**: `uv run recipes/quantales_and_subtraction_free_algebras.py`
+* **Components**: `lattice.FiniteUnitalQuantale`, `lattice.ScottDomain`, `lattice.TropicalMatrixJordanQuantale`, `lattice.j4_jordan_quantale`, `lattice.e5_exceptional_jordan_quantale`, `lattice.a5_alternative_non_flexible`, `lattice.f5_flexible_non_moufang`, `lattice.m7_moufang_quantale`, `lattice.ShuffleDeconcatBialgebra`, `lattice.ConcatUnshuffleBialgebra`, `lattice.NonCommMatrixBialgebra`, `lattice.d3_non_inner_drift`, `lattice.dk4_unital_drift_kleene`, `verification.verify_unital_quantale_laws`, `verification.verify_jordan_specialness_criterion`, `verification.verify_artin_moufang_tier`, `verification.classify_kleene_hopf_phase`, `verification.verify_unital_drift_star_law`
+* **Summary**: Bridges `RL_6` into a complete unital `FiniteUnitalQuantale` (`ActionAlgebra`) and evaluates Kleene ascending-chain fixed points on a top-free flat `ScottDomain`, separates special Jordan quantales (`TropicalMatrixJordanQuantale`, $J_4$) from the exceptional 5-element Albert analogue $E_5$ via Pratt's endomorphism-square criterion, audits the 3-tier shattered Artin–Moufang hierarchy ($A_5 \subsetneq F_5 \subsetneq M_7$), maps the 2×2 Kleene–Hopf convolution-star phase diagram across shuffle, concat-unshuffle, and $\mathcal{O}_{\mathrm{nc}}(M_2)$ braided walks, and verifies the unital-drift differential–Kleene star conservation law on $D_3$ and $DK_4$.
+
+---
+
 ## Graphical Laboratory
 
 ### DearPyGui Interactive Lab

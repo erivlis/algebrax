@@ -276,7 +276,7 @@ subtraction-free non-associative quantales.
 | [EP-0261](proposals/EP-0261-galois-connections-tarski-fixpoints-and-formal-concept-analysis.md)          | Galois Connections, Tarski Fixed Points & Formal Concept Analysis                               | ⚡ Shannon, ⚖️ Noether & 🔬 Popper        | :material-check-all: Final |
 | [EP-0262](proposals/EP-0262-non-classical-and-quantum-logics-heyting-mv-and-orthomodular.md)             | Non-Classical & Quantum Logics — Heyting Locales, MV-Algebras & Orthomodular Lattices           | ⚖️ Noether, 🧩 Russell & 🔬 Popper        | :material-check-all: Final |
 | [EP-0263](proposals/EP-0263-matroids-geometric-lattices-and-tutte-polynomials.md)                        | Matroids, Geometric Lattices, Characteristic & Tutte Polynomials                                | ⚡ Shannon, ⚖️ Noether & 🧭 Explorer      | :material-check-all: Final |
-| [EP-0264](proposals/EP-0264-quantales-scott-domains-and-subtraction-free-non-associative-quantales.md)   | Quantales, Scott Domains & Subtraction-Free Non-Associative Quantales                           | 🧭 Explorer, ⚖️ Noether & 🔬 Popper       | :material-pencil: Draft |
+| [EP-0264](proposals/EP-0264-quantales-scott-domains-and-subtraction-free-non-associative-quantales.md)   | Quantales, Scott Domains & Subtraction-Free Non-Associative Quantales                           | 🧭 Explorer, ⚖️ Noether & 🔬 Popper       | :material-check-all: Final    |
 
 ---
 

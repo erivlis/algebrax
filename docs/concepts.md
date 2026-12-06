@@ -21,9 +21,9 @@ concepts helps clarify why certain operations are grouped together and how they 
 
 ## The Periodic Table of Algebraic Mixins (`algebrax.algebra`)
 
-Every algebraic, categorical, and geometric protocol in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` is assembled from **43 purely orthogonal atomic operational mixins** (30 algebraic `Has*` + 9 categorical `Has*` + 4 geometric `Has*`). Each mixin inherits directly from `typing.Protocol` and defines a single operational cluster, guaranteeing a diamond-free inheritance graph and a **1-to-1 left-to-right correspondence** between Python class bases and formal mathematical signatures:
+Every algebraic, categorical, and geometric protocol in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` is assembled from **44 purely orthogonal atomic operational mixins** (31 algebraic `Has*` + 9 categorical `Has*` + 4 geometric `Has*`). Each mixin inherits directly from `typing.Protocol` and defines a single operational cluster, guaranteeing a diamond-free inheritance graph and a **1-to-1 left-to-right correspondence** between Python class bases and formal mathematical signatures:
 
-$$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\mathbf{0}, \operatorname{is\_zero}, +, -) \longrightarrow \text{Multiplicative Cluster } (\mathbf{1}, \cdot, {}^{-1}) \longrightarrow \text{Coalgebraic Cluster } (\Delta, \epsilon, S) \longrightarrow \text{Closure / Order / Quotients / Derivation } ({}^*, {}^+, \backslash, /, \vee, \wedge, \bot, \top, \neg, \to, {}^\perp, \in, \bmod I, \partial_i)$$
+$$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\mathbf{0}, \operatorname{is\_zero}, +, -) \longrightarrow \text{Multiplicative Cluster } (\mathbf{1}, \cdot, {}^{-1}) \longrightarrow \text{Coalgebraic Cluster } (\Delta, \epsilon, S) \longrightarrow \text{Closure / Order / Quotients / Derivation } ({}^*, {}^+, \circledast, \backslash, /, \vee, \wedge, \bot, \top, \neg, \to, {}^\perp, \in, \bmod I, \partial_i)$$
 
 | Cluster               | Atomic Mixin                 | Required Member(s)       | Default Helper(s)    | Mathematical Symbol                             |
 |:----------------------|:-----------------------------|:-------------------------|:---------------------|:------------------------------------------------|
@@ -40,6 +40,7 @@ $$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\m
 |                       | `HasAntipode[H]`             | `antipode(h) -> H`       | —                    | $S: H \to H$                                    |
 | **Closure & Action**  | `HasStar[V]`                 | `star(a) -> V`           | —                    | ${}^*: V \to V$                                 |
 |                       | `HasPlus[V]`                 | `plus(a) -> V`           | —                    | ${}^+: V \to V$                                 |
+|                       | `HasConvStar[V]`             | `conv_star(a) -> V`      | —                    | $\circledast: V \to V$ (convolution Kleene star) |
 |                       | `HasResiduals[V]`            | `ldiv`, `rdiv`           | —                    | $\backslash, /: V \times V \to V$               |
 | **Norm & Inner Prod** | `HasNorm[V]`                 | `norm(v) -> float`       | —                    | $\|\cdot\|: V \to \mathbb{R}_{\ge 0}$           |
 |                       | `HasInner[R, V]`             | `inner(u, v) -> R`       | —                    | $\langle \cdot, \cdot \rangle: V \times V \to R$ |
@@ -77,26 +78,29 @@ $$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\m
 
 ### Equational Law Witness Mixins (Pillar 2)
 
-Alongside operational mixins (`Has*`), `algebrax.algebra` defines **16 lightweight Law Witness Mixins** that advertise equational axioms satisfied by a structure:
+Alongside operational mixins (`Has*`), `algebrax.algebra` defines **19 lightweight Law Witness Mixins** that advertise equational axioms satisfied by a structure:
 
 | Law Witness | Property / Witness Method | Axiom / Equational Law | Canonical Examples |
 |:------------|:--------------------------|:-----------------------|:-------------------|
-| `LawAssociative` | `is_associative -> True` | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$ | Monoids, Groups, Semirings, Associative Algebras |
-| `LawCommutative` | `is_commutative -> True` | $a \cdot b = b \cdot a$ | Abelian groups, Commutative rings, Fields |
+| `LawAssociative` | `is_associative -> True` | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$ | Monoids, Groups, Semirings, ActionAlgebras, Quantales |
+| `LawCommutative` | `is_commutative -> True` | $a \cdot b = b \cdot a$ | Abelian groups, Commutative rings, Fields, Jordan quantales |
+| `LawCocommutative` | `is_cocommutative -> True` | $\tau \circ \Delta = \Delta$ | `ConcatUnshuffleBialgebra`, Cocommutative coalgebras |
 | `LawTotalInv` | `is_total_inv -> True` | $\forall a \in V,\, a \cdot a^{-1} = a^{-1} \cdot a = \mathbf{1}$ | Total `Group` / `CommGroup` (distinguishing `Group` from `GroupWithZero` / `Field`) |
 | `LawAddAssociative` | `is_add_associative -> True` | $(a + b) + c = a + (b + c)$ | Additive semigroups, Monoids, Rings |
 | `LawAddCommutative` | `is_add_commutative -> True` | $a + b = b + a$ | Additive commutative monoids, Abelian groups |
 | `LawAnticommutative` | `is_anticommutative -> True` | $[a, b] = -[b, a]$ | Lie brackets, Poisson brackets, Malcev algebras |
 | `LawIdempotent` | `is_idempotent -> True` | $a \oplus a = a$ | Tropical semiring $(\min, +)$, Boolean $(\lor, \land)$, Lattices |
 | `LawLie` | `is_lie -> True` | Jacobi identity $[[x, y], z] + [[y, z], x] + [[z, x], y] = \mathbf{0}$ | Lie algebras $\mathfrak{g}$, Poisson brackets |
-| `LawJordan` | `is_jordan -> True` | $(a \circ b) \circ a^2 = a \circ (b \circ a^2)$ | Jordan algebras, Symmetric quantum observables |
-| `LawAlternative` | `is_alternative -> True` | $(a \cdot a) \cdot b = a \cdot (a \cdot b)$ and $(b \cdot a) \cdot a = b \cdot (a \cdot a)$ | Octonions $\mathbb{O}$, Cayley–Dickson algebras |
+| `LawJordan` | `is_jordan -> True` | $(a \circ b) \circ a^2 = a \circ (b \circ a^2)$ | Jordan algebras, Jordan quantales ($M_n(\mathbb{T})^+$, $J_4$, $E_5$) |
+| `LawAlternative` | `is_alternative -> True` | $(a \cdot a) \cdot b = a \cdot (a \cdot b)$ and $(b \cdot a) \cdot a = b \cdot (a \cdot a)$ | Octonions $\mathbb{O}$, Alternative quantales ($A_5, F_5, M_7$) |
+| `LawFlexible` | `is_flexible -> True` | $(a \cdot b) \cdot a = a \cdot (b \cdot a)$ | Flexible alternative quantales ($F_5, M_7$) |
+| `LawMoufang` | `is_moufang -> True` | Left, right, and middle Moufang identities | Moufang quantales ($M_7$), Octonions $\mathbb{O}$ |
 | `LawMalcev` | `is_malcev -> True` | $J(x, y, x \cdot z) = J(x, y, z) \cdot x$ | Imaginary octonions $\operatorname{Im}(\mathbb{O})$ |
 | `LawModular` | `is_modular_law -> True` | $a \le c \implies a \vee (b \wedge c) = (a \vee b) \wedge c$ | Modular lattices ($M_3$, subspace lattices $\mathcal{L}(\mathbb{F}_q^n)$) |
 | `LawDistributive` | `is_distributive_law -> True` | $a \wedge (b \vee c) = (a \wedge b) \vee (a \wedge c)$ | Distributive lattices, Heyting algebras, Boolean algebras |
 | `LawComplemented` | `is_complemented_law -> True` | $a \vee \neg a = \top$ and $a \wedge \neg a = \bot$ | Boolean algebras, Ortholattices |
 | `LawOrthomodular` | `is_orthomodular_law -> True` | $a \le b \implies b = a \vee (a^\perp \wedge b)$ | Quantum logic orthomodular lattices ($\mathrm{MO}_n$, Hilbert subspaces) |
-| `LawComplete` | `is_complete_law -> True` | Every subset $S$ admits $\bigvee S$ and $\bigwedge S$ | Complete lattices, Finite lattices, Alexandroff locales |
+| `LawComplete` | `is_complete_law -> True` | Every subset $S$ admits $\bigvee S$ and $\bigwedge S$ | Complete lattices, Finite lattices, Quantales, Alexandroff locales |
 
 ---
 

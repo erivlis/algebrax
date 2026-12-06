@@ -494,17 +494,195 @@ assert linear_matroid(cols_q, StandardField(Fraction)).bases() == f7_minus.bases
 
 ---
 
-## 8. Falsifiability: Law Verification & Counterexamples
+## 8. Quantales, Scott Domains & Subtraction-Free Non-Associative Algebras
+
+Complete lattices equipped with a join-preserving product unify order theory with Kleene algebras, action algebras,
+non-associative algebras, Hopf bialgebras, and derivations—all **without additive inverses (`HasNeg`)**.
+
+| Named Protocol | Distinguishing Mixins & Witnesses | Algebraic Signature | Defining Property |
+|:---------------|:----------------------------------|:--------------------|:------------------|
+| `Quantale[V]` | `HasJoin`, `HasMeet`, `HasBounds`, `HasMul`, `HasResiduals`, `LawComplete`, `LawAssociative` | $\langle Q, \bigvee, \cdot, \backslash, / \rangle$ | Original (Mulvey/Rosenthal) quantale: complete lattice with associative, bilaterally join-preserving product and exact Galois residuals; **no unit required** |
+| `UnitalQuantale[V]` | `Quantale[V]` + `HasOne` | $\langle Q, \bigvee, \cdot, \mathbf{1}, \backslash, / \rangle$ | The Kleene / action-algebra setting: `HasStar` and Pratt induction need the unit |
+| `NonAssocQuantale[V]` | `HasJoin`, `HasMeet`, `HasBounds`, `HasMul`, `HasResiduals`, `LawComplete` (no `LawAssociative`) | $\langle Q, \bigvee, \cdot, \backslash, / \rangle$ | Join-preserving product without associativity; residuals still exist |
+| `UnitalNonAssocQuantale[V]` | `NonAssocQuantale[V]` + `HasOne` | $\langle Q, \bigvee, \cdot, \mathbf{1}, \backslash, / \rangle$ | Common base of the Jordan, alternative, flexible and Moufang quantales below |
+| `JordanQuantale[V]` | `HasZero`, `HasOne`, `HasAdd`, `HasMul`, `HasResiduals`, `HasStar`, `HasJoin`, `HasMeet`, `HasBounds`, `LawIdempotent`, `LawCommutative`, `LawJordan`, `LawComplete` | $\langle Q, \mathbf{0}, \oplus, \mathbf{1}, \circ, ^*, \multimap_\circ \rangle$ | Subtraction-free commutative Jordan product $(a \circ b) \circ a^2 = a \circ (b \circ a^2)$ |
+| `AlternativeQuantale[V]` | `..., LawIdempotent, LawAlternative` | $\langle Q, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \backslash, / \rangle$ | Tier-1 Artin split: left/right alternative $(aa)b = a(ab)$ and $(ba)a = b(aa)$ |
+| `FlexibleAlternativeQuantale[V]` | `..., LawAlternative, LawFlexible` | $\langle Q, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \backslash, / \rangle$ | Tier-2 Artin split: adds flexibility $(ab)a = a(ba)$ |
+| `MoufangQuantale[V]` | `..., LawAlternative, LawFlexible, LawMoufang` | $\langle Q, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \backslash, / \rangle$ | Tier-3 Artin split: adds left, right, and middle Moufang identities |
+| `Semibialgebra[V]` | `HasZero`, `HasOne`, `HasAdd`, `HasMul`, `HasCoproduct`, `HasCounit`, `LawIdempotent` | $\langle B, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \Delta, \epsilon \rangle$ | Idempotent semiring paired with a compatible coassociative, counital coalgebra |
+| `KleeneHopfBialgebra[V]` | `Semibialgebra[V]` + `HasConvStar[V]` | $\langle B, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \Delta, \epsilon, \circledast \rangle$ | Replaces alternating Hopf antipodes with the convolution Kleene star $\circledast = \bigoplus_{n \ge 0} \mu^{(n)} \circ \Delta^{(n)}$ |
+
+The two axes (unit and associativity) are independent, so each combination is its own flat protocol. Because
+`ActionAlgebra`, `Quantale` and `UnitalQuantale` all require `LawAssociative`, strictly non-associative residuated
+structures (such as $J_4$, $E_5$, $A_5$, $F_5$, and $M_7$) never spuriously satisfy `isinstance(x, ActionAlgebra)`,
+`isinstance(x, UnitalQuantale)` or `isinstance(x, Quantale)`; they are `UnitalNonAssocQuantale`s.
+
+!!! note "Kleene star without associativity"
+    For associative unital quantales $a^* = \bigvee_{n \ge 0} a^n$. Without associativity powers depend on bracketing, so
+    `star(a)` is defined as the least fixed point of $y \mapsto \mathbf{1} \vee a \cdot y$ (left-nested) and
+    $a^+ = a \cdot a^*$. For a non-commutative non-associative product the right-nested fixed point
+    $y \mapsto \mathbf{1} \vee y \cdot a$ can differ; for commutative products (Jordan) they coincide.
+
+### Finite Unital Quantales & Scott Domains
+
+`FiniteUnitalQuantale` turns any `FiniteLattice[T]` with a validated associative join-preserving multiplication table
+into a complete residuated `UnitalQuantale` and `ActionAlgebra`, automatically deriving exact Galois residuals (`ldiv`,
+`rdiv`, `jdiv`) and least fixed-point Kleene closure (`star`, `plus`). A non-associative table is rejected with
+`ValueError`; use `FiniteUnitalNonAssocQuantale` (never an `ActionAlgebra`) or the Jordan / Alternative classes for
+those.
+
+`ScottDomain` models finite **bounded-complete algebraic dcpos** $\langle D, \le, \bot, \ll \rangle$ that need not
+possess a top element $\top$—such as flat domains $\mathbb{Z}_\bot$—providing `is_consistent`, `join_if_bounded`,
+`way_below`, `compact_elements`, `is_scott_continuous`, and Kleene ascending-chain fixed-point iteration
+`kleene_fixpoint(fn)`:
+
+```python
+from algebrax.algebra import ActionAlgebra, UnitalQuantale
+from algebrax.lattice import FinitePoset, FiniteUnitalQuantale, ScottDomain, rl6_n5_plus_1
+
+# 1. Associative unital quantale on the 6-element non-modular residuated lattice RL_6
+rl6 = rl6_n5_plus_1()
+mul_table = {(a, b): rl6.mul(a, b) for a in rl6.elements for b in rl6.elements}
+q = FiniteUnitalQuantale(rl6.lattice, mul_table, one=rl6.one)
+assert isinstance(q, UnitalQuantale) and isinstance(q, ActionAlgebra)
+assert q.star('a') == q.join(q.one, q.mul('a', q.star('a')))
+
+# 2. Finite Scott domain without a top element (flat domain {bot < 0, bot < 1, bot < 2})
+flat_poset = FinitePoset(
+    ('bot', 0, 1, 2),
+    [('bot', 0), ('bot', 1), ('bot', 2)],
+)
+dom = ScottDomain(flat_poset)
+assert not dom.is_consistent([0, 1]) and dom.join_if_bounded(0, 1) is None
+assert dom.join_if_bounded('bot', 1) == 1
+assert dom.kleene_fixpoint(lambda _x: 1) == 1
+```
+
+### Special vs. Exceptional Jordan Quantales (`TropicalMatrixJordanQuantale`, $J_4$, $E_5$)
+
+Symmetrizing an associative idempotent matrix algebra $M_n(S)$ under the anticommutator $A \circ B = AB \oplus BA$
+produces a **special** Jordan quantale (`TropicalMatrixJordanQuantale`) with symmetric Jordan residual
+$A \multimap_\circ C = (A \backslash C) \wedge (C / A)$. Every special Jordan quantale satisfies Pratt's pure
+induction **Endomorphism-Square Specialness Criterion**:
+
+$$(a \multimap_\circ a) \circ (a \multimap_\circ a) \le a \multimap_\circ a.$$
+
+While the minimal 4-element non-associative Jordan quantale `j4_jordan_quantale()` ($J_4$) satisfies this criterion,
+the 5-element Jordan quantale `e5_exceptional_jordan_quantale()` ($E_5$, carried on the non-modular pentagon $N_5$)
+explicitly violates it at $a = 2$, where $e = 2 \multimap_\circ 2 = 4$ yields $e \circ e = 3 \not\le 4$. Thus $E_5$
+acts as a **5-element subtraction-free Albert algebra**—provably non-embeddable into any associative $Q^+$:
+
+```python
+from algebrax.algebra import ActionAlgebra, JordanQuantale
+from algebrax.lattice import (
+    TropicalMatrixJordanQuantale,
+    e5_exceptional_jordan_quantale,
+    j4_jordan_quantale,
+)
+
+jq_mat = TropicalMatrixJordanQuantale(dim=2)  # TropicalSemiring by default
+j4 = j4_jordan_quantale()
+e5 = e5_exceptional_jordan_quantale()
+
+assert isinstance(jq_mat, JordanQuantale) and not isinstance(jq_mat, ActionAlgebra)
+assert j4.is_special_jordan_compatible()
+assert not e5.is_special_jordan_compatible()
+assert (2, 4, 3) in e5.endomorphism_square_violations()
+```
+
+### The 3-Tier Shattered Artin–Moufang Hierarchy ($A_5 \subsetneq F_5 \subsetneq M_7$)
+
+Over rings with additive inverses, Artin's theorem collapses left/right alternativity, flexibility, and the Moufang
+identities into a single equivalence class. Without `HasNeg`, these laws shatter into three strictly separated tiers,
+witnessed by minimal pure-Python finite quantales:
+
+- **Tier 1 (`a5_alternative_non_flexible`, $A_5$):** Satisfies left & right alternativity (`LawAlternative`), but
+  violates flexibility: $(4 \cdot 3) \cdot 4 = 4 \ne 2 = 4 \cdot (3 \cdot 4)$.
+- **Tier 2 (`f5_flexible_non_moufang`, $F_5$):** Satisfies alternativity and flexibility (`LawFlexible`), but violates
+  the Moufang identities on $(4, 3, 2)$.
+- **Tier 3 (`m7_moufang_quantale`, $M_7$):** Satisfies alternativity, flexibility, and all three Moufang identities
+  (`LawMoufang`), yet remains strictly non-associative: $(5 \cdot 4) \cdot 2 = 0 \ne 1 = 5 \cdot (4 \cdot 2)$—a
+  subtraction-free octonion analogue on a 7-element integral chain.
+
+```python
+from algebrax.lattice import (
+    a5_alternative_non_flexible,
+    f5_flexible_non_moufang,
+    m7_moufang_quantale,
+)
+from algebrax.verification import verify_artin_moufang_tier
+
+assert verify_artin_moufang_tier(a5_alternative_non_flexible())['tier'] == 'Alternative'
+assert verify_artin_moufang_tier(f5_flexible_non_moufang())['tier'] == 'Flexible'
+assert verify_artin_moufang_tier(m7_moufang_quantale())['tier'] == 'Moufang'
+```
+
+### Kleene–Hopf Bialgebras (2×2 Phase Diagram) & Unital-Drift Differential Kleene Algebras
+
+In an idempotent `Semibialgebra`, alternating Takeuchi antipodes cannot exist because there are no negative signs.
+Replacing the antipode with the **convolution Kleene star** $\circledast = \bigoplus_{n \ge 0} \mu^{(n)} \circ \Delta^{(n)}$
+(`conv_star`) produces a sharp 2×2 phase diagram across three concrete `KleeneHopfBialgebra` models:
+
+- **`ShuffleDeconcatBialgebra`** (commutative, non-cocommutative): $\circledast(w)$ is the full multiset permutation
+  closure of $w$; $\circledast^2 = \circledast$ and $\circledast(a \shuffle b) = \circledast(a) \shuffle \circledast(b)$
+  (exact homomorphism).
+- **`ConcatUnshuffleBialgebra`** (non-commutative, cocommutative): $\circledast^2 = \circledast$ holds, while
+  multiplicativity relaxes to a strict lax homomorphism $\circledast(a) \cdot \circledast(b) \le \circledast(a \cdot b)$.
+- **`NonCommMatrixBialgebra`** ($\mathcal{O}_{\mathrm{nc}}(M_n)$, neither commutative nor cocommutative):
+  $\circledast(e_{i,j})$ generates all $i \to j$ graph walks, whereas $\circledast^2$ jumps to 2-strand braided walks
+  (strictly non-idempotent).
+
+Similarly, on associative idempotent Kleene algebras with a positive Leibniz derivation
+$\partial(ab) = \partial(a)b \oplus a\partial(b)$ (`FiniteDifferentialKleene`), idempotence
+$\partial(\mathbf{1}) = \partial(\mathbf{1}) \oplus \partial(\mathbf{1})$ no longer forces $\partial(\mathbf{1}) = \mathbf{0}$.
+`d3_non_inner_drift()` ($D_3$) exhibits non-zero unital drift on a 3-element dual-number chain, and
+`dk4_unital_drift_kleene()` ($DK_4$) falsifies naive commutation $\partial^*(a^*) = (\partial^*(a))^*$ while obeying
+the exact **unital-drift conservation law**:
+
+$$\partial^*(a^*) = \partial^*(\mathbf{1}) \cdot (\partial^*(a))^*.$$
+
+```python
+from algebrax.lattice import (
+    ConcatUnshuffleBialgebra,
+    NonCommMatrixBialgebra,
+    ShuffleDeconcatBialgebra,
+    dk4_unital_drift_kleene,
+)
+from algebrax.verification import classify_kleene_hopf_phase, verify_unital_drift_star_law
+
+shuf = ShuffleDeconcatBialgebra(max_conv_depth=4)
+words = [shuf.zero, shuf.one, frozenset({'a'}), frozenset({'ab'})]
+assert classify_kleene_hopf_phase(shuf, words)['conv_star_exact_homomorphism']
+
+nc = NonCommMatrixBialgebra(dim=2, max_conv_depth=2)
+e01 = nc.basis_edge(0, 1)
+assert not classify_kleene_hopf_phase(nc, [nc.zero, nc.one, e01])['conv_star_idempotent']
+
+dk4 = dk4_unital_drift_kleene()
+assert dk4.has_unital_drift()
+assert not dk4.satisfies_naive_star_commutation()
+assert all(verify_unital_drift_star_law(dk4).values())
+```
+
+---
+
+## 9. Falsifiability: Law Verification & Counterexamples
 
 ```python
 from algebrax.verification import (
+    verify_alternative_quantale_laws,
     verify_boolean_algebra_laws,
     verify_distributive_laws,
     verify_duquenne_guigues_basis,
+    verify_flexible_alternative_quantale_laws,
     verify_galois_connection,
     verify_heyting_laws,
+    verify_jordan_quantale_laws,
+    verify_jordan_specialness_criterion,
+    verify_kleene_hopf_laws,
     verify_matroid_cryptomorphism,
     verify_matroid_rank_axioms,
+    verify_moufang_quantale_laws,
     verify_mv_algebra_laws,
     verify_ortholattice_laws,
     verify_orthomodular_laws,
@@ -512,6 +690,8 @@ from algebrax.verification import (
     verify_rota_mobius_inversion,
     verify_tarski_fixpoints,
     verify_tutte_identities,
+    verify_unital_drift_star_law,
+    verify_unital_quantale_laws,
 )
 
 samples = [
@@ -523,7 +703,7 @@ samples = [
 audit = verify_boolean_algebra_laws(ba, samples)
 assert all(audit.values())
 
-# Finite lattices, posets, adjunctions, fixed points, FCA bases, non-classical logics, and matroids
+# Finite lattices, posets, adjunctions, fixed points, FCA bases, non-classical logics, matroids, and quantales
 assert all(verify_distributive_laws(d12).values())
 assert all(verify_rota_mobius_inversion(poset).values())
 assert all(verify_galois_connection(conn).values())
@@ -537,18 +717,28 @@ assert all(verify_residuated_lattice_laws(rl6).values())
 assert all(verify_matroid_rank_axioms(m_k4).values())
 assert all(verify_matroid_cryptomorphism(m_k4).values())
 assert all(verify_tutte_identities(m_k4).values())
+assert all(verify_unital_quantale_laws(q).values())
+assert all(verify_jordan_quantale_laws(j4).values())
+assert verify_jordan_specialness_criterion(j4)['endomorphism_square_closed']
+assert not verify_jordan_specialness_criterion(e5)['endomorphism_square_closed']
+assert all(verify_alternative_quantale_laws(a5_alternative_non_flexible()).values())
+assert all(verify_flexible_alternative_quantale_laws(f5_flexible_non_moufang()).values())
+assert all(verify_moufang_quantale_laws(m7_moufang_quantale()).values())
+assert all(verify_kleene_hopf_laws(shuf, words).values())
+assert all(verify_unital_drift_star_law(dk4).values())
 
 # Counterexample: Standard (+, *) fails the Lattice Absorption Law a ∧ (a ∨ b) = a
 # 2 * (2 + 3) = 10 != 2!
 assert 2 * (2 + 3) != 2
 ```
 
-From the command line, `python -m algebrax catalog --domain lattice` lists all registered lattice and non-classical
-logic structures, and `python -m algebrax verify chinese_lantern_mo` runs every applicable axiom check.
+From the command line, `python -m algebrax catalog --domain lattice` lists all registered lattice, non-classical
+logic, matroid, and quantale structures, and `python -m algebrax verify e5_exceptional_jordan_quantale` runs every
+applicable axiom check.
 
 ---
 
-## 9. Frontier Horizons & Cross-Domain Bridges
+## 10. Frontier Horizons & Cross-Domain Bridges
 
 - **Distributive Lattices $\to$ Semirings**: Every bounded distributive lattice $\langle V, \vee, \wedge, \bot, \top \rangle$ is simultaneously an idempotent commutative semiring where $\oplus = \vee, \ \otimes = \wedge, \ \mathbf{0} = \bot, \ \mathbf{1} = \top$ (e.g., `BooleanSemiring` and `BottleneckSemiring`).
 - **Poset Sheaves**: A [Cellular Sheaf](../topology/sheaf.md) assigns vector spaces to the face poset (a graded lattice) of a simplicial complex.
@@ -556,3 +746,4 @@ logic structures, and `python -m algebrax verify chinese_lantern_mo` runs every 
 - **Order Ideals $\leftrightarrow$ Distributive Lattices**: `FinitePoset.order_ideal_lattice()` and `FiniteLattice.birkhoff_dual()` are mutually inverse (Birkhoff's representation theorem), and `alexandroff_locale(P)` equips $\mathcal{O}(P)$ with its canonical Heyting implication.
 - **Matroids $\leftrightarrow$ Geometric Lattices & Sparse Linear Algebra**: `FiniteMatroid.flat_lattice()` and `matroid_from_geometric_lattice()` realize the bidirectional Whitney–Rota cryptomorphism, `graphic_matroid` accepts both edge lists and `algebrax.analysis` sparse adjacency matrices, and `linear_matroid` delegates directly to `algebrax.matrix.eliminate.rank` over exact finite and rational fields.
 - **Galois Adjunctions & Residuation**: `GaloisConnection` and `tarski_fixpoints` unify Heyting implication ($\wedge \dashv \to$), Glivenko double-negation skeletons, Łukasiewicz residuation ($\odot \dashv \to$), Sasaki quantum adjunctions ($\varphi_a \dashv \to_S$), and general residuated lattices ($\cdot \dashv \backslash, /$), while `FormalContext.from_registry()` mines canonical protocol and law implications directly from AlgebraX's live catalog.
+- **Quantales, Scott Domains & Subtraction-Free Algebras**: `FiniteUnitalQuantale` bridges complete lattices directly to `ActionAlgebra` and Kleene closure, `ScottDomain` extends fixed-point semantics to bounded-complete dcpos without top elements, `TropicalMatrixJordanQuantale` connects tropical sparse matrices to special Jordan quantales (contrasting with exceptional $E_5$), `ShuffleDeconcatBialgebra` / `ConcatUnshuffleBialgebra` / `NonCommMatrixBialgebra` extend Hopf convolution into subtraction-free Kleene–Hopf bialgebras, and `FiniteDifferentialKleene` brings positive Leibniz derivations (`HasDerivation`) to idempotent Kleene algebras.

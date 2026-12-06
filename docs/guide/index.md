@@ -70,7 +70,7 @@ Jump directly to the guide matching your engineering domain:
 ## 4. Quick Tour of the 7 Guide Tiers
 
 1. **[Single-Operation Structures](algebra/magmas_and_monoids.md)**: Atomic operational mixins (`Has*`), equational `Law*` witnesses, magmas, semigroups, bands, monoids, and [groups, pointed `GroupWithZero` & permutation symmetries](algebra/groups_and_symmetries.md).
-2. **[Two-Operation Systems](algebra/lattices_and_order.md)**: Order-theoretic [posets, lattices, Galois connections/FCA, non-classical & quantum logics, matroids & Tutte polynomials](algebra/lattices_and_order.md) and the [33 built-in semirings & algebras](semirings/index.md).
+2. **[Two-Operation Systems](algebra/lattices_and_order.md)**: Order-theoretic [posets, lattices, Galois connections/FCA, non-classical & quantum logics, matroids, Tutte polynomials, quantales & Scott domains](algebra/lattices_and_order.md) and the [33 built-in semirings & algebras](semirings/index.md).
 3. **[Additive Inverses (Rings, Ideals, Varieties & Fields)](algebra/rings_and_fields.md)**: [Rings, Grothendieck completions, exact `GaloisField` & $p$-adic fields](algebra/rings_and_fields.md), [homomorphisms, multivariate polynomials, exact Gröbner ideals & canonical quotients](algebra/polynomials_and_quotients.md), [classical & tropical algebraic varieties, Newton polytopes, coordinate rings & Stickelberger solvers](algebra/varieties_and_geometry.md), and [exact sparse matrix solvers](algebra/exact_matrix_solvers.md).
 4. **[Two-Sorted Systems (Modules, Algebras & Tensors)](algebra/modules_and_vector_spaces.md)**: [Semimodules, modules & vector spaces](algebra/modules_and_vector_spaces.md), [Clifford geometric algebras & Grassmann exterior contractions](algebra/clifford_geometric_algebra.md), [Lie algebras, Langlands duals & Hecke algebras](algebra/lie_algebras.md), [coalgebras & Hopf algebras](algebra/coalgebras_and_hopf.md), [group representations & character tables](algebra/representations.md), [induced representations & Frobenius–Mackey theory](algebra/induced_representations.md), [Lie representations & Clebsch–Gordan tensors](algebra/lie_representations.md), [invariant theory, Molien series & cubic Casimir](algebra/invariant_theory.md), [quantum groups, Yang–Baxter & braids](algebra/quantum_groups_and_braids.md), [quiver representations, path algebras & Gabriel's ADE theorem](algebra/quivers_and_gabriel.md), and sparse [tensors, `einsum` & Strassen multipartite semirings](tensor/einsum.md).
 5. **[Discrete Geometry & Topology](topology/homology.md)**: Simplicial homology, graded cohomology rings, persistent homology barcodes, Discrete Exterior Calculus (DEC), [cellular sheaves & fiber bundles](topology/sheaf.md), and [topological K-theory & characteristic Chern classes](topology/k_theory.md).
@@ -81,13 +81,13 @@ Jump directly to the guide matching your engineering domain:
 
 ## 5. Unified Structure Registry, Structure Cards & CLI
 
-AlgebraX ships a read-only, pure-data structure catalog at **`algebrax.registry`** (`ax.registry`) covering all **121** built-in concrete 0-cell algebraic structures (classes and canonical factory families) without introducing any nominal `Structure` base class:
+AlgebraX ships a read-only, pure-data structure catalog at **`algebrax.registry`** (`ax.registry`) covering all **139** built-in concrete 0-cell algebraic structures (classes and canonical factory families) without introducing any nominal `Structure` base class:
 
 ```python
 import algebrax as ax
 
 # Read-only MappingProxyType views
-cat = ax.registry.catalog()            # All 121 concrete 0-cell structures
+cat = ax.registry.catalog()            # All 139 concrete 0-cell structures
 entry = ax.registry.get('GaloisField') # Case-insensitive key, class name, or alias
 print(entry.domain, entry.kind, [p.__name__ for p in entry.protocols])
 

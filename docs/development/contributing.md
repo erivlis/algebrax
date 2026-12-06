@@ -96,7 +96,7 @@ pytest tests/ -q
 # 5. Recipe notebook execution
 pytest --nbmake recipes/ -q
 
-# 6. CLI structure verification across all 121 registered structures
+# 6. CLI structure verification across all 139 registered structures
 python -m algebrax verify --all
 
 # 7. Static documentation site build (must report "No issues found")
