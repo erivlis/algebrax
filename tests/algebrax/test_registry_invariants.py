@@ -537,3 +537,34 @@ def test_registry_bridge_popper_vacuity_guards() -> None:
     incomplete = StructureFixture(instance=CliffordAlgebra(2, 0, 0), samples=({}, {(): 1.0}))
     with pytest.raises(ValueError, match='scalars'):
         _dispatch_protocol(Algebra, incomplete, tol=1e-7)
+
+
+def test_protocol_extra_attrs_python311_compatibility(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify _protocol_attrs/_protocol_extra_attrs work identically without __protocol_attrs__ (Python 3.11)."""
+    import typing
+    from typing import Protocol, runtime_checkable
+
+    from algebrax.algebra import CompleteLattice, HasJoin, HeytingAlgebra
+
+    # Direct extra attributes beyond Has*/Law* mixins must be detected on all Python versions
+    assert reg._protocol_extra_attrs(HeytingAlgebra) == frozenset({'pseudo_complement'})
+    assert reg._protocol_extra_attrs(CompleteLattice) == frozenset({'join_all', 'meet_all'})
+    # Semiring's explicit __protocol_attrs__ exclusion of utility classmethods must still hold
+    assert reg._protocol_extra_attrs(Semiring) == frozenset()
+    # LukasiewiczMVAlgebra lacks pseudo_complement and must never infer HeytingAlgebra
+    assert HeytingAlgebra not in reg.get('LukasiewiczMVAlgebra').protocols
+
+    # Exercise fallback paths when __protocol_attrs__ is absent (Python 3.11 behavior)
+    @runtime_checkable
+    class _LocalProto(HasJoin[Any], Protocol):
+        def extra_op(self, x: Any) -> Any: ...
+
+    if '__protocol_attrs__' in _LocalProto.__dict__:
+        delattr(_LocalProto, '__protocol_attrs__')
+
+    assert reg._protocol_extra_attrs(_LocalProto) == frozenset({'extra_op'})
+
+    # Also exercise pure MRO fallback if typing._get_protocol_attrs is unavailable
+    monkeypatch.setattr(typing, '_get_protocol_attrs', None, raising=False)
+    assert reg._protocol_extra_attrs(_LocalProto) == frozenset({'extra_op'})
+

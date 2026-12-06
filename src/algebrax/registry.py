@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import difflib
 import inspect
+import typing
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
@@ -370,13 +371,34 @@ def _protocol_mixin_spec(proto: type[Any]) -> frozenset[type[Any]]:
     )
 
 
+def _protocol_attrs(proto: type[Any]) -> frozenset[str]:
+    """Return structural protocol attribute names across Python 3.11+."""
+    own_attrs = proto.__dict__.get('__protocol_attrs__')
+    if own_attrs is not None:
+        return frozenset(own_attrs)
+    get_proto_attrs = getattr(typing, '_get_protocol_attrs', None)
+    if callable(get_proto_attrs):
+        return frozenset(get_proto_attrs(proto))
+    attrs: set[str] = set()
+    for base in proto.__mro__[:-1]:
+        if base in (typing.Protocol, typing.Generic):
+            continue
+        for name in base.__dict__:
+            if not name.startswith('_'):
+                attrs.add(name)
+        for name in getattr(base, '__annotations__', ()):
+            if not name.startswith('_'):
+                attrs.add(name)
+    return frozenset(attrs)
+
+
 def _protocol_extra_attrs(proto: type[Any]) -> frozenset[str]:
     """Return protocol attributes defined directly on proto beyond its Has*/Law* mixins."""
-    pattrs = set(getattr(proto, '__protocol_attrs__', ()))
+    pattrs = _protocol_attrs(proto)
     mattrs: set[str] = set()
     for base in proto.__mro__:
         if base is not proto and getattr(base, '_is_protocol', False) and base.__name__.startswith(('Has', 'Law')):
-            mattrs.update(getattr(base, '__protocol_attrs__', ()))
+            mattrs.update(_protocol_attrs(base))
     return frozenset(pattrs - mattrs)
 
 
