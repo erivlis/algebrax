@@ -23,6 +23,7 @@ from algebrax.algebra._mixins import (
     HasResiduals,
     HasStar,
     HasZero,
+    LawAssociative,
     LawIdempotent,
 )
 
@@ -40,12 +41,13 @@ class ActionAlgebra(
     HasPlus[V],
     HasResiduals[V],
     LawIdempotent,
+    LawAssociative,
     Protocol,
 ):
     r"""An Action Algebra $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, \backslash, / \rangle$.
 
-    An action algebra (Pratt, 1991) is a Kleene algebra equipped with left and right residuals
-    satisfying:
+    An action algebra (Pratt, 1991) is an associative Kleene algebra equipped with left and right
+    residuals satisfying:
         - Left residuation: $a \cdot (a \backslash b) \le b$ and $b \le a \backslash (a \cdot b)$
         - Right residuation: $(b / a) \cdot a \le b$ and $b \le (b \cdot a) / a$
         - Pure induction: $(a \backslash a)^* \le a \backslash a$ and $(a / a)^* \le a / a$
@@ -70,6 +72,10 @@ class ActionAlgebra(
 
     @property
     def is_idempotent(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_associative(self) -> Literal[True]:
         return True
 
 
@@ -187,6 +193,10 @@ class RelationActionAlgebra(ActionAlgebra[frozenset[tuple[T, T]]], Generic[T]):
 
     @property
     def is_idempotent(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_associative(self) -> Literal[True]:
         return True
 
 

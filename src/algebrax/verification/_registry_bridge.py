@@ -26,7 +26,7 @@ from algebrax.algebra._group import (
     Group,
     GroupWithZero,
 )
-from algebrax.algebra._hopf import Bialgebra, Coalgebra, HopfAlgebra
+from algebrax.algebra._hopf import Bialgebra, Coalgebra, HopfAlgebra, KleeneHopfBialgebra, Semibialgebra
 from algebrax.algebra._lattice import (
     BooleanAlgebra,
     BoundedLattice,
@@ -38,9 +38,13 @@ from algebrax.algebra._lattice import (
     MeetSemilattice,
     ModularLattice,
     MVAlgebra,
+    NonAssocQuantale,
     Ortholattice,
     OrthomodularLattice,
+    Quantale,
     ResiduatedLattice,
+    UnitalNonAssocQuantale,
+    UnitalQuantale,
 )
 from algebrax.algebra._mixins import (
     HasZero,
@@ -49,20 +53,31 @@ from algebrax.algebra._mixins import (
     LawAlternative,
     LawAnticommutative,
     LawAssociative,
+    LawCocommutative,
     LawCommutative,
     LawComplemented,
     LawComplete,
     LawDistributive,
+    LawFlexible,
     LawIdempotent,
     LawJordan,
     LawLie,
     LawMalcev,
     LawModular,
+    LawMoufang,
     LawOrthomodular,
     LawTotalInv,
 )
 from algebrax.algebra._module import Algebra, NonAssocAlgebra
-from algebrax.algebra._non_assoc import AlternativeAlgebra, JordanAlgebra, MalcevAlgebra
+from algebrax.algebra._non_assoc import (
+    AlternativeAlgebra,
+    AlternativeQuantale,
+    FlexibleAlternativeQuantale,
+    JordanAlgebra,
+    JordanQuantale,
+    MalcevAlgebra,
+    MoufangQuantale,
+)
 from algebrax.algebra._normed import InnerProductSpace, NormedSpace
 from algebrax.algebra._ring import CommRing, DivisionRing, NonAssocRing, Ring
 from algebrax.algebra._semiring import KleeneAlgebra, Semiring, StarSemiring
@@ -97,6 +112,18 @@ from algebrax.verification._magma_group import (
     verify_join_semilattice_laws,
     verify_lattice_laws,
     verify_meet_semilattice_laws,
+)
+from algebrax.verification._quantale import (
+    verify_alternative_quantale_laws,
+    verify_flexible_alternative_quantale_laws,
+    verify_jordan_quantale_laws,
+    verify_kleene_hopf_laws,
+    verify_moufang_quantale_laws,
+    verify_non_assoc_quantale_laws,
+    verify_quantale_laws,
+    verify_semibialgebra_laws,
+    verify_unital_non_assoc_quantale_laws,
+    verify_unital_quantale_laws,
 )
 from algebrax.verification._ring_field import (
     verify_algebra_laws,
@@ -175,6 +202,8 @@ PROTOCOL_VERIFIERS: Mapping[type[Any], Callable[..., dict[str, bool]]] = Mapping
         Coalgebra: verify_coalgebra_laws,
         Bialgebra: verify_bialgebra_laws,
         HopfAlgebra: verify_hopf_algebra_laws,
+        Semibialgebra: verify_semibialgebra_laws,
+        KleeneHopfBialgebra: verify_kleene_hopf_laws,
         NormedSpace: verify_normed_space_laws,
         InnerProductSpace: verify_inner_product_space_laws,
         Category: verify_category_laws,
@@ -194,6 +223,14 @@ PROTOCOL_VERIFIERS: Mapping[type[Any], Callable[..., dict[str, bool]]] = Mapping
         Ortholattice: verify_ortholattice_laws,
         OrthomodularLattice: verify_orthomodular_laws,
         ResiduatedLattice: verify_residuated_lattice_laws,
+        Quantale: verify_quantale_laws,
+        UnitalQuantale: verify_unital_quantale_laws,
+        NonAssocQuantale: verify_non_assoc_quantale_laws,
+        UnitalNonAssocQuantale: verify_unital_non_assoc_quantale_laws,
+        JordanQuantale: verify_jordan_quantale_laws,
+        AlternativeQuantale: verify_alternative_quantale_laws,
+        FlexibleAlternativeQuantale: verify_flexible_alternative_quantale_laws,
+        MoufangQuantale: verify_moufang_quantale_laws,
     }
 )
 
@@ -387,10 +424,34 @@ def _verify_single_law_witness(
     if law is LawJordan:
         return 'LawJordan', all(verify_jordan_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values())
     if law is LawAlternative:
+        alt_res = verify_alternative_laws(instance, elems, tol=tol, min_count=min(2, len(elems)))
+        return 'LawAlternative', alt_res['left_alternative'] and alt_res['right_alternative']
+    if law is LawFlexible:
         return (
-            'LawAlternative',
-            all(verify_alternative_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values()),
+            'LawFlexible',
+            all(
+                eq(instance.mul(instance.mul(a, b), a), instance.mul(a, instance.mul(b, a)))
+                for a, b in itertools.product(elems, repeat=2)
+            ),
         )
+    if law is LawMoufang:
+        mul = instance.mul
+        ok = all(
+            eq(mul(a, mul(b, mul(a, c))), mul(mul(mul(a, b), a), c))
+            and eq(mul(mul(mul(c, a), b), a), mul(c, mul(a, mul(b, a))))
+            and eq(mul(mul(a, b), mul(c, a)), mul(mul(a, mul(b, c)), a))
+            for a, b, c in itertools.product(elems, repeat=3)
+        )
+        return 'LawMoufang', ok
+    if law is LawCocommutative:
+        ok = all(
+            eq(
+                instance.coproduct(x),
+                {(v, u): val for (u, v), val in instance.coproduct(x).items()},
+            )
+            for x in elems
+        )
+        return 'LawCocommutative', ok
     if law is LawMalcev:
         return 'LawMalcev', all(verify_malcev_laws(instance, elems, tol=tol, min_count=min(3, len(elems))).values())
     if law is LawLie:
@@ -815,6 +876,69 @@ def _lattice_fixture(lat: Any) -> StructureFixture:
     return StructureFixture(instance=lat, samples=(bot, *mid, top))
 
 
+def _finite_unital_quantale_fixture() -> StructureFixture:
+    from algebrax.lattice._logic import rl6_n5_plus_1
+    from algebrax.lattice._quantale import FiniteUnitalQuantale
+
+    rl = rl6_n5_plus_1()
+    mul_table = {(a, b): rl.mul(a, b) for a in rl for b in rl}
+    q = FiniteUnitalQuantale(rl.lattice, mul_table, rl.one)
+    return StructureFixture(instance=q, samples=q.elements)
+
+
+def _finite_unital_non_assoc_quantale_fixture() -> StructureFixture:
+    from algebrax.lattice._quantale import FiniteUnitalNonAssocQuantale, j4_jordan_quantale
+
+    j4 = j4_jordan_quantale()
+    q = FiniteUnitalNonAssocQuantale(j4.lattice, {(a, b): j4.mul(a, b) for a in j4 for b in j4}, j4.one)
+    return StructureFixture(instance=q, samples=q.elements)
+
+
+def _tropical_jordan_quantale_fixture() -> StructureFixture:
+    from algebrax.lattice._quantale import TropicalMatrixJordanQuantale
+
+    q = TropicalMatrixJordanQuantale(dim=2)
+    return StructureFixture(
+        instance=q,
+        samples=(
+            q.zero,
+            q.one,
+            {0: {1: 1.0}, 1: {0: 2.0}},
+            {0: {0: 1.0, 1: 3.0}, 1: {1: 2.0}},
+        ),
+    )
+
+
+def _shuffle_bialgebra_fixture() -> StructureFixture:
+    from algebrax.algebra._hopf import ShuffleDeconcatBialgebra
+
+    b = ShuffleDeconcatBialgebra(max_conv_depth=1)
+    return StructureFixture(
+        instance=b,
+        samples=(b.zero, b.one, frozenset({'a'}), frozenset({'ab'}), frozenset({'abc'})),
+    )
+
+
+def _concat_bialgebra_fixture() -> StructureFixture:
+    from algebrax.algebra._hopf import ConcatUnshuffleBialgebra
+
+    b = ConcatUnshuffleBialgebra(max_conv_depth=1)
+    return StructureFixture(
+        instance=b,
+        samples=(b.zero, b.one, frozenset({'a'}), frozenset({'ab'}), frozenset({'abc'})),
+    )
+
+
+def _matrix_bialgebra_fixture() -> StructureFixture:
+    from algebrax.algebra._hopf import NonCommMatrixBialgebra
+
+    b = NonCommMatrixBialgebra(dim=2, max_conv_depth=3)
+    return StructureFixture(
+        instance=b,
+        samples=(b.zero, b.one, b.basis_edge(0, 1), b.basis_edge(1, 0)),
+    )
+
+
 @cache
 def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
     """Return canonical fixture builders keyed by `algebrax.registry` entry key."""
@@ -868,6 +992,15 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         rl6_n5_plus_1,
     )
     from algebrax.lattice._poset import FinitePoset
+    from algebrax.lattice._quantale import (
+        a5_alternative_non_flexible,
+        d3_non_inner_drift,
+        dk4_unital_drift_kleene,
+        e5_exceptional_jordan_quantale,
+        f5_flexible_non_moufang,
+        j4_jordan_quantale,
+        m7_moufang_quantale,
+    )
     from algebrax.lie.classical import clifford_lie_algebra, se_n, sl_n, so_n, sp_n, su_n, u_n
     from algebrax.lie.exceptional import e6, e7, e8, f4, g2
     from algebrax.lie.roots import chevalley_lie_algebra
@@ -1174,6 +1307,39 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         'chinese_lantern_mo': lambda: _lattice_fixture(chinese_lantern_mo(2)),
         'FiniteResiduatedLattice': lambda: _lattice_fixture(rl6_n5_plus_1()),
         'rl6_n5_plus_1': lambda: _lattice_fixture(rl6_n5_plus_1()),
+        # 14. Quantales, Non-Associative Quantales, Differential Kleene & Kleene-Hopf Bialgebras
+        'FiniteUnitalQuantale': _finite_unital_quantale_fixture,
+        'FiniteUnitalNonAssocQuantale': _finite_unital_non_assoc_quantale_fixture,
+        'TropicalMatrixJordanQuantale': _tropical_jordan_quantale_fixture,
+        'FiniteJordanQuantale': lambda: StructureFixture(j4_jordan_quantale(), j4_jordan_quantale().elements),
+        'j4_jordan_quantale': lambda: StructureFixture(j4_jordan_quantale(), j4_jordan_quantale().elements),
+        'e5_exceptional_jordan_quantale': lambda: StructureFixture(
+            e5_exceptional_jordan_quantale(), e5_exceptional_jordan_quantale().elements
+        ),
+        'FiniteAlternativeQuantale': lambda: StructureFixture(
+            a5_alternative_non_flexible(), a5_alternative_non_flexible().elements
+        ),
+        'a5_alternative_non_flexible': lambda: StructureFixture(
+            a5_alternative_non_flexible(), a5_alternative_non_flexible().elements
+        ),
+        'FiniteFlexibleAlternativeQuantale': lambda: StructureFixture(
+            f5_flexible_non_moufang(), f5_flexible_non_moufang().elements
+        ),
+        'f5_flexible_non_moufang': lambda: StructureFixture(
+            f5_flexible_non_moufang(), f5_flexible_non_moufang().elements
+        ),
+        'FiniteMoufangQuantale': lambda: StructureFixture(m7_moufang_quantale(), m7_moufang_quantale().elements),
+        'm7_moufang_quantale': lambda: StructureFixture(m7_moufang_quantale(), m7_moufang_quantale().elements),
+        'FiniteDifferentialKleene': lambda: StructureFixture(
+            dk4_unital_drift_kleene(), dk4_unital_drift_kleene().elements
+        ),
+        'd3_non_inner_drift': lambda: StructureFixture(d3_non_inner_drift(), d3_non_inner_drift().elements),
+        'dk4_unital_drift_kleene': lambda: StructureFixture(
+            dk4_unital_drift_kleene(), dk4_unital_drift_kleene().elements
+        ),
+        'ShuffleDeconcatBialgebra': _shuffle_bialgebra_fixture,
+        'ConcatUnshuffleBialgebra': _concat_bialgebra_fixture,
+        'NonCommMatrixBialgebra': _matrix_bialgebra_fixture,
     }
     return MappingProxyType(builders)
 
@@ -1210,6 +1376,14 @@ _LATTICE_PROTOCOLS: tuple[type[Any], ...] = (
     Ortholattice,
     OrthomodularLattice,
     ResiduatedLattice,
+    Quantale,
+    UnitalQuantale,
+    NonAssocQuantale,
+    UnitalNonAssocQuantale,
+    JordanQuantale,
+    AlternativeQuantale,
+    FlexibleAlternativeQuantale,
+    MoufangQuantale,
 )
 
 _LATTICE_MIN_COUNTS: dict[type[Any], int] = {
@@ -1220,6 +1394,14 @@ _LATTICE_MIN_COUNTS: dict[type[Any], int] = {
     Ortholattice: 2,
     OrthomodularLattice: 2,
     ResiduatedLattice: 2,
+    Quantale: 2,
+    UnitalQuantale: 2,
+    NonAssocQuantale: 2,
+    UnitalNonAssocQuantale: 2,
+    JordanQuantale: 2,
+    AlternativeQuantale: 2,
+    FlexibleAlternativeQuantale: 2,
+    MoufangQuantale: 2,
 }
 
 
@@ -1299,9 +1481,14 @@ def _dispatch_protocol(
         JordanAlgebra,
         AlternativeAlgebra,
         MalcevAlgebra,
+        Semibialgebra,
+        KleeneHopfBialgebra,
     ):
         verifier = PROTOCOL_VERIFIERS[proto]
-        min_c = min(2 if proto in (DivisionRing, Field, GroupWithZero, CommGroupWithZero) else 3, len(samples))
+        min_c = min(
+            2 if proto in (DivisionRing, Field, GroupWithZero, CommGroupWithZero, Semibialgebra, KleeneHopfBialgebra) else 3,
+            len(samples),
+        )
         return verifier(inst, samples, tol=tol, min_count=min_c)
     if proto in (Semiring, StarSemiring, KleeneAlgebra, ActionAlgebra):
         verifier = PROTOCOL_VERIFIERS[proto]

@@ -165,15 +165,18 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawAlternative,
         LawAnticommutative,
         LawAssociative,
+        LawCocommutative,
         LawCommutative,
         LawComplemented,
         LawComplete,
         LawDistributive,
+        LawFlexible,
         LawIdempotent,
         LawJordan,
         LawLie,
         LawMalcev,
         LawModular,
+        LawMoufang,
         LawOrthomodular,
         LawTotalInv,
     )
@@ -184,15 +187,18 @@ def _build_laws() -> Mapping[str, type[Any]]:
         LawAlternative,
         LawAnticommutative,
         LawAssociative,
+        LawCocommutative,
         LawCommutative,
         LawComplemented,
         LawComplete,
         LawDistributive,
+        LawFlexible,
         LawIdempotent,
         LawJordan,
         LawLie,
         LawMalcev,
         LawModular,
+        LawMoufang,
         LawOrthomodular,
         LawTotalInv,
     )
@@ -213,7 +219,13 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         GroupAction,
         GroupWithZero,
     )
-    from algebrax.algebra._hopf import Bialgebra, Coalgebra, HopfAlgebra
+    from algebrax.algebra._hopf import (
+        Bialgebra,
+        Coalgebra,
+        HopfAlgebra,
+        KleeneHopfBialgebra,
+        Semibialgebra,
+    )
     from algebrax.algebra._lattice import (
         BooleanAlgebra,
         BoundedLattice,
@@ -225,9 +237,13 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         MeetSemilattice,
         ModularLattice,
         MVAlgebra,
+        NonAssocQuantale,
         Ortholattice,
         OrthomodularLattice,
+        Quantale,
         ResiduatedLattice,
+        UnitalNonAssocQuantale,
+        UnitalQuantale,
     )
     from algebrax.algebra._magma import (
         AddMagma,
@@ -250,8 +266,12 @@ def _build_protocols() -> Mapping[str, type[Any]]:
     )
     from algebrax.algebra._non_assoc import (
         AlternativeAlgebra,
+        AlternativeQuantale,
+        FlexibleAlternativeQuantale,
         JordanAlgebra,
+        JordanQuantale,
         MalcevAlgebra,
+        MoufangQuantale,
         PoissonAlgebra,
     )
     from algebrax.algebra._normed import InnerProductSpace, NormedSpace
@@ -271,6 +291,7 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         AddSemigroup,
         Algebra,
         AlternativeAlgebra,
+        AlternativeQuantale,
         Band,
         Bialgebra,
         BooleanAlgebra,
@@ -288,6 +309,7 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         DistributiveLattice,
         DivisionRing,
         Field,
+        FlexibleAlternativeQuantale,
         GeometricVariety,
         Group,
         GroupAction,
@@ -298,7 +320,9 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         InnerProductSpace,
         JoinSemilattice,
         JordanAlgebra,
+        JordanQuantale,
         KleeneAlgebra,
+        KleeneHopfBialgebra,
         Lattice,
         MVAlgebra,
         Magma,
@@ -307,7 +331,9 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         ModularLattice,
         Module,
         Monoid,
+        MoufangQuantale,
         NonAssocAlgebra,
+        NonAssocQuantale,
         NonAssocRing,
         NormedSpace,
         OpCommMonoid,
@@ -317,15 +343,19 @@ def _build_protocols() -> Mapping[str, type[Any]]:
         Ortholattice,
         OrthomodularLattice,
         PoissonAlgebra,
+        Quantale,
         Quasigroup,
         Quiver,
         ResiduatedLattice,
         Ring,
+        Semibialgebra,
         Semigroup,
         Semimodule,
         Semiring,
         SmoothableVariety,
         StarSemiring,
+        UnitalNonAssocQuantale,
+        UnitalQuantale,
         VectorSpace,
     )
     return MappingProxyType({p.__name__: p for p in proto_types})
@@ -387,9 +417,29 @@ def _derive_protocols_and_laws(
     canonical_laws = _build_laws()
     non_inferable = _non_inferable_protocols()
 
+    non_assoc_laws = frozenset(
+        canonical_laws[name]
+        for name in ('LawJordan', 'LawAlternative', 'LawFlexible', 'LawMoufang', 'LawMalcev', 'LawLie')
+        if name in canonical_laws
+    )
+    assoc_only_inferred = frozenset(
+        canonical_protos[name]
+        for name in ('Monoid', 'Semiring', 'CommSemiring', 'StarSemiring', 'KleeneAlgebra')
+        if name in canonical_protos
+    )
+
+    # Protocols that explicitly declare "associativity is not assumed": a carrier nominally built on them is
+    # non-associative even when it carries no finer identity witness (Jordan, alternative, ...).
+    non_assoc_protos = frozenset(
+        canonical_protos[name] for name in ('NonAssocQuantale', 'UnitalNonAssocQuantale') if name in canonical_protos
+    )
+
     mro_set = set(product_type.__mro__)
     mro_mixins = frozenset(
         base for base in mro_set if getattr(base, '_is_protocol', False) and base.__name__.startswith(('Has', 'Law'))
+    )
+    is_non_assoc_carrier = bool((mro_mixins & non_assoc_laws) or (mro_set & non_assoc_protos)) and (
+        canonical_laws['LawAssociative'] not in mro_mixins
     )
 
     derived_laws = tuple(law for law in canonical_laws.values() if law in mro_mixins)
@@ -403,6 +453,8 @@ def _derive_protocols_and_laws(
             seen.add(proto)
             continue
         if proto in non_inferable:
+            continue
+        if is_non_assoc_carrier and proto in assoc_only_inferred:
             continue
         spec = _protocol_mixin_spec(proto)
         if not spec or not spec.issubset(mro_mixins):
@@ -465,7 +517,7 @@ def _infer_kind_and_domain(cls: type[Any], derived_protocols: tuple[type[Any], .
     proto_names = {p.__name__ for p in derived_protocols}
     if 'Field' in proto_names or 'DivisionRing' in proto_names:
         return 'field', 'arithmetic'
-    if 'HopfAlgebra' in proto_names:
+    if 'HopfAlgebra' in proto_names or 'KleeneHopfBialgebra' in proto_names or 'Semibialgebra' in proto_names:
         return 'hopf', 'hopf'
     if 'Coalgebra' in proto_names:
         return 'coalgebra', 'hopf'
@@ -477,6 +529,17 @@ def _infer_kind_and_domain(cls: type[Any], derived_protocols: tuple[type[Any], .
         return 'category', 'category'
     if 'NormedSpace' in proto_names or 'InnerProductSpace' in proto_names:
         return 'normed', 'normed'
+    if (
+        'Quantale' in proto_names
+        or 'UnitalQuantale' in proto_names
+        or 'NonAssocQuantale' in proto_names
+        or 'UnitalNonAssocQuantale' in proto_names
+        or 'JordanQuantale' in proto_names
+        or 'AlternativeQuantale' in proto_names
+        or 'FlexibleAlternativeQuantale' in proto_names
+        or 'MoufangQuantale' in proto_names
+    ):
+        return 'lattice', 'lattice'
     if 'JordanAlgebra' in proto_names or 'AlternativeAlgebra' in proto_names or 'MalcevAlgebra' in proto_names:
         return 'algebra', 'algebraic'
     if 'Algebra' in proto_names or 'NonAssocAlgebra' in proto_names:
@@ -810,6 +873,51 @@ def _ex_finite_residuated() -> Any:
     return rl6_n5_plus_1()
 
 
+def _ex_finite_unital_quantale() -> Any:
+    from algebrax.lattice._logic import rl6_n5_plus_1
+    from algebrax.lattice._quantale import FiniteUnitalQuantale
+
+    rl = rl6_n5_plus_1()
+    return FiniteUnitalQuantale(rl.lattice, {(a, b): rl.mul(a, b) for a in rl for b in rl}, rl.one)
+
+
+def _ex_finite_unital_non_assoc_quantale() -> Any:
+    from algebrax.lattice._quantale import FiniteUnitalNonAssocQuantale, j4_jordan_quantale
+
+    j4 = j4_jordan_quantale()
+    return FiniteUnitalNonAssocQuantale(j4.lattice, {(a, b): j4.mul(a, b) for a in j4 for b in j4}, j4.one)
+
+
+def _ex_finite_jordan_quantale() -> Any:
+    from algebrax.lattice._quantale import j4_jordan_quantale
+
+    return j4_jordan_quantale()
+
+
+def _ex_finite_alternative_quantale() -> Any:
+    from algebrax.lattice._quantale import a5_alternative_non_flexible
+
+    return a5_alternative_non_flexible()
+
+
+def _ex_finite_flexible_quantale() -> Any:
+    from algebrax.lattice._quantale import f5_flexible_non_moufang
+
+    return f5_flexible_non_moufang()
+
+
+def _ex_finite_moufang_quantale() -> Any:
+    from algebrax.lattice._quantale import m7_moufang_quantale
+
+    return m7_moufang_quantale()
+
+
+def _ex_finite_differential_kleene() -> Any:
+    from algebrax.lattice._quantale import dk4_unital_drift_kleene
+
+    return dk4_unital_drift_kleene()
+
+
 @cache
 def _build_catalog() -> Mapping[str, StructureEntry]:
     """Build the immutable master catalog of all built-in 0-cell AlgebraX structures."""
@@ -817,7 +925,13 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
     from algebrax.algebra._dual import DualNumberAlgebra
     from algebrax.algebra._field import GaloisField, ModularField, StandardField
     from algebrax.algebra._grothendieck import CommGrothendieckRing, GrothendieckGroup, GrothendieckRing
-    from algebrax.algebra._hopf import DividedPowerCoalgebra, GroupHopfAlgebra
+    from algebrax.algebra._hopf import (
+        ConcatUnshuffleBialgebra,
+        DividedPowerCoalgebra,
+        GroupHopfAlgebra,
+        NonCommMatrixBialgebra,
+        ShuffleDeconcatBialgebra,
+    )
     from algebrax.algebra._monoid_algebra import (
         CommMonoidAlgebra,
         MonoidAlgebra,
@@ -884,6 +998,23 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
         chinese_lantern_mo,
         heyting_chain,
         rl6_n5_plus_1,
+    )
+    from algebrax.lattice._quantale import (
+        FiniteAlternativeQuantale,
+        FiniteDifferentialKleene,
+        FiniteFlexibleAlternativeQuantale,
+        FiniteJordanQuantale,
+        FiniteMoufangQuantale,
+        FiniteUnitalNonAssocQuantale,
+        FiniteUnitalQuantale,
+        TropicalMatrixJordanQuantale,
+        a5_alternative_non_flexible,
+        d3_non_inner_drift,
+        dk4_unital_drift_kleene,
+        e5_exceptional_jordan_quantale,
+        f5_flexible_non_moufang,
+        j4_jordan_quantale,
+        m7_moufang_quantale,
     )
     from algebrax.lie.classical import clifford_lie_algebra, se_n, sl_n, so_n, sp_n, su_n, u_n
     from algebrax.lie.core import LieAlgebra
@@ -1966,6 +2097,165 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
             domain='lattice',
             tags={'finite', 'exact', 'residuated', 'substructural', 'logic', 'order'},
             aliases=('RL6',),
+        ),
+        # 14. Quantales, Non-Associative Quantales, Differential Kleene & Kleene-Hopf Bialgebras
+        _make_entry(
+            'FiniteUnitalQuantale',
+            FiniteUnitalQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'quantale', 'unital', 'residuated', 'kleene', 'action', 'order'},
+            aliases=('unital_quantale',),
+            example=_ex_finite_unital_quantale,
+        ),
+        _make_entry(
+            'FiniteUnitalNonAssocQuantale',
+            FiniteUnitalNonAssocQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'quantale', 'unital', 'non-associative', 'residuated', 'order'},
+            aliases=('unital_non_assoc_quantale',),
+            example=_ex_finite_unital_non_assoc_quantale,
+        ),
+        _make_entry(
+            'TropicalMatrixJordanQuantale',
+            TropicalMatrixJordanQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'tropical', 'jordan', 'quantale', 'non-associative', 'idempotent', 'residuated'},
+            aliases=('tropical_jordan_quantale',),
+        ),
+        _make_entry(
+            'FiniteJordanQuantale',
+            FiniteJordanQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'jordan', 'quantale', 'non-associative', 'idempotent', 'residuated'},
+            aliases=('jordan_quantale',),
+            example=_ex_finite_jordan_quantale,
+        ),
+        _make_entry(
+            'j4_jordan_quantale',
+            j4_jordan_quantale,
+            product_type=FiniteJordanQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'jordan', 'quantale', 'non-associative', 'idempotent', 'special'},
+            aliases=('J4',),
+        ),
+        _make_entry(
+            'e5_exceptional_jordan_quantale',
+            e5_exceptional_jordan_quantale,
+            product_type=FiniteJordanQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'jordan', 'quantale', 'non-associative', 'idempotent', 'exceptional'},
+            aliases=('E5',),
+        ),
+        _make_entry(
+            'FiniteAlternativeQuantale',
+            FiniteAlternativeQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'alternative', 'quantale', 'non-associative', 'idempotent'},
+            aliases=('alternative_quantale',),
+            example=_ex_finite_alternative_quantale,
+        ),
+        _make_entry(
+            'a5_alternative_non_flexible',
+            a5_alternative_non_flexible,
+            product_type=FiniteAlternativeQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'alternative', 'quantale', 'non-associative', 'idempotent'},
+            aliases=('A5',),
+        ),
+        _make_entry(
+            'FiniteFlexibleAlternativeQuantale',
+            FiniteFlexibleAlternativeQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'alternative', 'flexible', 'quantale', 'non-associative', 'idempotent'},
+            aliases=('flexible_alternative_quantale',),
+            example=_ex_finite_flexible_quantale,
+        ),
+        _make_entry(
+            'f5_flexible_non_moufang',
+            f5_flexible_non_moufang,
+            product_type=FiniteFlexibleAlternativeQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'alternative', 'flexible', 'quantale', 'non-associative', 'idempotent'},
+            aliases=('F5',),
+        ),
+        _make_entry(
+            'FiniteMoufangQuantale',
+            FiniteMoufangQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'alternative', 'flexible', 'moufang', 'quantale', 'non-associative', 'idempotent'},
+            aliases=('moufang_quantale',),
+            example=_ex_finite_moufang_quantale,
+        ),
+        _make_entry(
+            'm7_moufang_quantale',
+            m7_moufang_quantale,
+            product_type=FiniteMoufangQuantale,
+            kind='lattice',
+            domain='lattice',
+            tags={'finite', 'exact', 'alternative', 'flexible', 'moufang', 'quantale', 'non-associative', 'idempotent'},
+            aliases=('M7',),
+        ),
+        _make_entry(
+            'FiniteDifferentialKleene',
+            FiniteDifferentialKleene,
+            kind='semiring',
+            domain='lattice',
+            tags={'finite', 'exact', 'kleene', 'differential', 'idempotent', 'unital-drift'},
+            aliases=('differential_kleene',),
+            example=_ex_finite_differential_kleene,
+        ),
+        _make_entry(
+            'd3_non_inner_drift',
+            d3_non_inner_drift,
+            product_type=FiniteDifferentialKleene,
+            kind='semiring',
+            domain='lattice',
+            tags={'finite', 'exact', 'kleene', 'differential', 'idempotent', 'unital-drift'},
+            aliases=('D3',),
+        ),
+        _make_entry(
+            'dk4_unital_drift_kleene',
+            dk4_unital_drift_kleene,
+            product_type=FiniteDifferentialKleene,
+            kind='semiring',
+            domain='lattice',
+            tags={'finite', 'exact', 'kleene', 'differential', 'idempotent', 'unital-drift'},
+            aliases=('DK4',),
+        ),
+        _make_entry(
+            'ShuffleDeconcatBialgebra',
+            ShuffleDeconcatBialgebra,
+            kind='hopf',
+            domain='hopf',
+            tags={'exact', 'hopf', 'bialgebra', 'kleene-hopf', 'idempotent', 'commutative', 'shuffle'},
+            aliases=('shuffle_deconcat',),
+        ),
+        _make_entry(
+            'ConcatUnshuffleBialgebra',
+            ConcatUnshuffleBialgebra,
+            kind='hopf',
+            domain='hopf',
+            tags={'exact', 'hopf', 'bialgebra', 'kleene-hopf', 'idempotent', 'cocommutative', 'unshuffle'},
+            aliases=('concat_unshuffle',),
+        ),
+        _make_entry(
+            'NonCommMatrixBialgebra',
+            NonCommMatrixBialgebra,
+            kind='hopf',
+            domain='hopf',
+            tags={'exact', 'hopf', 'bialgebra', 'kleene-hopf', 'idempotent', 'non-commutative', 'matrix'},
+            aliases=('noncomm_matrix_bialgebra', 'O_nc'),
         ),
     ]
 

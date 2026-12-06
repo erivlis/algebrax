@@ -17,6 +17,9 @@ Algebraic Signatures:
     Orthomodular Lattice: $\langle V, \vee, \wedge, \bot, \top, ^\perp \rangle$ with
                           $a \le b \implies b = a \vee (a^\perp \wedge b)$
     Residuated Lattice:   $\langle V, \vee, \wedge, \bot, \top, \cdot, \mathbf{1}, \backslash, / \rangle$
+    Quantale:             $\langle V, \vee, \wedge, \bot, \top, \bigvee, \bigwedge, \cdot, \backslash, / \rangle$
+                          (associative product, no unit; `UnitalQuantale` adds $\mathbf{1}$,
+                          `NonAssocQuantale` / `UnitalNonAssocQuantale` drop associativity)
     MV-Algebra:           $\langle V, \vee, \wedge, \bot, \top, \odot, \mathbf{1}, \to, \neg \rangle$
 """
 
@@ -380,3 +383,168 @@ class MVAlgebra(
     """
 
     ...
+
+
+@runtime_checkable
+class NonAssocQuantale(
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    HasMul[V],
+    HasResiduals[V],
+    LawComplete,
+    Protocol,
+):
+    r"""Non-associative, non-unital quantale: a complete lattice with a join-preserving product.
+
+    Algebraic Signature:
+        $\langle V, \vee, \wedge, \bot, \top, \bigvee, \bigwedge, \cdot, \backslash, / \rangle$
+
+    Carrier:
+        Arbitrary unboxed carrier $V$.
+
+    Operations:
+        - `join(a, b)` / `meet(a, b)`: Binary lattice join $\vee$ and meet $\wedge$.
+        - `join_all(elements)` / `meet_all(elements)`: Arbitrary supremum $\bigvee$ and infimum $\bigwedge$.
+        - `bot` / `top`: Global least and greatest bounds (`HasBounds[V]`).
+        - `mul(a, b)`: Product $\cdot$ preserving arbitrary joins in each argument; no associativity is assumed.
+        - `ldiv(a, b)` / `rdiv(a, b)`: Exact left and right Galois residuals $a \backslash b, a / b$.
+
+    Properties:
+        Residuals exist without associativity, because the product preserves joins in each argument
+        (adjoint functor theorem for complete lattices). This protocol deliberately carries no
+        `LawAssociative` witness, so `isinstance(x, LawAssociative)` stays `False` for its instances unless
+        they also declare associativity (see `Quantale`).
+
+    Applications:
+        Common base of the Jordan, alternative, flexible-alternative and Moufang quantales.
+    """
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...
+
+
+@runtime_checkable
+class UnitalNonAssocQuantale(
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    HasMul[V],
+    HasOne[V],
+    HasResiduals[V],
+    LawComplete,
+    Protocol,
+):
+    r"""Unital non-associative quantale: `NonAssocQuantale` with a two-sided unit $\mathbf{1}$.
+
+    Algebraic Signature:
+        $\langle V, \vee, \wedge, \bot, \top, \bigvee, \bigwedge, \cdot, \mathbf{1}, \backslash, / \rangle$
+
+    Carrier:
+        Arbitrary unboxed carrier $V$.
+
+    Operations:
+        - Everything in `NonAssocQuantale`.
+        - `one`: Two-sided unit $\mathbf{1} \cdot a = a \cdot \mathbf{1} = a$.
+
+    Properties:
+        Without associativity the Kleene closure is not $\bigvee_n a^n$ (powers depend on bracketing). Where a
+        concrete structure defines `star`, it is the least fixed point of $y \mapsto \mathbf{1} \vee a \cdot y$
+        (left-nested), with $a^+ = a \cdot a^*$. The right-nested fixed point
+        $y \mapsto \mathbf{1} \vee y \cdot a$ may differ for non-commutative non-associative products.
+
+    Applications:
+        Jordan, alternative, flexible-alternative and Moufang quantales over subtraction-free idempotent
+        carriers.
+    """
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...
+
+
+@runtime_checkable
+class Quantale(
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    HasMul[V],
+    HasResiduals[V],
+    LawComplete,
+    LawAssociative,
+    Protocol,
+):
+    r"""Quantale in the original (Mulvey / Rosenthal) sense: a complete lattice with an associative product.
+
+    The product preserves arbitrary joins in each argument. No unit is required; the unital case is
+    `UnitalQuantale` (the setting for Kleene and action algebras).
+
+    Algebraic Signature:
+        $\langle V, \vee, \wedge, \bot, \top, \bigvee, \bigwedge, \cdot, \backslash, / \rangle$
+
+    Carrier:
+        Arbitrary unboxed carrier $V$.
+
+    Operations:
+        - `join(a, b)` / `meet(a, b)`: Binary lattice join $\vee$ and meet $\wedge$.
+        - `join_all(elements)` / `meet_all(elements)`: Arbitrary supremum $\bigvee$ and infimum $\bigwedge$.
+        - `bot` / `top`: Global least and greatest bounds (`HasBounds[V]`).
+        - `mul(a, b)`: Associative join-preserving product $\cdot$.
+        - `ldiv(a, b)` / `rdiv(a, b)`: Exact left and right Galois residuals $a \backslash b, a / b$.
+        - `is_complete_law` / `is_associative`: Completeness and associativity law witnesses.
+
+    Properties:
+        Complete residuated semigroup: $a \cdot \bigvee S = \bigvee \{a \cdot s \mid s \in S\}$ and
+        $(\bigvee S) \cdot b = \bigvee \{s \cdot b \mid s \in S\}$, automatically inducing bilateral Galois
+        residuals.
+
+    Applications:
+        Pointless non-commutative topology, Girard-style phase semantics without units, and ideal lattices
+        of rings and C*-algebras.
+    """
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...
+
+
+@runtime_checkable
+class UnitalQuantale(
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    HasMul[V],
+    HasOne[V],
+    HasResiduals[V],
+    LawComplete,
+    LawAssociative,
+    Protocol,
+):
+    r"""Unital quantale: a `Quantale` with a two-sided unit $\mathbf{1}$ (the Kleene / action-algebra setting).
+
+    Algebraic Signature:
+        $\langle V, \vee, \wedge, \bot, \top, \bigvee, \bigwedge, \cdot, \mathbf{1}, \backslash, / \rangle$
+
+    Carrier:
+        Arbitrary unboxed carrier $V$.
+
+    Operations:
+        - Everything in `Quantale`.
+        - `one`: Two-sided unit $\mathbf{1}$.
+
+    Properties:
+        Complete residuated lattice-ordered monoid. The Kleene closure
+        $a^* = \bigvee_{n \ge 0} a^n$ exists and is the least fixed point of
+        $y \mapsto \mathbf{1} \vee a \cdot y$; associativity makes the powers unambiguous. `HasStar` and
+        Pratt induction require the unit, which is why `ActionAlgebra` is compatible with `UnitalQuantale`
+        and not with a bare `Quantale`.
+
+    Applications:
+        Action algebras, relational calculus, linear logic phase semantics, and process-algebraic trace
+        semantics.
+    """
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...

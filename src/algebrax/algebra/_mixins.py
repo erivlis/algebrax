@@ -27,13 +27,15 @@ Algebraic Signatures:
     HasCoproduct:  $\langle C, \Delta \rangle$
     HasCounit:     $\langle R, C, \epsilon \rangle$
     HasAntipode:   $\langle H, S \rangle$
+    HasConvStar:   $\langle V, \circledast \rangle$
     HasBasis:      $\langle V, \operatorname{basis} \rangle$
     HasDerivation: $\langle V, \partial_i \rangle$
 
 Law Witnesses:
     LawCommutative, LawAnticommutative, LawAssociative, LawTotalInv,
     LawAddAssociative, LawAddCommutative,
-    LawJordan, LawAlternative, LawMalcev, LawLie, LawIdempotent,
+    LawJordan, LawAlternative, LawFlexible, LawMoufang, LawMalcev, LawLie,
+    LawIdempotent, LawCocommutative,
     LawModular, LawDistributive, LawComplemented, LawOrthomodular, LawComplete
 """
 
@@ -403,6 +405,17 @@ class HasAntipode(Protocol[H]):
     def antipode(self, h: H) -> H: ...
 
 
+@runtime_checkable
+class HasConvStar(Protocol[V]):
+    r"""Convolution Kleene star $\circledast = \bigoplus_{n \ge 0} \mu^{(n)} \circ \Delta^{(n)}$ on idempotent bialgebras.
+
+    Algebraic Signature:
+        $\langle V, \circledast \rangle$
+    """
+
+    def conv_star(self, a: V) -> V: ...
+
+
 # =============================================================================
 # Pillar 2: Layer 1 Law Witness Mixins
 # Zero-cost equational axiom markers for static typing and runtime differentiation.
@@ -553,4 +566,31 @@ class LawTotalInv(Protocol):
 
     @property
     def is_total_inv(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawFlexible(Protocol):
+    r"""Equational axiom witness: flexibility identity ($(a \cdot b) \cdot a = a \cdot (b \cdot a)$)."""
+
+    @property
+    def is_flexible(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawMoufang(Protocol):
+    r"""Equational axiom witness: left, right, and middle Moufang identities."""
+
+    @property
+    def is_moufang(self) -> Literal[True]:
+        return True
+
+
+@runtime_checkable
+class LawCocommutative(Protocol):
+    r"""Coalgebraic axiom witness: cocommutative coproduct ($\tau \circ \Delta = \Delta$)."""
+
+    @property
+    def is_cocommutative(self) -> Literal[True]:
         return True

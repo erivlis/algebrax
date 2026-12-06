@@ -10,34 +10,50 @@ unboxed sparse implementations (`SymmetricMatrixJordanAlgebra`, `OctonionAlgebra
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
 
 from algebrax.algebra._mixins import (
     HasAdd,
+    HasBounds,
     HasBracket,
+    HasJoin,
+    HasMeet,
     HasMul,
     HasNeg,
+    HasOne,
+    HasResiduals,
     HasScale,
+    HasStar,
     HasZero,
     LawAlternative,
     LawAnticommutative,
     LawAssociative,
     LawCommutative,
+    LawComplete,
+    LawFlexible,
+    LawIdempotent,
     LawJordan,
     LawLie,
     LawMalcev,
+    LawMoufang,
 )
 from algebrax.algebra._semiring import Semiring
 from algebrax.typing import SparseMatrix, SparseVector
 
 R = TypeVar('R')
 M = TypeVar('M')
+V = TypeVar('V')
 
 __all__ = [
     'AlternativeAlgebra',
+    'AlternativeQuantale',
+    'FlexibleAlternativeQuantale',
     'ImaginaryOctonionMalcevAlgebra',
     'JordanAlgebra',
+    'JordanQuantale',
     'MalcevAlgebra',
+    'MoufangQuantale',
     'OctonionAlgebra',
     'PoissonAlgebra',
     'SymmetricMatrixJordanAlgebra',
@@ -184,6 +200,186 @@ class PoissonAlgebra(
     @property
     def is_lie(self) -> Literal[True]:
         return True
+
+
+@runtime_checkable
+class JordanQuantale(
+    HasZero[V],
+    HasOne[V],
+    HasAdd[V],
+    HasMul[V],
+    HasResiduals[V],
+    HasStar[V],
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    LawIdempotent,
+    LawCommutative,
+    LawJordan,
+    LawComplete,
+    Protocol[V],
+):
+    r"""Subtraction-free idempotent commutative Jordan quantale with Kleene closure and symmetric residual.
+
+    Algebraic Signature:
+        $\langle V, \mathbf{0}, \oplus, \mathbf{1}, \circ, ^*, \multimap_\circ \rangle$
+
+    Operations:
+        - `zero` / `add(a, b)`: Idempotent join-semilattice $(\mathbf{0}, \oplus)$.
+        - `one` / `mul(a, b)`: Commutative join-preserving Jordan product $(\mathbf{1}, \circ)$.
+        - `star(a)`: Least fixed-point Kleene closure $a^* = \mathbf{1} \oplus (a \circ a^*)$.
+        - `ldiv(a, b)` / `rdiv(a, b)`: Symmetric Galois residual $a \circ x \le b \iff x \le (a \multimap_\circ b)$.
+
+    Properties:
+        Idempotent, Commutative, Jordan ($(a \circ b) \circ a^2 = a \circ (b \circ a^2)$), Residuated;
+        does not require `HasNeg` or `LawAssociative`.
+    """
+
+    @property
+    def is_idempotent(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_commutative(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_jordan(self) -> Literal[True]:
+        return True
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...
+
+
+@runtime_checkable
+class AlternativeQuantale(
+    HasZero[V],
+    HasOne[V],
+    HasAdd[V],
+    HasMul[V],
+    HasResiduals[V],
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    LawIdempotent,
+    LawAlternative,
+    LawComplete,
+    Protocol[V],
+):
+    r"""Subtraction-free idempotent left- and right-alternative quantale (Tier 1 of the Artin split).
+
+    Algebraic Signature:
+        $\langle V, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \backslash, / \rangle$
+
+    Properties:
+        Satisfies $x(xy) = (xx)y$ and $(yx)x = y(xx)$ over an idempotent join-preserving product
+        with bilateral Galois residuals, without implying flexibility or Moufang identities in the
+        absence of additive inverses (`HasNeg`).
+    """
+
+    @property
+    def is_idempotent(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_alternative(self) -> Literal[True]:
+        return True
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...
+
+
+@runtime_checkable
+class FlexibleAlternativeQuantale(
+    HasZero[V],
+    HasOne[V],
+    HasAdd[V],
+    HasMul[V],
+    HasResiduals[V],
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    LawIdempotent,
+    LawAlternative,
+    LawFlexible,
+    LawComplete,
+    Protocol[V],
+):
+    r"""Subtraction-free flexible alternative quantale (Tier 2 of the Artin split).
+
+    Algebraic Signature:
+        $\langle V, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \backslash, / \rangle$
+
+    Properties:
+        Satisfies left/right alternativity plus flexibility $(xy)x = x(yx)$, strictly between
+        general alternative quantales and Moufang quantales without `HasNeg`.
+    """
+
+    @property
+    def is_idempotent(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_alternative(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_flexible(self) -> Literal[True]:
+        return True
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...
+
+
+@runtime_checkable
+class MoufangQuantale(
+    HasZero[V],
+    HasOne[V],
+    HasAdd[V],
+    HasMul[V],
+    HasResiduals[V],
+    HasJoin[V],
+    HasMeet[V],
+    HasBounds[V],
+    LawIdempotent,
+    LawAlternative,
+    LawFlexible,
+    LawMoufang,
+    LawComplete,
+    Protocol[V],
+):
+    r"""Subtraction-free Moufang quantale (Tier 3 of the Artin split).
+
+    Algebraic Signature:
+        $\langle V, \mathbf{0}, \oplus, \mathbf{1}, \cdot, \backslash, / \rangle$
+
+    Properties:
+        Satisfies alternativity, flexibility, and all three Moufang identities without requiring
+        full associativity or additive inverses (`HasNeg`).
+    """
+
+    @property
+    def is_idempotent(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_alternative(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_flexible(self) -> Literal[True]:
+        return True
+
+    @property
+    def is_moufang(self) -> Literal[True]:
+        return True
+
+    def join_all(self, elements: Iterable[V]) -> V: ...
+
+    def meet_all(self, elements: Iterable[V]) -> V: ...
 
 
 class SymmetricMatrixJordanAlgebra(JordanAlgebra[float, SparseMatrix[Any, float]]):
