@@ -347,6 +347,7 @@ def test_structural_protocol_attrs_lattice():
         'star',
         'plus',
         'is_idempotent',
+        'is_associative',
         'ldiv',
         'rdiv',
     }

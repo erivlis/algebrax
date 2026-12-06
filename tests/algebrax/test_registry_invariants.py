@@ -117,6 +117,7 @@ EXPLICIT_EXCLUSIONS: frozenset[str] = frozenset(
         'MolienSeries',
         'PersistenceInterval',
         'RootSystem',
+        'ScottDomain',
         'SemiringCoeffectTracker',
         'SimplicialComplex',
         'SparseChainComplex',
