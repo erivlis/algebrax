@@ -167,6 +167,7 @@ def test_structural_protocol_attrs_lattice():
         CommGroupWithZero,
         CommMonoid,
         CommRing,
+        CommSemiring,
         CompleteLattice,
         DistributiveLattice,
         DivisionRing,
@@ -287,8 +288,26 @@ def test_structural_protocol_attrs_lattice():
     assert attrs(OpMonoid) == attrs(OpCommMonoid)
 
     # Ring & Field chain
-    assert attrs(AddMonoid) < attrs(NonAssocRing) == {'zero', 'add', 'neg', 'sub', 'mul'}
-    assert attrs(NonAssocRing) < attrs(Ring) == {'zero', 'one', 'add', 'neg', 'sub', 'mul', 'is_associative'}
+    assert attrs(AddCommGroup) < attrs(NonAssocRing) == {
+        'zero',
+        'add',
+        'neg',
+        'sub',
+        'mul',
+        'is_add_associative',
+        'is_add_commutative',
+    }
+    assert attrs(NonAssocRing) < attrs(Ring) == {
+        'zero',
+        'one',
+        'add',
+        'neg',
+        'sub',
+        'mul',
+        'is_add_associative',
+        'is_add_commutative',
+        'is_associative',
+    }
     assert attrs(Ring) < attrs(CommRing) == {
         'zero',
         'one',
@@ -296,6 +315,8 @@ def test_structural_protocol_attrs_lattice():
         'neg',
         'sub',
         'mul',
+        'is_add_associative',
+        'is_add_commutative',
         'is_associative',
         'is_commutative',
     }
@@ -309,6 +330,8 @@ def test_structural_protocol_attrs_lattice():
         'mul',
         'inv',
         'div',
+        'is_add_associative',
+        'is_add_commutative',
         'is_associative',
     }
     assert attrs(DivisionRing) < attrs(Field) == {
@@ -321,15 +344,38 @@ def test_structural_protocol_attrs_lattice():
         'mul',
         'inv',
         'div',
+        'is_add_associative',
+        'is_add_commutative',
         'is_associative',
         'is_commutative',
     }
 
-    # Semiring chain
+    # Semiring chain (Semiring stays minimal for bare duck-typing)
     assert attrs(AddMonoid) < attrs(Semiring) == {'zero', 'add', 'one', 'mul'}
     assert attrs(Monoid) < attrs(Semiring)
+    assert attrs(Semiring) < attrs(CommSemiring) == {
+        'zero',
+        'add',
+        'one',
+        'mul',
+        'is_add_associative',
+        'is_add_commutative',
+        'is_associative',
+        'is_commutative',
+    }
+    assert attrs(CommSemiring) < attrs(CommRing)
     assert attrs(Semiring) < attrs(Ring)
-    assert attrs(Semiring) < attrs(StarSemiring) == {'zero', 'add', 'one', 'mul', 'star', 'plus'}
+    assert attrs(Semiring) < attrs(StarSemiring) == {
+        'zero',
+        'add',
+        'one',
+        'mul',
+        'star',
+        'plus',
+        'is_add_associative',
+        'is_add_commutative',
+        'is_associative',
+    }
     assert attrs(StarSemiring) < attrs(KleeneAlgebra) == {
         'zero',
         'add',
@@ -337,6 +383,9 @@ def test_structural_protocol_attrs_lattice():
         'mul',
         'star',
         'plus',
+        'is_add_associative',
+        'is_add_commutative',
+        'is_associative',
         'is_idempotent',
     }
     assert attrs(KleeneAlgebra) < attrs(ActionAlgebra) == {
@@ -346,6 +395,8 @@ def test_structural_protocol_attrs_lattice():
         'mul',
         'star',
         'plus',
+        'is_add_associative',
+        'is_add_commutative',
         'is_idempotent',
         'is_associative',
         'ldiv',
@@ -353,10 +404,34 @@ def test_structural_protocol_attrs_lattice():
     }
 
     # Module & Algebra chain
-    assert attrs(AddMonoid) < attrs(Semimodule) == {'zero', 'add', 'smul'}
-    assert attrs(Semimodule) < attrs(Module) == {'zero', 'add', 'neg', 'sub', 'smul'}
+    assert attrs(AddMonoid) < attrs(Semimodule) == {
+        'zero',
+        'add',
+        'smul',
+        'is_add_associative',
+        'is_add_commutative',
+    }
+    assert attrs(AddCommGroup) < attrs(Module)
+    assert attrs(Semimodule) < attrs(Module) == {
+        'zero',
+        'add',
+        'neg',
+        'sub',
+        'smul',
+        'is_add_associative',
+        'is_add_commutative',
+    }
     assert attrs(Module) == attrs(VectorSpace)
-    assert attrs(Module) < attrs(NonAssocAlgebra) == {'zero', 'add', 'neg', 'sub', 'mul', 'smul'}
+    assert attrs(Module) < attrs(NonAssocAlgebra) == {
+        'zero',
+        'add',
+        'neg',
+        'sub',
+        'mul',
+        'smul',
+        'is_add_associative',
+        'is_add_commutative',
+    }
     assert attrs(NonAssocAlgebra) < attrs(Algebra) == {
         'zero',
         'one',
@@ -365,6 +440,8 @@ def test_structural_protocol_attrs_lattice():
         'sub',
         'mul',
         'smul',
+        'is_add_associative',
+        'is_add_commutative',
         'is_associative',
     }
     assert attrs(Ring) < attrs(Algebra)
@@ -415,5 +492,123 @@ def test_structural_protocol_attrs_lattice():
         == attrs(LinearMap)
         == attrs(LieAlgebraHom)
     )
+
+
+def test_protocol_soundness_and_bonded_mixins():
+    """Verify EP-0269 additive/multiplicative law witnesses, bare Semiring duck-typing, and bonded mixins."""
+    import algebrax.registry as reg
+    from algebrax.algebra import (
+        ActionAlgebra,
+        AddCommGroup,
+        AddGroup,
+        CommSemiring,
+        DivisionRing,
+        HasInv,
+        HasNeg,
+        HasZeroPred,
+        KleeneAlgebra,
+        LawAddAssociative,
+        LawAddCommutative,
+        LawAssociative,
+        NonAssocAlgebra,
+        StandardField,
+        StarSemiring,
+    )
+    from algebrax.clifford import CliffordAlgebra
+    from algebrax.lie import so_n
+
+    # 1. Fields, Clifford algebras & Lie algebras now honestly satisfy AddCommGroup / AddGroup at runtime
+    sf = StandardField(float)
+    assert isinstance(sf, (AddGroup, AddCommGroup, DivisionRing))
+    ca = CliffordAlgebra(2, 0, 0)
+    assert isinstance(ca, (AddGroup, AddCommGroup, NonAssocAlgebra))
+    lie = so_n(3)
+    assert isinstance(lie, (AddGroup, AddCommGroup, NonAssocAlgebra))
+    assert not isinstance(lie, LawAssociative)
+
+    # 2. CommSemiring & KleeneAlgebra carry full additive/multiplicative associativity witnesses
+    trop = TropicalSemiring()
+    assert isinstance(
+        trop,
+        (Semiring, CommSemiring, KleeneAlgebra, LawAssociative, LawAddAssociative, LawAddCommutative),
+    )
+
+    # 3. Bare duck-typed Semiring stays supported without Law* boilerplate
+    class _BareSemiring:
+        zero = 0
+        one = 1
+
+        def add(self, a: int, b: int) -> int:
+            return a + b
+
+        def mul(self, a: int, b: int) -> int:
+            return a * b
+
+    bare = _BareSemiring()
+    assert isinstance(bare, Semiring)
+    assert not isinstance(bare, CommSemiring)
+
+    # 4. Non-associative unital quantale is honestly excluded from associative StarSemiring/KleeneAlgebra/ActionAlgebra
+    q_assoc = reg.get('FiniteUnitalQuantale').sample_instance()
+    q_nonassoc = reg.get('FiniteUnitalNonAssocQuantale').sample_instance()
+    assert isinstance(q_assoc, (StarSemiring, KleeneAlgebra, ActionAlgebra, LawAddAssociative, LawAddCommutative))
+    assert not isinstance(q_nonassoc, (StarSemiring, KleeneAlgebra, ActionAlgebra, LawAssociative))
+    assert isinstance(q_nonassoc, (LawAddAssociative, LawAddCommutative))
+
+    # 5. Bonded default-method mixins require their prerequisite operation
+    class _MissingZero:
+        def is_zero(self, a: int) -> bool:
+            return a == 0
+
+    class _MissingAdd:
+        def neg(self, a: int) -> int:
+            return -a
+
+        def sub(self, a: int, b: int) -> int:
+            return a - b
+
+    class _MissingMul:
+        def inv(self, a: float) -> float:
+            return 1.0 / a
+
+        def div(self, a: float, b: float) -> float:
+            return a / b
+
+    assert not isinstance(_MissingZero(), HasZeroPred)
+    assert not isinstance(_MissingAdd(), HasNeg)
+    assert not isinstance(_MissingMul(), HasInv)
+
+    class _BondedZeroPred(HasZeroPred[int]):
+        @property
+        def zero(self) -> int:
+            return 0
+
+    class _BondedAddNeg(HasNeg[int]):
+        def add(self, a: int, b: int) -> int:
+            return a + b
+
+        def neg(self, a: int) -> int:
+            return -a
+
+    class _BondedMulInv(HasInv[float]):
+        def mul(self, a: float, b: float) -> float:
+            return a * b
+
+        def inv(self, a: float) -> float:
+            return 1.0 / a
+
+    zp = _BondedZeroPred()
+    assert isinstance(zp, HasZeroPred)
+    assert zp.is_zero(0) is True
+    assert zp.is_zero(1) is False
+
+    an = _BondedAddNeg()
+    assert isinstance(an, HasNeg)
+    assert an.sub(10, 3) == 7
+
+    mi = _BondedMulInv()
+    assert isinstance(mi, HasInv)
+    assert mi.div(6.0, 2.0) == pytest.approx(3.0)
+
 
 

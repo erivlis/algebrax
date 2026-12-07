@@ -71,7 +71,7 @@ class IntegerRing(CommRing[int]):
         return a * b
 
 
-class LieAlgebra3D:
+class LieAlgebra3D(NonAssocRing[tuple[float, float, float]]):
     """3D Lie algebra (e.g. so(3)) with cross product as non-associative bracket."""
 
     @property
@@ -96,7 +96,7 @@ class LieAlgebra3D:
         )
 
 
-class SparseVectorModule:
+class SparseVectorModule(Module[int, dict[str, int]]):
     """Module of sparse vectors dict[str, int] over integer ring Z."""
 
     @property
