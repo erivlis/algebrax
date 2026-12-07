@@ -55,12 +55,12 @@ Groups extend monoids with `HasInv[V]` (multiplicative) or `HasNeg[V]` (additive
 
 | Named Protocol | Mixin Composition | Algebraic Signature | Key Operations |
 |:---------------|:------------------|:--------------------|:---------------|
-| `Group[V]` | `(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawTotalInv, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | `one`, `mul`, `inv`, `div`, `is_associative`, `is_total_inv` |
-| `CommGroup[V]` | `(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, LawTotalInv, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | Commutative total group ($a \cdot b = b \cdot a$) |
-| `GroupWithZero[V]` | `(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, \mathbf{1}, \cdot, ^{-1} \rangle$ | Pointed monoid with absorbing `zero` and `ZeroDivisionError` on `inv(zero)` |
-| `CommGroupWithZero[V]` | `(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, \mathbf{1}, \cdot, ^{-1} \rangle$ | Commutative group with absorbing zero ($a \cdot b = b \cdot a$) |
-| `AddGroup[V]` | `(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, Protocol)` | $\langle V, \mathbf{0}, +, - \rangle$ | `zero`, `add`, `neg`, `sub`, `is_add_associative` |
-| `AddCommGroup[V]` | `(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, LawAddCommutative, Protocol)` | $\langle V, \mathbf{0}, +, - \rangle$ | Additive abelian group ($a + b = b + a$) |
+| `Group[V]` | `(HasOne[V], HasInv[V], LawAssociative, LawTotalInv, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | `one`, `mul`, `inv`, `div`, `is_associative`, `is_total_inv` (`HasInv` bonds `HasMul`) |
+| `CommGroup[V]` | `(HasOne[V], HasInv[V], LawAssociative, LawCommutative, LawTotalInv, Protocol)` | $\langle V, \mathbf{1}, \cdot, ^{-1} \rangle$ | Commutative total group ($a \cdot b = b \cdot a$) |
+| `GroupWithZero[V]` | `(HasZeroPred[V], HasOne[V], HasInv[V], LawAssociative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, \mathbf{1}, \cdot, ^{-1} \rangle$ | Pointed monoid with absorbing `zero` and `ZeroDivisionError` on `inv(zero)` (`HasZeroPred` bonds `HasZero`) |
+| `CommGroupWithZero[V]` | `(HasZeroPred[V], HasOne[V], HasInv[V], LawAssociative, LawCommutative, Protocol)` | $\langle V, \mathbf{0}, \operatorname{is\_zero}, \mathbf{1}, \cdot, ^{-1} \rangle$ | Commutative group with absorbing zero ($a \cdot b = b \cdot a$) |
+| `AddGroup[V]` | `(HasZero[V], HasNeg[V], LawAddAssociative, Protocol)` | $\langle V, \mathbf{0}, +, - \rangle$ | `zero`, `add`, `neg`, `sub`, `is_add_associative` (`HasNeg` bonds `HasAdd`) |
+| `AddCommGroup[V]` | `(HasZero[V], HasNeg[V], LawAddAssociative, LawAddCommutative, Protocol)` | $\langle V, \mathbf{0}, +, - \rangle$ | Additive abelian group ($a + b = b + a$) |
 | `GroupAction[G, X]` | `(Protocol[G, X])` | $\langle G, X, \operatorname{gact} \rangle$ | Left group action $g \cdot (h \cdot x) = (gh) \cdot x$ |
 
 !!! note "Separating Total Groups from Fields & Zero-Pointed Monoids"

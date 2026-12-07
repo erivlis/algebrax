@@ -53,15 +53,15 @@ All two-sorted protocols place `HasScale[R, M]` first in their base tuple alongs
 
 | Named Protocol | Mixin Composition | Algebraic Signature |
 |:---------------|:------------------|:--------------------|
-| `Semimodule[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, + \rangle$ |
-| `Module[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, - \rangle$ |
-| `VectorSpace[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, - \rangle$ ($R$ is a `Field`) |
-| `NonAssocAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \cdot \rangle$ |
-| `JordanAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \circ \rangle$ ($(x \circ y) \circ x^2 = x \circ (y \circ x^2)$) |
-| `AlternativeAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \cdot \rangle$ ($(x \cdot x) \cdot y = x \cdot (x \cdot y)$) |
-| `MalcevAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, [\cdot, \cdot] \rangle$ ($\operatorname{Im}(\mathbb{O})$) |
-| `PoissonAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M], HasBracket[M], Protocol[R, M])` | $\langle R, P, \cdot_s, \mathbf{0}, +, -, \cdot, \{\cdot, \cdot\} \rangle$ |
-| `Algebra[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasOne[M], HasMul[M], Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$ |
+| `Semimodule[R, M]` | `(HasScale[R, M], HasZero[M], HasAdd[M], LawAddAssociative, LawAddCommutative, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, + \rangle$ |
+| `Module[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], LawAddAssociative, LawAddCommutative, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, - \rangle$ |
+| `VectorSpace[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], LawAddAssociative, LawAddCommutative, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, - \rangle$ ($R$ is a `Field`) |
+| `NonAssocAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M], LawAddAssociative, LawAddCommutative, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \cdot \rangle$ |
+| `JordanAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M], LawAddAssociative, LawAddCommutative, LawCommutative, LawJordan, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \circ \rangle$ ($(x \circ y) \circ x^2 = x \circ (y \circ x^2)$) |
+| `AlternativeAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M], LawAddAssociative, LawAddCommutative, LawAlternative, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \cdot \rangle$ ($(x \cdot x) \cdot y = x \cdot (x \cdot y)$) |
+| `MalcevAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M], LawAddAssociative, LawAddCommutative, LawAnticommutative, LawMalcev, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, [\cdot, \cdot] \rangle$ ($\operatorname{Im}(\mathbb{O})$) |
+| `PoissonAlgebra[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M], HasBracket[M], LawAddAssociative, LawAddCommutative, LawAssociative, LawCommutative, LawAnticommutative, LawLie, Protocol[R, M])` | $\langle R, P, \cdot_s, \mathbf{0}, +, -, \cdot, \{\cdot, \cdot\} \rangle$ |
+| `Algebra[R, M]` | `(HasScale[R, M], HasZero[M], HasNeg[M], HasOne[M], HasMul[M], LawAddAssociative, LawAddCommutative, LawAssociative, Protocol[R, M])` | $\langle R, M, \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$ |
 
 ### Domain Unification Table
 

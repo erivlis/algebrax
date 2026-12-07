@@ -21,7 +21,7 @@ concepts helps clarify why certain operations are grouped together and how they 
 
 ## The Periodic Table of Algebraic Mixins (`algebrax.algebra`)
 
-Every algebraic, categorical, and geometric protocol in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` is assembled from **44 purely orthogonal atomic operational mixins** (31 algebraic `Has*` + 9 categorical `Has*` + 4 geometric `Has*`). Each mixin inherits directly from `typing.Protocol` and defines a single operational cluster, guaranteeing a diamond-free inheritance graph and a **1-to-1 left-to-right correspondence** between Python class bases and formal mathematical signatures:
+Every algebraic, categorical, and geometric protocol in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` is assembled from **44 purely orthogonal atomic operational mixins** (31 algebraic `Has*` + 9 categorical `Has*` + 4 geometric `Has*`). Root mixins inherit directly from `typing.Protocol`, while the three default-helper mixins (`HasZeroPred(HasZero)`, `HasNeg(HasAdd)`, `HasInv(HasMul)`) bond to their single prerequisite capability, guaranteeing a strictly tree-shaped, diamond-free inheritance graph and a **1-to-1 left-to-right correspondence** between Python class bases and formal mathematical signatures:
 
 $$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\mathbf{0}, \operatorname{is\_zero}, +, -) \longrightarrow \text{Multiplicative Cluster } (\mathbf{1}, \cdot, {}^{-1}) \longrightarrow \text{Coalgebraic Cluster } (\Delta, \epsilon, S) \longrightarrow \text{Closure / Order / Quotients / Derivation } ({}^*, {}^+, \circledast, \backslash, /, \vee, \wedge, \bot, \top, \neg, \to, {}^\perp, \in, \bmod I, \partial_i)$$
 
@@ -73,8 +73,8 @@ $$\text{External Action } (\cdot_s) \longrightarrow \text{Additive Cluster } (\m
 |                       | `HasTangentLocus[V]`         | `jacobian_at(p)`, `is_smooth_at(p)` | —         | $\langle X, J(p), \operatorname{is\_smooth\_at} \rangle$ |
 
 > [!NOTE]
-> **Subclassing vs. Structural Duck-Typing (The Golem Safety Contract)**
-> When subclassing `HasZeroPred`, `HasNeg`, or `HasInv`, Python inherits their default helper implementations (`is_zero`, `sub`, `div`). However, when using purely structural duck-typing without inheriting from the mixins, Python's `@runtime_checkable` `isinstance(obj, Protocol)` requires that **all** protocol attributes be present on the instance or class.
+> **Bonded Default Mixins & Structural Duck-Typing (The Golem Safety Contract)**
+> `HasZeroPred[V]`, `HasNeg[V]`, and `HasInv[V]` inherit directly from their prerequisite operational capability (`HasZero[V]`, `HasAdd[V]`, and `HasMul[V]` respectively) so their derived helper defaults (`is_zero`, `sub`, `div`) are statically sound and cannot be invoked on an object lacking `zero`, `add`, or `mul`. Layer-2 protocols omit the superseded base to remain strictly diamond-free. When using purely structural duck-typing without inheriting from the mixins, Python's `@runtime_checkable` `isinstance(obj, Protocol)` requires that **all** protocol attributes be present on the instance or class.
 
 ### Equational Law Witness Mixins (Pillar 2)
 
@@ -82,12 +82,12 @@ Alongside operational mixins (`Has*`), `algebrax.algebra` defines **19 lightweig
 
 | Law Witness | Property / Witness Method | Axiom / Equational Law | Canonical Examples |
 |:------------|:--------------------------|:-----------------------|:-------------------|
-| `LawAssociative` | `is_associative -> True` | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$ | Monoids, Groups, Semirings, ActionAlgebras, Quantales |
-| `LawCommutative` | `is_commutative -> True` | $a \cdot b = b \cdot a$ | Abelian groups, Commutative rings, Fields, Jordan quantales |
+| `LawAssociative` | `is_associative -> True` | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$ | Monoids, Groups, CommSemirings, StarSemirings, KleeneAlgebras, ActionAlgebras, Rings, Fields, Quantales |
+| `LawCommutative` | `is_commutative -> True` | $a \cdot b = b \cdot a$ | Abelian groups, Commutative semirings/rings, Fields, Jordan quantales |
 | `LawCocommutative` | `is_cocommutative -> True` | $\tau \circ \Delta = \Delta$ | `ConcatUnshuffleBialgebra`, Cocommutative coalgebras |
 | `LawTotalInv` | `is_total_inv -> True` | $\forall a \in V,\, a \cdot a^{-1} = a^{-1} \cdot a = \mathbf{1}$ | Total `Group` / `CommGroup` (distinguishing `Group` from `GroupWithZero` / `Field`) |
-| `LawAddAssociative` | `is_add_associative -> True` | $(a + b) + c = a + (b + c)$ | Additive semigroups, Monoids, Rings |
-| `LawAddCommutative` | `is_add_commutative -> True` | $a + b = b + a$ | Additive commutative monoids, Abelian groups |
+| `LawAddAssociative` | `is_add_associative -> True` | $(a + b) + c = a + (b + c)$ | Additive semigroups/monoids/groups, CommSemirings, StarSemirings, Rings, Fields, Modules, Algebras, Quantales |
+| `LawAddCommutative` | `is_add_commutative -> True` | $a + b = b + a$ | Additive commutative monoids/groups, CommSemirings, StarSemirings, Rings, Fields, Modules, Algebras, Quantales |
 | `LawAnticommutative` | `is_anticommutative -> True` | $[a, b] = -[b, a]$ | Lie brackets, Poisson brackets, Malcev algebras |
 | `LawIdempotent` | `is_idempotent -> True` | $a \oplus a = a$ | Tropical semiring $(\min, +)$, Boolean $(\lor, \land)$, Lattices |
 | `LawLie` | `is_lie -> True` | Jacobi identity $[[x, y], z] + [[y, z], x] + [[z, x], y] = \mathbf{0}$ | Lie algebras $\mathfrak{g}$, Poisson brackets |

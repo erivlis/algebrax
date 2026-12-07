@@ -46,25 +46,58 @@ In `algebrax.algebra`, the semiring family is structured as a clear four-tiered 
 
 ```python
 from typing import Protocol, TypeVar
-from algebrax.algebra import HasAdd, HasMul, HasOne, HasPlus, HasResiduals, HasStar, HasZero, LawIdempotent
+from algebrax.algebra import (
+    HasAdd,
+    HasMul,
+    HasOne,
+    HasPlus,
+    HasResiduals,
+    HasStar,
+    HasZero,
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    LawIdempotent,
+)
 
 V = TypeVar('V')
 
 
-# 1. Pure Rig: (zero, one, add, mul)
+# 1. Pure Rig: minimal duck-typing surface (zero, one, add, mul)
 class Semiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], Protocol):
     ...
 
 
-# 2. Closed / Conway Semiring: adds Kleene star and strict plus
-class StarSemiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], HasStar[V], HasPlus[V], Protocol):
+# 2. Closed / Conway Semiring: adds Kleene star, strict plus, and monoid law witnesses
+class StarSemiring(
+    HasZero[V],
+    HasAdd[V],
+    HasOne[V],
+    HasMul[V],
+    HasStar[V],
+    HasPlus[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    Protocol,
+):
     def plus(self, a: V) -> V:
         return self.mul(a, self.star(a))
 
 
 # 3. Kleene Algebra: idempotent star semiring
 class KleeneAlgebra(
-    HasZero[V], HasAdd[V], HasOne[V], HasMul[V], HasStar[V], HasPlus[V], LawIdempotent, Protocol
+    HasZero[V],
+    HasAdd[V],
+    HasOne[V],
+    HasMul[V],
+    HasStar[V],
+    HasPlus[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    LawIdempotent,
+    Protocol,
 ):
     ...
 
@@ -78,6 +111,9 @@ class ActionAlgebra(
     HasStar[V],
     HasPlus[V],
     HasResiduals[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
     LawIdempotent,
     Protocol,
 ):
@@ -86,14 +122,15 @@ class ActionAlgebra(
 
 | Protocol | Mixin Composition | Formal Signature | Role & Capabilities |
 |:---------|:------------------|:-----------------|:--------------------|
-| **`Semiring[V]`** | `(HasZero, HasAdd, HasOne, HasMul)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot \rangle$ | Standard linear algebra, polynomial algebras, and generic rigs. |
-| **`StarSemiring[V]`** | `(..., HasStar, HasPlus)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+ \rangle$ | Graph reachability, all-pairs paths, and Taylor series closures (`DualNumberAlgebra`). |
-| **`KleeneAlgebra[V]`** | `(..., HasStar, HasPlus, LawIdempotent)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+ \rangle$ with $a \oplus a = a$ | Regular languages, finite automata, and extremal routing (`TropicalSemiring`, `BooleanSemiring`). |
-| **`ActionAlgebra[V]`** | `(..., HasResiduals)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+, \backslash, / \rangle$ | Equational Kleene logic, Dijkstra weakest preconditions, and Brzozowski language quotients (`RelationActionAlgebra`). |
+| **`Semiring[V]`** | `(HasZero, HasAdd, HasOne, HasMul)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot \rangle$ | Minimal pure rig surface for bare duck-typing, standard linear algebra, and generic rigs. |
+| **`CommSemiring[V]`** | `(..., LawAddAssociative, LawAddCommutative, LawAssociative, LawCommutative)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot \rangle$ | Commutative semiring witnessing additive/multiplicative monoid and commutativity laws. |
+| **`StarSemiring[V]`** | `(..., HasStar, HasPlus, LawAddAssociative, LawAddCommutative, LawAssociative)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+ \rangle$ | Graph reachability, all-pairs paths, and Taylor series closures (`DualNumberAlgebra`). |
+| **`KleeneAlgebra[V]`** | `(..., HasStar, HasPlus, LawAddAssociative, LawAddCommutative, LawAssociative, LawIdempotent)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+ \rangle$ with $a \oplus a = a$ | Regular languages, finite automata, and extremal routing (`TropicalSemiring`, `BooleanSemiring`). |
+| **`ActionAlgebra[V]`** | `(..., HasResiduals, LawAddAssociative, LawAddCommutative, LawAssociative, LawIdempotent)` | $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+, \backslash, / \rangle$ | Equational Kleene logic, Dijkstra weakest preconditions, and Brzozowski language quotients (`RelationActionAlgebra`). |
 
 > [!NOTE]
-> **Subtyping Harmony: Every Ring is a Semiring**
-> Because `Semiring` requires only `zero, one, add, mul`, the classical mathematical inclusion $\text{Semiring} \subset \text{Ring} \subset \text{CommRing} \subset \text{Field}$ holds strictly under structural subtyping:
+> **Subtyping Harmony: Every Ring is a Semiring & Protocol Soundness**
+> Because `Semiring` requires only `zero, one, add, mul`, bare 4-method custom rigs pass `isinstance(custom_rig, Semiring)` without boilerplate, and the classical mathematical inclusion $\text{Semiring} \subset \text{Ring} \subset \text{CommRing} \subset \text{Field}$ holds strictly under structural subtyping:
 > ```python
 > from algebrax.algebra import ModularField, PolynomialAlgebra, Ring, Semiring, StandardField
 > from algebrax.semiring import StandardSemiring
@@ -104,7 +141,7 @@ class ActionAlgebra(
 > assert isinstance(ModularField(7), Semiring)  # Finite fields are Semirings!
 > ```
 
-Because `Semiring` includes `HasZero`, `HasAdd`, `HasOne`, and `HasMul`, every `Semiring` instance automatically satisfies `AddCommMonoid[V]`, `AddMonoid[V]`, `Monoid[V]`, and `Semigroup[V]` via structural subtyping (`isinstance`).
+Because `Semiring` includes `HasZero`, `HasAdd`, `HasOne`, and `HasMul`, every `Semiring` instance structurally satisfies `AddCommMonoid[V]`, `AddMonoid[V]`, `Monoid[V]`, and `Semigroup[V]`, while `CommSemiring`, `StarSemiring`, `KleeneAlgebra`, and `ActionAlgebra` additionally witness `LawAddAssociative`, `LawAddCommutative`, and `LawAssociative` at runtime.
 
 ---
 

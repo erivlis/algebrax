@@ -61,8 +61,8 @@ Following the **Law of Flat Protocol Composition**, coalgebras and Hopf algebras
 
 | Protocol | Mathematical Signature | Composed Atomic Mixins | Key Axioms |
 |:---|:---|:---|:---|
-| **`Coalgebra[R, C]`** | $\langle R, C, \cdot_s, \mathbf{0}, +, -, \Delta, \epsilon \rangle$ | `HasScale`, `HasZero`, `HasAdd`, `HasNeg`, `HasCoproduct`, `HasCounit` | Coassociativity $(\Delta \otimes \mathrm{id})\Delta = (\mathrm{id} \otimes \Delta)\Delta$, Counitality $(\epsilon \otimes \mathrm{id})\Delta = \mathrm{id}$ |
-| **`Bialgebra[R, C]`** | $\langle R, C, \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot, \Delta, \epsilon \rangle$ | `HasScale`, `HasZero`, `HasAdd`, `HasNeg`, `HasOne`, `HasMul`, `HasCoproduct`, `HasCounit` | Algebra + Coalgebra, compatibility: $\Delta(ab) = \Delta(a)\Delta(b)$, $\epsilon(ab) = \epsilon(a)\epsilon(b)$ |
+| **`Coalgebra[R, C]`** | $\langle R, C, \cdot_s, \mathbf{0}, +, -, \Delta, \epsilon \rangle$ | `HasScale`, `HasZero`, `HasNeg`, `HasCoproduct`, `HasCounit`, `LawAddAssociative`, `LawAddCommutative` | Coassociativity $(\Delta \otimes \mathrm{id})\Delta = (\mathrm{id} \otimes \Delta)\Delta$, Counitality $(\epsilon \otimes \mathrm{id})\Delta = \mathrm{id}$ (`HasNeg` bonds `HasAdd`) |
+| **`Bialgebra[R, C]`** | $\langle R, C, \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot, \Delta, \epsilon \rangle$ | `HasScale`, `HasZero`, `HasNeg`, `HasOne`, `HasMul`, `HasCoproduct`, `HasCounit`, `LawAddAssociative`, `LawAddCommutative`, `LawAssociative` | Algebra + Coalgebra, compatibility: $\Delta(ab) = \Delta(a)\Delta(b)$, $\epsilon(ab) = \epsilon(a)\epsilon(b)$ |
 | **`HopfAlgebra[R, C]`** | $\langle R, C, \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot, \Delta, \epsilon, S \rangle$ | All Bialgebra mixins + `HasAntipode` | Antipode axiom: $\mu \circ (S \otimes \mathrm{id}) \circ \Delta = \eta \circ \epsilon$ |
 
 ### Unboxed Sparse Carrier Invariant

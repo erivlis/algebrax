@@ -43,7 +43,7 @@ assert (4 * sol['x'] + 9 * sol['y']) % 11 == 1
 
 ## 3. Protocol Contract & Solver Operations
 
-All exact matrix solvers accept an optional `field: Field[V]` instance implementing `(HasZero[V], HasZeroPred[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], HasInv[V], Protocol)`:
+All exact matrix solvers accept an optional `field: Field[V]` instance implementing `(HasZeroPred[V], HasNeg[V], HasOne[V], HasInv[V], LawAddAssociative, LawAddCommutative, LawAssociative, LawCommutative, Protocol)`:
 
 | Solver Function (`algebrax.matrix`) | Mathematical Meaning | Complexity / Sparsity |
 |:------------------------------------|:---------------------|:----------------------|

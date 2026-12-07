@@ -17,7 +17,7 @@ status: active
 | **Status**        | Active                                                                                                                    |
 | **Type**          | Standards Track                                                                                                           |
 | **Created**       | 2026-11-12                                                                                                                |
-| **Updated**       | 2026-11-26                                                                                                                |
+| **Updated**       | 2026-12-07                                                                                                                |
 | **Replaces**      | [EP-0194](EP-0194-atomic-algebraic-mixins-and-protocol-composition.md)                                                    |
 | **Superseded-By** | —                                                                                                                         |
 
@@ -91,12 +91,12 @@ In [EP-0194](EP-0194-atomic-algebraic-mixins-and-protocol-composition.md), Algeb
 
 Retains all orthogonal single-principle algebraic capabilities (`algebrax.algebra._mixins`):
 - `HasZero[V]`: `@property def zero(self) -> V: ...`
-- `HasZeroPred[V]`: `def is_zero(self, a: V) -> bool: ...` (derived generator from `zero`)
+- `HasZeroPred[V]` (extends `HasZero[V]`): `def is_zero(self, a: V) -> bool: return a == self.zero` (bonded derived generator)
 - `HasOne[V]`: `@property def one(self) -> V: ...`
 - `HasAdd[V]`: `def add(self, a: V, b: V) -> V: ...`
-- `HasNeg[V]`: `def neg(self, a: V) -> V: ...` (with derived generator `def sub(self, a: V, b: V) -> V: return self.add(a, self.neg(b))`)
+- `HasNeg[V]` (extends `HasAdd[V]`): `def neg(self, a: V) -> V: ...` (bonded derived generator `def sub(self, a: V, b: V) -> V: return self.add(a, self.neg(b))`)
 - `HasMul[V]`: `def mul(self, a: V, b: V) -> V: ...`
-- `HasInv[V]`: `def inv(self, a: V) -> V: ...` (with derived generator `def div(self, a: V, b: V) -> V: return self.mul(a, self.inv(b))`)
+- `HasInv[V]` (extends `HasMul[V]`): `def inv(self, a: V) -> V: ...` (bonded derived generator `def div(self, a: V, b: V) -> V: return self.mul(a, self.inv(b))`)
 - `HasScale[R, M]`: `def smul(self, r: R, m: M) -> M: ...` (aliased as `HasSMul`)
 - `HasStar[V]`: `def star(self, a: V) -> V: ...`
 - `HasPlus[V]`: `def plus(self, a: V) -> V: ...`
@@ -256,35 +256,30 @@ class MalcevAlgebra(
 ```python
 @runtime_checkable
 class Ring(
-    HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V],
-    LawAssociative,
+    HasZero[V], HasNeg[V], HasOne[V], HasMul[V],
+    LawAddAssociative, LawAddCommutative, LawAssociative,
     Protocol[V],
 ):
-    @property
-    def is_associative(self) -> Literal[True]:
-        return True
+    # `is_add_associative`, `is_add_commutative`, and `is_associative` default to Literal[True]
+    # on their respective Law* mixins in `_mixins.py`.
+    ...
 
 
 @runtime_checkable
 class CommRing(
-    HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V],
-    LawAssociative, LawCommutative,
+    HasZero[V], HasNeg[V], HasOne[V], HasMul[V],
+    LawAddAssociative, LawAddCommutative, LawAssociative, LawCommutative,
     Protocol[V],
 ):
-    @property
-    def is_associative(self) -> Literal[True]:
-        return True
-
-    @property
-    def is_commutative(self) -> Literal[True]:
-        return True
+    ...
 ```
 
 #### 3.3 Semirings, Star Semirings & Kleene Algebras (`_semiring.py`)
-To preserve true algebraic subtyping ($\text{Semiring} \subset \text{Ring} \subset \text{Field}$), `Semiring` defines pure rig operations without requiring Kleene closure. Kleene closure is isolated into `StarSemiring`, and idempotence into `KleeneAlgebra` (detailed in `EP-0197`):
-- `Semiring[V]`: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot \rangle$ (`HasZero`, `HasAdd`, `HasOne`, `HasMul`)
-- `StarSemiring[V]`: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^* \rangle$ (`HasZero`, `HasAdd`, `HasOne`, `HasMul`, `HasStar`)
-- `KleeneAlgebra[V]`: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^* \rangle$ with $a \oplus a = a$ (`StarSemiring` + `LawIdempotent`)
+To preserve true algebraic subtyping ($\text{Semiring} \subset \text{Ring} \subset \text{Field}$) and bare 4-method duck-typing, `Semiring` defines pure rig operations (`{'zero', 'one', 'add', 'mul'}`) without requiring Kleene closure or `Law*` witnesses. Specialized semiring protocols witness their additive/multiplicative monoid laws (`LawAddAssociative`, `LawAddCommutative`, `LawAssociative`) alongside their defining axioms (`EP-0197`, `EP-0269`):
+- `Semiring[V]`: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot \rangle$ (`HasZero`, `HasAdd`, `HasOne`, `HasMul`) — minimal duck-typing surface
+- `CommSemiring[V]`: `Semiring` signature + `LawAddAssociative`, `LawAddCommutative`, `LawAssociative`, `LawCommutative`
+- `StarSemiring[V]`: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+ \rangle$ (`HasZero`, `HasAdd`, `HasOne`, `HasMul`, `HasStar`, `HasPlus`, `LawAddAssociative`, `LawAddCommutative`, `LawAssociative`)
+- `KleeneAlgebra[V]`: $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, ^+ \rangle$ with $a \oplus a = a$ (`StarSemiring` signature + `LawIdempotent`)
 
 ---
 
@@ -343,6 +338,7 @@ assert JordanAlgebra.__parameters__ == (R, M)
 - **Precedent & Hardening Proposals**:
   - [`docs/proposals/EP-0194-atomic-algebraic-mixins-and-protocol-composition.md`](EP-0194-atomic-algebraic-mixins-and-protocol-composition.md)
   - [`docs/proposals/EP-0250-protocol-integrity-law-witnesses-and-algebraic-soundness.md`](EP-0250-protocol-integrity-law-witnesses-and-algebraic-soundness.md) (Phase 8.5 protocol-integrity & law-witness enforcement)
+  - [`docs/proposals/EP-0269-algebraic-hierarchy-protocol-integrity-and-law-witness-soundness.md`](EP-0269-algebraic-hierarchy-protocol-integrity-and-law-witness-soundness.md) (Bonded default-method mixins & complete additive/multiplicative `Law*` witnesses across Layer-2 protocols)
 
 ---
 
@@ -368,3 +364,4 @@ None. The prototype has been verified, benchmarked, and reviewed by the Grand Co
 - **2026-11-01**: Authored initial flat mixin composition proposal as EP-0194.
 - **2026-11-12**: Unified with EXP-0008 findings (Law Witnesses & Canonical Operations) and elevated to foundational canon as EP-0005.
 - **2026-11-26**: Cross-referenced Phase 8.5 protocol-integrity and law-witness enforcement (`EP-0250`) and promoted to `Active` status as living foundational canon.
+- **2026-12-07**: Synced with `EP-0269` — bonded Layer-1 default-method mixins (`HasZeroPred(HasZero)`, `HasNeg(HasAdd)`, `HasInv(HasMul)`) and complete additive/multiplicative `Law*` witnesses across Layer-2 protocols while preserving minimal bare duck-typing on `Semiring`.
