@@ -20,6 +20,8 @@ from algebrax.algebra._mixins import (
     HasOne,
     HasScale,
     HasZero,
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
 )
 
@@ -28,7 +30,7 @@ M = TypeVar('M')
 
 
 @runtime_checkable
-class Semimodule(HasScale[R, M], HasZero[M], HasAdd[M], Protocol[R, M]):
+class Semimodule(HasScale[R, M], HasZero[M], HasAdd[M], LawAddAssociative, LawAddCommutative, Protocol[R, M]):
     r"""A commutative additive monoid $M$ with external scalar action by a semiring $R$: $R \times M \to M$.
 
     Algebraic Signature:
@@ -52,7 +54,7 @@ class Semimodule(HasScale[R, M], HasZero[M], HasAdd[M], Protocol[R, M]):
 
 
 @runtime_checkable
-class Module(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, M]):
+class Module(HasScale[R, M], HasZero[M], HasNeg[M], LawAddAssociative, LawAddCommutative, Protocol[R, M]):
     r"""An additive abelian group $M$ equipped with external scalar action by a ring $R$.
 
     Algebraic Signature:
@@ -61,7 +63,7 @@ class Module(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, M]):
     Operations:
         - `smul(r, m)`: External scalar multiplication $r \cdot_s m$ (`HasScale[R, M]`).
         - `zero`: Additive neutral element $\mathbf{0}_M$ (`HasZero[M]`).
-        - `add(a, b)`: Commutative, associative addition on $M$ (`HasAdd[M]`).
+        - `add(a, b)`: Commutative, associative addition on $M$ (`HasAdd[M]` via `HasNeg[M]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[M]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[M]`).
 
@@ -73,7 +75,7 @@ class Module(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, M]):
 
 
 @runtime_checkable
-class VectorSpace(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, M]):
+class VectorSpace(HasScale[R, M], HasZero[M], HasNeg[M], LawAddAssociative, LawAddCommutative, Protocol[R, M]):
     r"""A module $M$ over a field $R$ (scalars form a Field).
 
     Algebraic Signature:
@@ -82,7 +84,7 @@ class VectorSpace(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, 
     Operations:
         - `smul(r, m)`: External scalar multiplication $r \cdot_s m$ (`HasScale[R, M]`).
         - `zero`: Zero vector $\mathbf{0}_M$ (`HasZero[M]`).
-        - `add(a, b)`: Vector addition (`HasAdd[M]`).
+        - `add(a, b)`: Vector addition (`HasAdd[M]` via `HasNeg[M]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[M]`).
         - `sub(a, b)`: Derived vector subtraction $a - b$ (`HasNeg[M]`).
 
@@ -94,7 +96,15 @@ class VectorSpace(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], Protocol[R, 
 
 
 @runtime_checkable
-class NonAssocAlgebra(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M], Protocol[R, M]):
+class NonAssocAlgebra(
+    HasScale[R, M],
+    HasZero[M],
+    HasNeg[M],
+    HasMul[M],
+    LawAddAssociative,
+    LawAddCommutative,
+    Protocol[R, M],
+):
     r"""An $R$-module $M$ equipped with a bilinear (possibly non-associative) multiplication.
 
     Algebraic Signature:
@@ -103,7 +113,7 @@ class NonAssocAlgebra(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M
     Operations:
         - `smul(r, m)`: External scalar multiplication $r \cdot_s m$ (`HasScale[R, M]`).
         - `zero`: Additive neutral element $\mathbf{0}_M$ (`HasZero[M]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[M]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[M]` via `HasNeg[M]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[M]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[M]`).
         - `mul(a, b)`: Bilinear algebra product $a \cdot b$ (`HasMul[M]`).
@@ -119,7 +129,17 @@ class NonAssocAlgebra(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M
 
 
 @runtime_checkable
-class Algebra(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasOne[M], HasMul[M], LawAssociative, Protocol[R, M]):
+class Algebra(
+    HasScale[R, M],
+    HasZero[M],
+    HasNeg[M],
+    HasOne[M],
+    HasMul[M],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    Protocol[R, M],
+):
     r"""An associative unital ring $M$ equipped with a compatible $R$-module scalar action.
 
     Algebraic Signature:
@@ -128,7 +148,7 @@ class Algebra(HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasOne[M], HasMu
     Operations:
         - `smul(r, m)`: External scalar multiplication $r \cdot_s m$ (`HasScale[R, M]`).
         - `zero`: Additive neutral element $\mathbf{0}_M$ (`HasZero[M]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[M]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[M]` via `HasNeg[M]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[M]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[M]`).
         - `one`: Multiplicative identity element $\mathbf{1}_M$ (`HasOne[M]`).

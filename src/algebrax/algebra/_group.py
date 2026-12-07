@@ -19,9 +19,7 @@ Algebraic Signatures:
 from typing import Literal, Protocol, TypeVar, runtime_checkable
 
 from algebrax.algebra._mixins import (
-    HasAdd,
     HasInv,
-    HasMul,
     HasNeg,
     HasOne,
     HasZero,
@@ -39,7 +37,7 @@ X = TypeVar('X')
 
 
 @runtime_checkable
-class Group(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawTotalInv, Protocol):
+class Group(HasOne[V], HasInv[V], LawAssociative, LawTotalInv, Protocol):
     r"""A monoid where every element possesses a two-sided multiplicative inverse $a^{-1}$.
 
     Algebraic Signature:
@@ -50,7 +48,7 @@ class Group(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawTotalInv, Protoc
 
     Operations:
         - `one`: Neutral group identity element (`HasOne[V]`).
-        - `mul(a, b)`: Associative group multiplication (`HasMul[V]`).
+        - `mul(a, b)`: Associative group multiplication (`HasMul[V]` via `HasInv[V]`).
         - `inv(a)`: Total multiplicative two-sided inverse $a^{-1}$ (`HasInv[V]`).
         - `div(a, b)`: Derived quotient $a \cdot b^{-1}$ (`HasInv[V]`).
 
@@ -73,7 +71,7 @@ class Group(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawTotalInv, Protoc
 
 
 @runtime_checkable
-class CommGroup(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative, LawTotalInv, Protocol):
+class CommGroup(HasOne[V], HasInv[V], LawAssociative, LawCommutative, LawTotalInv, Protocol):
     r"""An abelian group satisfying associativity, commutativity, and total invertibility.
 
     Algebraic Signature:
@@ -81,7 +79,7 @@ class CommGroup(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative,
 
     Operations:
         - `one`: Neutral group identity element (`HasOne[V]`).
-        - `mul(a, b)`: Commutative, associative multiplication (`HasMul[V]`).
+        - `mul(a, b)`: Commutative, associative multiplication (`HasMul[V]` via `HasInv[V]`).
         - `inv(a)`: Total multiplicative two-sided inverse $a^{-1}$ (`HasInv[V]`).
         - `div(a, b)`: Derived quotient $a \cdot b^{-1}$ (`HasInv[V]`).
         - `is_total_inv`: Total invertibility witness (`LawTotalInv`).
@@ -101,7 +99,7 @@ class CommGroup(HasOne[V], HasMul[V], HasInv[V], LawAssociative, LawCommutative,
 
 
 @runtime_checkable
-class GroupWithZero(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V], LawAssociative, Protocol):
+class GroupWithZero(HasZeroPred[V], HasOne[V], HasInv[V], LawAssociative, Protocol):
     r"""A monoid with an absorbing zero where every non-zero element has a two-sided inverse.
 
     Algebraic Signature:
@@ -112,10 +110,11 @@ class GroupWithZero(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V],
         $V^\times = V \setminus \{\mathbf{0}\}$.
 
     Operations:
-        - `zero`: Absorbing zero element ($\mathbf{0} \cdot a = a \cdot \mathbf{0} = \mathbf{0}$, `HasZero[V]`).
+        - `zero`: Absorbing zero element ($\mathbf{0} \cdot a = a \cdot \mathbf{0} = \mathbf{0}$,
+          `HasZero[V]` via `HasZeroPred[V]`).
         - `is_zero(a)`: Predicate testing whether $a == \mathbf{0}$ (`HasZeroPred[V]`).
         - `one`: Multiplicative identity element (`HasOne[V]`).
-        - `mul(a, b)`: Associative multiplication (`HasMul[V]`).
+        - `mul(a, b)`: Associative multiplication (`HasMul[V]` via `HasInv[V]`).
         - `inv(a)`: Two-sided inverse $a^{-1}$ for non-zero $a$ (`HasInv[V]`).
         - `div(a, b)`: Derived quotient $a \cdot b^{-1}$ for non-zero $b$ (`HasInv[V]`).
 
@@ -134,10 +133,8 @@ class GroupWithZero(HasZero[V], HasZeroPred[V], HasOne[V], HasMul[V], HasInv[V],
 
 @runtime_checkable
 class CommGroupWithZero(
-    HasZero[V],
     HasZeroPred[V],
     HasOne[V],
-    HasMul[V],
     HasInv[V],
     LawAssociative,
     LawCommutative,
@@ -149,10 +146,10 @@ class CommGroupWithZero(
         $\langle V, \mathbf{0}, \operatorname{is\_zero}, \mathbf{1}, \cdot, ^{-1} \rangle$ with $a \cdot b = b \cdot a$
 
     Operations:
-        - `zero`: Absorbing zero element (`HasZero[V]`).
+        - `zero`: Absorbing zero element (`HasZero[V]` via `HasZeroPred[V]`).
         - `is_zero(a)`: Predicate testing whether $a == \mathbf{0}$ (`HasZeroPred[V]`).
         - `one`: Multiplicative identity element (`HasOne[V]`).
-        - `mul(a, b)`: Commutative, associative multiplication (`HasMul[V]`).
+        - `mul(a, b)`: Commutative, associative multiplication (`HasMul[V]` via `HasInv[V]`).
         - `inv(a)`: Two-sided inverse $a^{-1}$ for non-zero $a$ (`HasInv[V]`).
         - `div(a, b)`: Derived quotient $a \cdot b^{-1}$ for non-zero $b$ (`HasInv[V]`).
 
@@ -173,7 +170,7 @@ class CommGroupWithZero(
 
 
 @runtime_checkable
-class AddGroup(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, Protocol):
+class AddGroup(HasZero[V], HasNeg[V], LawAddAssociative, Protocol):
     r"""An additive monoid where every element possesses an additive inverse (negation) $-a$.
 
     Algebraic Signature:
@@ -181,7 +178,7 @@ class AddGroup(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, Protocol):
 
     Operations:
         - `zero`: Additive neutral element (`HasZero[V]`).
-        - `add(a, b)`: Associative addition (`HasAdd[V]`).
+        - `add(a, b)`: Associative addition (`HasAdd[V]` via `HasNeg[V]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[V]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[V]`).
     """
@@ -192,7 +189,7 @@ class AddGroup(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, Protocol):
 
 
 @runtime_checkable
-class AddCommGroup(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, LawAddCommutative, Protocol):
+class AddCommGroup(HasZero[V], HasNeg[V], LawAddAssociative, LawAddCommutative, Protocol):
     r"""An additive abelian group satisfying associativity and commutativity: $a + b = b + a$.
 
     Algebraic Signature:
@@ -200,7 +197,7 @@ class AddCommGroup(HasZero[V], HasAdd[V], HasNeg[V], LawAddAssociative, LawAddCo
 
     Operations:
         - `zero`: Additive neutral element (`HasZero[V]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]` via `HasNeg[V]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[V]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[V]`).
     """

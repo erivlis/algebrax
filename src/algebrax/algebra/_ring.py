@@ -11,13 +11,14 @@ Algebraic Signatures:
 from typing import Literal, Protocol, TypeVar, runtime_checkable
 
 from algebrax.algebra._mixins import (
-    HasAdd,
     HasInv,
     HasMul,
     HasNeg,
     HasOne,
     HasZero,
     HasZeroPred,
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     LawCommutative,
 )
@@ -26,7 +27,7 @@ V = TypeVar('V')
 
 
 @runtime_checkable
-class NonAssocRing(HasZero[V], HasAdd[V], HasNeg[V], HasMul[V], Protocol):
+class NonAssocRing(HasZero[V], HasNeg[V], HasMul[V], LawAddAssociative, LawAddCommutative, Protocol):
     r"""Carrier set equipped with abelian addition and possibly non-associative distributive multiplication.
 
     Algebraic Signature:
@@ -34,7 +35,7 @@ class NonAssocRing(HasZero[V], HasAdd[V], HasNeg[V], HasMul[V], Protocol):
 
     Operations:
         - `zero`: Additive neutral element (`HasZero[V]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]` via `HasNeg[V]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[V]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[V]`).
         - `mul(a, b)`: Distributive multiplication (`HasMul[V]`).
@@ -53,7 +54,16 @@ class NonAssocRing(HasZero[V], HasAdd[V], HasNeg[V], HasMul[V], Protocol):
 
 
 @runtime_checkable
-class Ring(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssociative, Protocol):
+class Ring(
+    HasZero[V],
+    HasNeg[V],
+    HasOne[V],
+    HasMul[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    Protocol,
+):
     r"""An associative unital ring $\langle V, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$.
 
     Combines an additive abelian group $\langle V, \mathbf{0}, +, - \rangle$
@@ -64,7 +74,7 @@ class Ring(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssociativ
 
     Operations:
         - `zero`: Additive neutral element (`HasZero[V]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]` via `HasNeg[V]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[V]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[V]`).
         - `one`: Multiplicative identity element (`HasOne[V]`).
@@ -80,7 +90,17 @@ class Ring(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssociativ
 
 
 @runtime_checkable
-class CommRing(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssociative, LawCommutative, Protocol):
+class CommRing(
+    HasZero[V],
+    HasNeg[V],
+    HasOne[V],
+    HasMul[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    LawCommutative,
+    Protocol,
+):
     r"""A commutative ring whose multiplication is commutative: $a \cdot b = b \cdot a$.
 
     Algebraic Signature:
@@ -88,7 +108,7 @@ class CommRing(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssoci
 
     Operations:
         - `zero`: Additive neutral element (`HasZero[V]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]` via `HasNeg[V]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[V]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[V]`).
         - `one`: Multiplicative identity element (`HasOne[V]`).
@@ -103,19 +123,15 @@ class CommRing(HasZero[V], HasAdd[V], HasNeg[V], HasOne[V], HasMul[V], LawAssoci
     def is_commutative(self) -> Literal[True]:
         return True
 
-    ...
-
-
 
 @runtime_checkable
 class DivisionRing(
-    HasZero[V],
     HasZeroPred[V],
-    HasAdd[V],
     HasNeg[V],
     HasOne[V],
-    HasMul[V],
     HasInv[V],
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     Protocol,
 ):
@@ -129,13 +145,13 @@ class DivisionRing(
         $\langle V, \mathbf{0}, \operatorname{is\_zero}, +, -, \mathbf{1}, \cdot, ^{-1} \rangle$
 
     Operations:
-        - `zero`: Additive neutral element (`HasZero[V]`).
+        - `zero`: Additive neutral element (`HasZero[V]` via `HasZeroPred[V]`).
         - `is_zero(a)`: Test whether $a == \mathbf{0}$ (`HasZeroPred[V]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]` via `HasNeg[V]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[V]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[V]`).
         - `one`: Multiplicative identity element (`HasOne[V]`).
-        - `mul(a, b)`: Associative multiplication (`HasMul[V]`).
+        - `mul(a, b)`: Associative multiplication (`HasMul[V]` via `HasInv[V]`).
         - `inv(a)`: Multiplicative inverse $a^{-1}$ for $a \ne \mathbf{0}$ (`HasInv[V]`).
         - `div(a, b)`: Derived quotient $a \cdot b^{-1}$ for $b \ne \mathbf{0}$ (`HasInv[V]`).
 

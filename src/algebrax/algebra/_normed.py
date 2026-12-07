@@ -9,14 +9,30 @@ Algebraic Signatures:
 import math
 from typing import Protocol, TypeVar, runtime_checkable
 
-from algebrax.algebra._mixins import HasAdd, HasInner, HasNeg, HasNorm, HasScale, HasZero
+from algebrax.algebra._mixins import (
+    HasInner,
+    HasNeg,
+    HasNorm,
+    HasScale,
+    HasZero,
+    LawAddAssociative,
+    LawAddCommutative,
+)
 
 R = TypeVar('R')
 V = TypeVar('V')
 
 
 @runtime_checkable
-class NormedSpace(HasScale[R, V], HasZero[V], HasAdd[V], HasNeg[V], HasNorm[V], Protocol[R, V]):
+class NormedSpace(
+    HasScale[R, V],
+    HasZero[V],
+    HasNeg[V],
+    HasNorm[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    Protocol[R, V],
+):
     r"""A vector space $V$ over field $R$ equipped with a norm $\|\cdot\| : V \to \mathbb{R}_{\ge 0}$.
 
     Algebraic Signature:
@@ -28,10 +44,6 @@ class NormedSpace(HasScale[R, V], HasZero[V], HasAdd[V], HasNeg[V], HasNorm[V], 
         - Definiteness: $\|v\| = 0 \iff v = \mathbf{0}$.
     """
 
-    def sub(self, a: V, b: V) -> V:
-        r"""Vector difference $a - b = a + (-b)$."""
-        return self.add(a, self.neg(b))
-
     def distance(self, u: V, v: V) -> float:
         r"""Induced metric distance $d(u, v) = \|u - v\|_V$."""
         return self.norm(self.sub(u, v))
@@ -39,7 +51,14 @@ class NormedSpace(HasScale[R, V], HasZero[V], HasAdd[V], HasNeg[V], HasNorm[V], 
 
 @runtime_checkable
 class InnerProductSpace(
-    HasScale[R, V], HasZero[V], HasAdd[V], HasNeg[V], HasNorm[V], HasInner[R, V], Protocol[R, V]
+    HasScale[R, V],
+    HasZero[V],
+    HasNeg[V],
+    HasNorm[V],
+    HasInner[R, V],
+    LawAddAssociative,
+    LawAddCommutative,
+    Protocol[R, V],
 ):
     r"""An inner product space (finite-dimensional Hilbert space) equipped with $\langle u, v \rangle$.
 
@@ -53,10 +72,6 @@ class InnerProductSpace(
         - Positive Definiteness: $\langle v, v \rangle \ge 0$, and $\langle v, v \rangle = 0 \iff v = \mathbf{0}$.
         - Induced Norm: $\|v\| = \sqrt{\langle v, v \rangle}$.
     """
-
-    def sub(self, a: V, b: V) -> V:
-        r"""Vector difference $a - b = a + (-b)$."""
-        return self.add(a, self.neg(b))
 
     def norm(self, v: V) -> float:
         r"""Induced Euclidean norm $\|v\| = \sqrt{\langle v, v \rangle}$."""

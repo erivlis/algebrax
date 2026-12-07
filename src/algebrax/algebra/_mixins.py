@@ -61,16 +61,19 @@ class HasZero(Protocol[V]):
 
 
 @runtime_checkable
-class HasZeroPred(Protocol[V]):
+class HasZeroPred(HasZero[V], Protocol):
     r"""Zero-divisor predicate `is_zero(a)` testing whether an element equals $\mathbf{0}$.
 
+    Extends `HasZero[V]` so the default `is_zero(a) = (a == self.zero)` is type-safe and
+    self-contained without external base assumptions.
+
     Algebraic Signature:
-        $\langle V, \operatorname{is\_zero} \rangle$
+        $\langle V, \mathbf{0}, \operatorname{is\_zero} \rangle$
     """
 
     def is_zero(self, a: V) -> bool:
         """Return True if element is the additive zero."""
-        return a == self.zero  # type: ignore[attr-defined]
+        return a == self.zero
 
 
 @runtime_checkable
@@ -97,18 +100,21 @@ class HasAdd(Protocol[V]):
 
 
 @runtime_checkable
-class HasNeg(Protocol[V]):
+class HasNeg(HasAdd[V], Protocol):
     r"""Additive inverse $-: V \to V$ and derived subtraction $a - b = a + (-b)$.
 
+    Extends `HasAdd[V]` so the default `sub(a, b) = self.add(a, self.neg(b))` is type-safe
+    and self-contained.
+
     Algebraic Signature:
-        $\langle V, - \rangle$
+        $\langle V, +, - \rangle$
     """
 
     def neg(self, a: V) -> V: ...
 
     def sub(self, a: V, b: V) -> V:
         """Difference a - b = a + neg(b)."""
-        return self.add(a, self.neg(b))  # type: ignore[attr-defined]
+        return self.add(a, self.neg(b))
 
 
 @runtime_checkable
@@ -123,18 +129,21 @@ class HasMul(Protocol[V]):
 
 
 @runtime_checkable
-class HasInv(Protocol[V]):
+class HasInv(HasMul[V], Protocol):
     r"""Multiplicative inverse $^{-1}: V \to V$ and derived quotient $a / b = a \cdot b^{-1}$.
 
+    Extends `HasMul[V]` so the default `div(a, b) = self.mul(a, self.inv(b))` is type-safe
+    and self-contained.
+
     Algebraic Signature:
-        $\langle V, ^{-1} \rangle$
+        $\langle V, \cdot, ^{-1} \rangle$
     """
 
     def inv(self, a: V) -> V: ...
 
     def div(self, a: V, b: V) -> V:
         """Quotient a / b = a * inv(b)."""
-        return self.mul(a, self.inv(b))  # type: ignore[attr-defined]
+        return self.mul(a, self.inv(b))
 
 
 @runtime_checkable

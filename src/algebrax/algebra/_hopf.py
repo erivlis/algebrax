@@ -30,6 +30,8 @@ from algebrax.algebra._mixins import (
     HasOne,
     HasScale,
     HasZero,
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     LawCocommutative,
     LawCommutative,
@@ -50,10 +52,11 @@ V = TypeVar('V')
 class Coalgebra(
     HasScale[R, C],
     HasZero[C],
-    HasAdd[C],
     HasNeg[C],
     HasCoproduct[C],
     HasCounit[R, C],
+    LawAddAssociative,
+    LawAddCommutative,
     Protocol[R, C],
 ):
     r"""A coalgebra $\langle R, C, \cdot_s, \mathbf{0}, +, -, \Delta, \epsilon \rangle$ over ring/field $R$.
@@ -64,21 +67,20 @@ class Coalgebra(
           $(\epsilon \otimes \mathrm{id}) \circ \Delta = \mathrm{id} = (\mathrm{id} \otimes \epsilon) \circ \Delta$.
     """
 
-    def sub(self, a: C, b: C) -> C:
-        r"""Vector difference $a - b = a + (-b)$."""
-        return self.add(a, self.neg(b))
+    ...
 
 
 @runtime_checkable
 class Bialgebra(
     HasScale[R, C],
     HasZero[C],
-    HasAdd[C],
     HasNeg[C],
     HasOne[C],
     HasMul[C],
     HasCoproduct[C],
     HasCounit[R, C],
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     Protocol[R, C],
 ):
@@ -98,22 +100,19 @@ class Bialgebra(
     def is_associative(self) -> Literal[True]:
         return True
 
-    def sub(self, a: C, b: C) -> C:
-        r"""Vector difference $a - b = a + (-b)$."""
-        return self.add(a, self.neg(b))
-
 
 @runtime_checkable
 class HopfAlgebra(
     HasScale[R, C],
     HasZero[C],
-    HasAdd[C],
     HasNeg[C],
     HasOne[C],
     HasMul[C],
     HasCoproduct[C],
     HasCounit[R, C],
     HasAntipode[C],
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     Protocol[R, C],
 ):
@@ -126,10 +125,6 @@ class HopfAlgebra(
     @property
     def is_associative(self) -> Literal[True]:
         return True
-
-    def sub(self, a: C, b: C) -> C:
-        r"""Vector difference $a - b = a + (-b)$."""
-        return self.add(a, self.neg(b))
 
 
 class GroupHopfAlgebra(MonoidAlgebra[Any, T], HopfAlgebra[T, SparseVector[Any, T]], Generic[T]):
@@ -254,6 +249,8 @@ class Semibialgebra(
     HasMul[V],
     HasCoproduct[V],
     HasCounit[Any, V],
+    LawAddAssociative,
+    LawAddCommutative,
     LawIdempotent,
     Protocol[V],
 ):
@@ -288,6 +285,8 @@ class KleeneHopfBialgebra(
     HasCoproduct[V],
     HasCounit[Any, V],
     HasConvStar[V],
+    LawAddAssociative,
+    LawAddCommutative,
     LawIdempotent,
     Protocol[V],
 ):

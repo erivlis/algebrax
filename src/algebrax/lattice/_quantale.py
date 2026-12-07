@@ -35,6 +35,8 @@ from algebrax.algebra._mixins import (
     HasPlus,
     HasStar,
     HasZero,
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     LawFlexible,
     LawIdempotent,
@@ -458,6 +460,8 @@ class FiniteUnitalQuantale(
     HasAdd[T],
     HasStar[T],
     HasPlus[T],
+    LawAddAssociative,
+    LawAddCommutative,
     LawIdempotent,
 ):
     r"""Finite associative unital quantale $(Q, \bigvee, \cdot, \mathbf{1}, \backslash, /, ^*)$ and action algebra.
@@ -535,6 +539,8 @@ class FiniteUnitalNonAssocQuantale(
     HasAdd[T],
     HasStar[T],
     HasPlus[T],
+    LawAddAssociative,
+    LawAddCommutative,
     LawIdempotent,
 ):
     r"""Finite unital quantale whose product need not be associative.

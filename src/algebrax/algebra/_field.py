@@ -12,13 +12,12 @@ from fractions import Fraction
 from typing import Literal, Protocol, TypeVar, runtime_checkable
 
 from algebrax.algebra._mixins import (
-    HasAdd,
     HasInv,
-    HasMul,
     HasNeg,
     HasOne,
-    HasZero,
     HasZeroPred,
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     LawCommutative,
 )
@@ -29,13 +28,12 @@ V = TypeVar('V')
 
 @runtime_checkable
 class Field(
-    HasZero[V],
     HasZeroPred[V],
-    HasAdd[V],
     HasNeg[V],
     HasOne[V],
-    HasMul[V],
     HasInv[V],
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     LawCommutative,
     Protocol,
@@ -50,13 +48,13 @@ class Field(
         with $a \cdot b = b \cdot a$
 
     Operations:
-        - `zero`: Additive neutral element (`HasZero[V]`).
+        - `zero`: Additive neutral element (`HasZero[V]` via `HasZeroPred[V]`).
         - `is_zero(a)`: Test whether $a == \mathbf{0}$ (`HasZeroPred[V]`).
-        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]`).
+        - `add(a, b)`: Commutative, associative addition (`HasAdd[V]` via `HasNeg[V]`).
         - `neg(a)`: Additive inverse $-a$ (`HasNeg[V]`).
         - `sub(a, b)`: Derived difference $a - b = a + (-b)$ (`HasNeg[V]`).
         - `one`: Multiplicative identity element (`HasOne[V]`).
-        - `mul(a, b)`: Commutative, associative multiplication (`HasMul[V]`).
+        - `mul(a, b)`: Commutative, associative multiplication (`HasMul[V]` via `HasInv[V]`).
         - `inv(a)`: Multiplicative inverse $a^{-1}$ for $a \ne \mathbf{0}$ (`HasInv[V]`).
         - `div(a, b)`: Derived quotient $a \cdot b^{-1}$ for $b \ne \mathbf{0}$ (`HasInv[V]`).
 

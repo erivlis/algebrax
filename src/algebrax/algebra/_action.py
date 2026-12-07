@@ -23,6 +23,8 @@ from algebrax.algebra._mixins import (
     HasResiduals,
     HasStar,
     HasZero,
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
     LawIdempotent,
 )
@@ -40,8 +42,10 @@ class ActionAlgebra(
     HasStar[V],
     HasPlus[V],
     HasResiduals[V],
-    LawIdempotent,
+    LawAddAssociative,
+    LawAddCommutative,
     LawAssociative,
+    LawIdempotent,
     Protocol,
 ):
     r"""An Action Algebra $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^*, \backslash, / \rangle$.

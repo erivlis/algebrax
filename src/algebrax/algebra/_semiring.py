@@ -22,6 +22,9 @@ from algebrax.algebra._mixins import (
     HasPlus,
     HasStar,
     HasZero,
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
     LawCommutative,
     LawIdempotent,
 )
@@ -181,7 +184,17 @@ Semiring.__protocol_attrs__ = frozenset({'zero', 'one', 'add', 'mul'})
 
 
 @runtime_checkable
-class CommSemiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], LawCommutative, Protocol):
+class CommSemiring(
+    HasZero[V],
+    HasAdd[V],
+    HasOne[V],
+    HasMul[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    LawCommutative,
+    Protocol,
+):
     r"""A commutative semiring $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot \rangle$ with $a \cdot b = b \cdot a$.
 
     Algebraic Signature:
@@ -200,7 +213,18 @@ class CommSemiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], LawCommutative, 
 
 
 @runtime_checkable
-class StarSemiring(HasZero[V], HasAdd[V], HasOne[V], HasMul[V], HasStar[V], HasPlus[V], Protocol):
+class StarSemiring(
+    HasZero[V],
+    HasAdd[V],
+    HasOne[V],
+    HasMul[V],
+    HasStar[V],
+    HasPlus[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
+    Protocol,
+):
     r"""A Star Semiring (Closed / Conway Semiring) $\langle V, \mathbf{0}, +, \mathbf{1}, \cdot, ^* \rangle$.
 
     Equipped with a unary Kleene star closure operation $*: V \to V$ satisfying:
@@ -239,6 +263,9 @@ class KleeneAlgebra(
     HasMul[V],
     HasStar[V],
     HasPlus[V],
+    LawAddAssociative,
+    LawAddCommutative,
+    LawAssociative,
     LawIdempotent,
     Protocol,
 ):
