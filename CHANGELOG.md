@@ -1,3 +1,17 @@
+## v0.20.0 (2026-12-08)
+
+### Feat
+
+- add lazy GraphBLAS matrix and vector converters
+
+### Refactor
+
+- tighten mixin hierarchy and add missing law mixins
+
+### Perf
+
+- add SuiteSparse:GraphBLAS semiring and converter benchmarks
+
 ## v0.19.0 (2026-12-06)
 
 ### Feat
