@@ -77,12 +77,14 @@ test = [
     "scipy",
     "sympy",
     "z3-solver>=5.3.1.0",
+    "python-graphblas[default]; python_version < '3.15'",
 ]
 benchmark = [
     "pytest-benchmark>=4.0.0",
     "pytest-codspeed>=3.0.0",
     "hypothesis>=6.165.1",
     "numpy",
+    "python-graphblas[default]; python_version < '3.15'",
 ]
 
 

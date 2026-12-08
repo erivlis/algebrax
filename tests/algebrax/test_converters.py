@@ -401,3 +401,201 @@ def test_to_scipy_and_from_scipy_validation_and_empty_format():
     with pytest.raises(TypeError):
         from_scipy([[1.0, 0.0], [0.0, 1.0]])
 
+
+def test_to_graphblas_and_from_graphblas_dtypes_and_structural_sparsity():
+    """Verify GraphBLAS matrix dtype inference, structural 0.0 preservation, and semiring-aware pruning."""
+    import math
+
+    gb = pytest.importorskip('graphblas')
+
+    from algebrax.converters import from_graphblas, to_graphblas
+    from algebrax.semiring import ArcticSemiring, BooleanSemiring, StandardSemiring, TropicalSemiring
+
+    # FP64 with explicit 0.0 (preserved structurally by default)
+    mat_fp64 = {0: {0: 0.0, 2: 3.5}, 2: {1: -2.0}}
+    gb_fp64 = to_graphblas(mat_fp64)
+    assert gb_fp64.dtype == gb.dtypes.FP64
+    assert gb_fp64.shape == (3, 3)
+    assert gb_fp64.nvals == 3
+    assert from_graphblas(gb_fp64) == mat_fp64
+    assert from_graphblas(gb_fp64, prune_zeros=True) == {0: {2: 3.5}, 2: {1: -2.0}}
+    assert from_graphblas(gb_fp64, semiring=StandardSemiring()) == {0: {2: 3.5}, 2: {1: -2.0}}
+
+    # Semiring-aware pruning: Tropical keeps 0.0 and prunes +inf (instance, class, and string alias)
+    gb_trop = to_graphblas({0: {0: 0.0, 1: math.inf, 2: 4.0}})
+    assert from_graphblas(gb_trop, semiring=TropicalSemiring()) == {0: {0: 0.0, 2: 4.0}}
+    assert from_graphblas(gb_trop, semiring=TropicalSemiring) == {0: {0: 0.0, 2: 4.0}}
+    assert from_graphblas(gb_trop, semiring='tropical') == {0: {0: 0.0, 2: 4.0}}
+    with pytest.raises(ValueError, match='not both'):
+        from_graphblas(gb_trop, semiring=TropicalSemiring(), prune_zeros=True)
+
+    gb_arc = to_graphblas({0: {0: 0.0, 1: -math.inf, 2: -1.5}})
+    assert from_graphblas(gb_arc, semiring=ArcticSemiring()) == {0: {0: 0.0, 2: -1.5}}
+
+    # INT64 inference and explicit dtype override
+    mat_int = {0: {1: 7}, 1: {0: -3}}
+    gb_int = to_graphblas(mat_int)
+    assert gb_int.dtype == gb.dtypes.INT64
+    assert from_graphblas(gb_int) == mat_int
+    assert to_graphblas(mat_int, dtype='FP64').dtype == gb.dtypes.FP64
+
+    # BOOL inference and BooleanSemiring pruning
+    mat_bool = {0: {0: True, 1: False}, 1: {1: True}}
+    gb_bool = to_graphblas(mat_bool)
+    assert gb_bool.dtype == gb.dtypes.BOOL
+    assert from_graphblas(gb_bool) == mat_bool
+    assert from_graphblas(gb_bool, semiring=BooleanSemiring()) == {0: {0: True}, 1: {1: True}}
+
+    # FC64 complex inference
+    mat_complex = {0: {1: 1.0 + 2.0j}, 1: {0: -3.0j}}
+    gb_complex = to_graphblas(mat_complex)
+    assert gb_complex.dtype == gb.dtypes.FC64
+    assert from_graphblas(gb_complex) == mat_complex
+
+
+def test_to_graphblas_validation_keys_and_empty():
+    """Verify to_graphblas/from_graphblas validation, return_keys=True, explicit shape, and empty matrices."""
+    gb = pytest.importorskip('graphblas')
+
+    from algebrax.converters import from_graphblas, to_graphblas
+
+    with pytest.raises(ValueError):
+        to_graphblas({-1: {0: 1.0}})
+    with pytest.raises(ValueError):
+        to_graphblas({0: {True: 1.0}})
+    with pytest.raises(ValueError):
+        to_graphblas({'u': {'v': 1.0}})
+    with pytest.raises(ValueError):
+        to_graphblas({}, shape=(-1, 2))
+    with pytest.raises(ValueError):
+        to_graphblas({}, shape=(1, 2, 3))  # type: ignore[arg-type]
+
+    # Empty matrices
+    empty = to_graphblas({})
+    assert empty.shape == (0, 0)
+    assert empty.dtype == gb.dtypes.FP64
+    assert from_graphblas(empty) == {}
+    assert to_graphblas({2: {}}).shape == (0, 0)
+
+    empty_shaped = to_graphblas({}, shape=(2, 3), dtype='BOOL')
+    assert empty_shaped.shape == (2, 3)
+    assert empty_shaped.dtype == gb.dtypes.BOOL
+    assert empty_shaped.nvals == 0
+
+    # Explicit shape bounds clip out-of-range entries (matching to_scipy)
+    clipped = to_graphblas({0: {0: 1.0, 3: 5.0}, 2: {0: 2.0}}, shape=(2, 2))
+    assert clipped.shape == (2, 2)
+    assert from_graphblas(clipped) == {0: {0: 1.0}}
+
+    # return_keys=True with string/tuple keys
+    labeled = {('v1', 1): {'b': 3.0}, ('v0', 0): {'a': 0.0, 'b': 2.0}}
+    gb_mat, row_keys, col_keys = to_graphblas(labeled, return_keys=True)
+    assert row_keys == [('v0', 0), ('v1', 1)]
+    assert col_keys == ['a', 'b']
+    assert gb_mat.shape == (2, 2)
+    assert from_graphblas(gb_mat) == {0: {0: 0.0, 1: 2.0}, 1: {1: 3.0}}
+
+    gb_empty, rk_e, ck_e = to_graphblas({}, return_keys=True)
+    assert gb_empty.shape == (0, 0)
+    assert rk_e == []
+    assert ck_e == []
+
+    with pytest.raises(ValueError, match='discovered key dimensions'):
+        to_graphblas(labeled, shape=(1, 2), return_keys=True)
+
+    # from_graphblas rejects non-Matrix objects
+    with pytest.raises(TypeError):
+        from_graphblas([[1.0, 0.0], [0.0, 1.0]])
+    with pytest.raises(TypeError):
+        from_graphblas(gb.Vector(gb.dtypes.FP64, size=2))
+
+
+def test_to_graphblas_vector_and_from_graphblas_vector():
+    """Verify GraphBLAS 1D vector bridges across dtypes, structural sparsity, keys, and validation."""
+    import math
+
+    gb = pytest.importorskip('graphblas')
+
+    from algebrax.converters import from_graphblas_vector, to_graphblas_vector
+    from algebrax.semiring import BooleanSemiring, TropicalSemiring
+
+    # FP64 structural sparsity & pruning (including string semiring alias and conflicting-flag guard)
+    vec_fp64 = {0: 0.0, 3: 4.5, 5: math.inf}
+    gb_v = to_graphblas_vector(vec_fp64)
+    assert gb_v.dtype == gb.dtypes.FP64
+    assert gb_v.size == 6
+    assert from_graphblas_vector(gb_v) == vec_fp64
+    assert from_graphblas_vector(gb_v, semiring=TropicalSemiring()) == {0: 0.0, 3: 4.5}
+    assert from_graphblas_vector(gb_v, semiring='tropical') == {0: 0.0, 3: 4.5}
+    assert from_graphblas_vector(gb_v, prune_zeros=True) == {3: 4.5, 5: math.inf}
+    with pytest.raises(ValueError, match='not both'):
+        from_graphblas_vector(gb_v, semiring='tropical', prune_zeros=True)
+
+    # INT64, BOOL, FC64 inference
+    assert to_graphblas_vector({0: 1, 2: -4}).dtype == gb.dtypes.INT64
+    gb_b = to_graphblas_vector({0: True, 1: False})
+    assert gb_b.dtype == gb.dtypes.BOOL
+    assert from_graphblas_vector(gb_b, semiring=BooleanSemiring()) == {0: True}
+    assert from_graphblas_vector(to_graphblas_vector({1: 2.0 - 1.0j})) == {1: 2.0 - 1.0j}
+
+    # Empty vector & explicit size
+    empty_v = to_graphblas_vector({}, size=4, dtype='INT64')
+    assert empty_v.size == 4
+    assert empty_v.dtype == gb.dtypes.INT64
+    assert from_graphblas_vector(empty_v) == {}
+
+    # return_keys=True
+    labeled_v = {'z': 0.0, 'a': 2.5}
+    gb_lv, keys = to_graphblas_vector(labeled_v, return_keys=True)
+    assert keys == ['a', 'z']
+    assert from_graphblas_vector(gb_lv) == {0: 2.5, 1: 0.0}
+    with pytest.raises(ValueError, match='discovered key count'):
+        to_graphblas_vector(labeled_v, size=5, return_keys=True)
+
+    # Validation errors
+    with pytest.raises(ValueError):
+        to_graphblas_vector({-1: 1.0})
+    with pytest.raises(ValueError):
+        to_graphblas_vector({True: 1.0})
+    with pytest.raises(ValueError):
+        to_graphblas_vector({'a': 1.0})
+    with pytest.raises(ValueError):
+        to_graphblas_vector({}, size=-2)
+    with pytest.raises(ValueError):
+        to_graphblas_vector({}, size=True)
+    with pytest.raises(TypeError):
+        from_graphblas_vector([1.0, 2.0])
+    with pytest.raises(TypeError):
+        from_graphblas_vector(gb.Matrix(gb.dtypes.FP64, nrows=2, ncols=2))
+
+
+def test_graphblas_converters_missing_dependency_error(monkeypatch):
+    """All four GraphBLAS converters raise actionable ImportError when python-graphblas is absent."""
+    import sys
+
+    from algebrax.converters import (
+        from_graphblas,
+        from_graphblas_vector,
+        to_graphblas,
+        to_graphblas_vector,
+    )
+
+    monkeypatch.setitem(sys.modules, 'graphblas', None)
+    for fn in (to_graphblas, from_graphblas, to_graphblas_vector, from_graphblas_vector):
+        with pytest.raises(ImportError, match='python-graphblas'):
+            fn({})
+
+
+def test_graphblas_import_is_strictly_lazy():
+    """Importing algebrax and algebrax.converters must not eagerly import graphblas."""
+    import subprocess
+    import sys
+
+    code = (
+        'import sys, algebrax, algebrax.converters; '
+        "assert 'graphblas' not in sys.modules, 'graphblas was imported eagerly!'"
+    )
+    proc = subprocess.run([sys.executable, '-c', code], check=False, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+
+

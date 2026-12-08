@@ -3,7 +3,7 @@ A collection of functions for working with dense and sparse representations of v
 matrices, tensors, and related utilities.
 
 This module provides methods to convert between dense and sparse formats for vectors,
-matrices, and tensors, ecosystem bridges for NumPy and SciPy, sampling utilities,
+matrices, and tensors, ecosystem bridges for NumPy, SciPy, and GraphBLAS, sampling utilities,
 key normalization, algebraic zero-pruning, and sparse matrix comparison helpers.
 
 Exported Functions:
@@ -12,6 +12,8 @@ Exported Functions:
 - dense_to_sparse_tensor: Converts a dense tensor to a sparse representation.
 - dense_to_sparse_vector: Converts a dense vector to a sparse representation.
 - flat_to_nested: Converts a flat tuple-keyed mapping into a nested sparse mapping.
+- from_graphblas: Converts a GraphBLAS Matrix to a sparse dictionary matrix preserving structural sparsity.
+- from_graphblas_vector: Converts a GraphBLAS Vector to a sparse dictionary vector preserving structural sparsity.
 - from_numpy: Converts a 2D NumPy ndarray to a pruned sparse dictionary matrix.
 - from_scipy: Converts a SciPy sparse matrix to a pruned sparse dictionary matrix.
 - get_matrix_keys: Extracts canonically sorted row and column keys from a sparse matrix.
@@ -28,6 +30,8 @@ Exported Functions:
 - sparse_to_dense_tensor: Converts a sparse tensor to a dense representation.
 - sparse_to_dense_vector: Converts a sparse vector to a dense representation.
 - sparse_to_grid: Converts a sparse matrix mapping to a 2D dense list using explicit row/column keys.
+- to_graphblas: Converts a sparse matrix to a GraphBLAS Matrix (optionally returning sorted key lists).
+- to_graphblas_vector: Converts a sparse vector to a GraphBLAS Vector (optionally returning sorted key list).
 - to_numpy: Converts a sparse matrix to a 2D NumPy ndarray (optionally returning sorted key lists).
 - to_scipy: Converts a sparse matrix to a SciPy sparse matrix (optionally returning sorted key lists).
 """
@@ -53,6 +57,8 @@ __all__ = [
     'dense_to_sparse_tensor',
     'dense_to_sparse_vector',
     'flat_to_nested',
+    'from_graphblas',
+    'from_graphblas_vector',
     'from_numpy',
     'from_scipy',
     'get_matrix_keys',
@@ -69,6 +75,8 @@ __all__ = [
     'sparse_to_dense_tensor',
     'sparse_to_dense_vector',
     'sparse_to_grid',
+    'to_graphblas',
+    'to_graphblas_vector',
     'to_numpy',
     'to_scipy',
 ]
@@ -922,6 +930,317 @@ def from_scipy(sp_matrix: Any) -> SparseMatrix[int, Any]:
             mat[r_int][c_int] = val_py
 
     return mat
+
+
+def _import_graphblas(func_name: str) -> Any:
+    """Lazily import `graphblas` with an actionable installation hint."""
+    try:
+        import graphblas as gb
+    except ImportError as err:
+        raise ImportError(
+            f"{func_name}() requires python-graphblas. Install with: pip install 'python-graphblas[default]'"
+        ) from err
+    return gb
+
+
+def _resolve_graphblas_dtype(gb: Any, values: Sequence[Any], dtype: Any | None) -> Any:
+    """Resolve an explicit GraphBLAS dtype or infer BOOL / INT64 / FC64 / FP64 from values."""
+    if dtype is not None:
+        return gb.dtypes.lookup_dtype(dtype)
+    if not values:
+        return gb.dtypes.FP64
+    if all(isinstance(v, bool) for v in values):
+        return gb.dtypes.BOOL
+    if all(isinstance(v, int) and not isinstance(v, bool) for v in values):
+        return gb.dtypes.INT64
+    if any(isinstance(v, complex) for v in values):
+        return gb.dtypes.FC64
+    return gb.dtypes.FP64
+
+
+def _validate_vector_size(size: int) -> int:
+    """Validate explicit 1D vector size dimension."""
+    if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+        raise ValueError(f'size must be a non-negative int (not bool), got {size!r}')
+    return size
+
+
+def _resolve_keyed_vector_size(keys: list[Any], size: int | None) -> int:
+    keyed_size = len(keys)
+    if size is None:
+        return keyed_size
+    validated = _validate_vector_size(size)
+    if validated != keyed_size:
+        raise ValueError(
+            f'Explicit size {validated!r} does not match discovered key count {keyed_size!r} when return_keys=True.'
+        )
+    return validated
+
+
+def _resolve_graphblas_zero_predicate(
+    semiring: Any | None,
+    prune_zeros: bool,
+) -> Callable[[Any], bool] | None:
+    """Return the pruning predicate for GraphBLAS extraction, or None to keep all structural entries."""
+    if semiring is not None and prune_zeros:
+        raise ValueError('Specify either semiring or prune_zeros=True, not both.')
+    if semiring is not None:
+        if isinstance(semiring, str):
+            from algebrax.semiring import Semiring
+
+            structure: Any = Semiring.normalize(semiring)
+        elif isinstance(semiring, type):
+            structure = semiring()
+        else:
+            structure = semiring
+        return make_zero_predicate(structure)
+    if prune_zeros:
+        return make_zero_predicate(None)
+    return None
+
+
+def _to_graphblas_with_keys(
+    matrix: SparseMatrix[K, V],
+    shape: tuple[int, int] | None,
+    dtype: Any | None,
+    gb: Any,
+) -> tuple[Any, list[Any], list[Any]]:
+    row_keys, col_keys = get_matrix_keys(matrix)
+    h, w = _resolve_keyed_shape(row_keys, col_keys, shape)
+    row_idx = {r: i for i, r in enumerate(row_keys)}
+    col_idx = {c: j for j, c in enumerate(col_keys)}
+
+    rows: list[int] = []
+    cols: list[int] = []
+    data: list[Any] = []
+    for r, row in matrix.items():
+        ri = row_idx[r]
+        for c, val in row.items():
+            rows.append(ri)
+            cols.append(col_idx[c])
+            data.append(val)
+
+    resolved_dtype = _resolve_graphblas_dtype(gb, data, dtype)
+    if not rows:
+        return gb.Matrix(resolved_dtype, nrows=h, ncols=w), row_keys, col_keys
+    gb_mat = gb.Matrix.from_coo(rows, cols, data, nrows=h, ncols=w, dtype=resolved_dtype)
+    return gb_mat, row_keys, col_keys
+
+
+def to_graphblas(
+    matrix: SparseMatrix[K, V],
+    shape: tuple[int, int] | None = None,
+    dtype: Any | None = None,
+    return_keys: bool = False,
+) -> Any:
+    """Convert a sparse dict matrix to a GraphBLAS Matrix preserving structural sparsity.
+
+    Explicitly stored entries (including ``0.0``) are preserved without zero-filtering so
+    non-zero-identity semirings such as ``TropicalSemiring`` and ``ArcticSemiring`` round-trip
+    faithfully. Requires ``python-graphblas`` to be installed.
+
+    Args:
+        matrix: Sparse dictionary matrix. When ``return_keys=False``, all keys must be
+            non-negative ``int`` (non-``bool``) indices.
+        shape: Optional ``(rows, cols)`` dimensions tuple.
+        dtype: Optional GraphBLAS dtype or name (e.g. ``'FP64'``, ``'INT64'``, ``'BOOL'``,
+            ``'FC64'``). Inferred automatically when ``None``.
+        return_keys: If True, return ``(gb_matrix, row_keys, col_keys)`` for arbitrary keys.
+
+    Returns:
+        A ``graphblas.Matrix`` instance, or ``(gb_matrix, row_keys, col_keys)`` when
+        ``return_keys=True``.
+
+    Raises:
+        ImportError: If ``python-graphblas`` is not installed.
+        ValueError: If keys are negative, ``bool``, or non-``int`` when ``return_keys=False``,
+            or if ``shape`` is invalid.
+    """
+    gb = _import_graphblas('to_graphblas')
+
+    if return_keys:
+        return _to_graphblas_with_keys(matrix, shape, dtype, gb)
+
+    validated_shape = _validate_shape(shape) if shape is not None else None
+    rows: list[int] = []
+    cols: list[int] = []
+    data: list[Any] = []
+    for r, row in matrix.items():
+        ri = _validate_non_negative_int_key(r, 'Row')
+        for c, val in row.items():
+            ci = _validate_non_negative_int_key(c, 'Column')
+            if validated_shape is None or (ri < validated_shape[0] and ci < validated_shape[1]):
+                rows.append(ri)
+                cols.append(ci)
+                data.append(val)
+
+    resolved_dtype = _resolve_graphblas_dtype(gb, data, dtype)
+    if not rows:
+        h, w = validated_shape if validated_shape is not None else (0, 0)
+        return gb.Matrix(resolved_dtype, nrows=h, ncols=w)
+
+    h, w = validated_shape if validated_shape is not None else (max(rows) + 1, max(cols) + 1)
+    return gb.Matrix.from_coo(rows, cols, data, nrows=h, ncols=w, dtype=resolved_dtype)
+
+
+def from_graphblas(
+    gb_matrix: Any,
+    *,
+    semiring: Any | None = None,
+    prune_zeros: bool = False,
+) -> SparseMatrix[int, Any]:
+    """Convert a GraphBLAS Matrix to a sparse dictionary matrix.
+
+    By default (``semiring=None`` and ``prune_zeros=False``), every structurally stored entry
+    is preserved verbatim (including ``0.0``). Pass ``semiring=...`` to prune the active
+    algebraic additive identity (e.g. ``+inf`` for ``TropicalSemiring``), or ``prune_zeros=True``
+    for standard linear algebra ``val == 0`` pruning.
+
+    Requires ``python-graphblas`` to be installed.
+
+    Args:
+        gb_matrix: A ``graphblas.Matrix`` instance.
+        semiring: Optional algebraic structure (instance, class, or catalog name such as
+            ``'tropical'``) whose zero predicate is used to prune additive identity entries.
+        prune_zeros: If True (requires ``semiring is None``), prune entries equal to numeric ``0``.
+
+    Returns:
+        Sparse dictionary matrix ``{r: {c: val}}``.
+
+    Raises:
+        ImportError: If ``python-graphblas`` is not installed.
+        TypeError: If ``gb_matrix`` is not a ``graphblas.Matrix``.
+        ValueError: If both ``semiring`` and ``prune_zeros=True`` are specified.
+    """
+    gb = _import_graphblas('from_graphblas')
+
+    if not isinstance(gb_matrix, gb.Matrix):
+        raise TypeError(f'from_graphblas requires a graphblas.Matrix, got {type(gb_matrix).__name__}')
+
+    is_zero = _resolve_graphblas_zero_predicate(semiring, prune_zeros)
+    rows, cols, vals = gb_matrix.to_coo()
+    mat: dict[int, dict[int, Any]] = {}
+    for r, c, val in zip(rows, cols, vals, strict=True):
+        val_py = val.item() if hasattr(val, 'item') else val
+        if is_zero is not None and is_zero(val_py):
+            continue
+        r_int, c_int = int(r), int(c)
+        if r_int not in mat:
+            mat[r_int] = {}
+        mat[r_int][c_int] = val_py
+
+    return mat
+
+
+def _to_graphblas_vector_with_keys(
+    vector: SparseVector[K, V],
+    size: int | None,
+    dtype: Any | None,
+    gb: Any,
+) -> tuple[Any, list[Any]]:
+    keys = canonical_sort_keys(vector.keys())
+    n = _resolve_keyed_vector_size(keys, size)
+    indices = list(range(len(keys)))
+    data = [vector[k] for k in keys]
+    resolved_dtype = _resolve_graphblas_dtype(gb, data, dtype)
+    if not indices:
+        return gb.Vector(resolved_dtype, size=n), keys
+    gb_vec = gb.Vector.from_coo(indices, data, size=n, dtype=resolved_dtype)
+    return gb_vec, keys
+
+
+def to_graphblas_vector(
+    vector: SparseVector[K, V],
+    size: int | None = None,
+    dtype: Any | None = None,
+    return_keys: bool = False,
+) -> Any:
+    """Convert a sparse dict vector to a GraphBLAS Vector preserving structural sparsity.
+
+    Requires ``python-graphblas`` to be installed.
+
+    Args:
+        vector: Sparse dictionary vector. When ``return_keys=False``, all keys must be
+            non-negative ``int`` (non-``bool``) indices.
+        size: Optional 1D vector size.
+        dtype: Optional GraphBLAS dtype or name (e.g. ``'FP64'``, ``'INT64'``, ``'BOOL'``,
+            ``'FC64'``). Inferred automatically when ``None``.
+        return_keys: If True, return ``(gb_vector, keys)`` for arbitrary keys.
+
+    Returns:
+        A ``graphblas.Vector`` instance, or ``(gb_vector, keys)`` when ``return_keys=True``.
+
+    Raises:
+        ImportError: If ``python-graphblas`` is not installed.
+        ValueError: If keys are negative, ``bool``, or non-``int`` when ``return_keys=False``,
+            or if ``size`` is invalid.
+    """
+    gb = _import_graphblas('to_graphblas_vector')
+
+    if return_keys:
+        return _to_graphblas_vector_with_keys(vector, size, dtype, gb)
+
+    validated_size = _validate_vector_size(size) if size is not None else None
+    indices: list[int] = []
+    data: list[Any] = []
+    for k, val in vector.items():
+        ki = _validate_non_negative_int_key(k, 'Vector')
+        if validated_size is None or ki < validated_size:
+            indices.append(ki)
+            data.append(val)
+
+    resolved_dtype = _resolve_graphblas_dtype(gb, data, dtype)
+    if not indices:
+        n = validated_size if validated_size is not None else 0
+        return gb.Vector(resolved_dtype, size=n)
+
+    n = validated_size if validated_size is not None else max(indices) + 1
+    return gb.Vector.from_coo(indices, data, size=n, dtype=resolved_dtype)
+
+
+def from_graphblas_vector(
+    gb_vector: Any,
+    *,
+    semiring: Any | None = None,
+    prune_zeros: bool = False,
+) -> SparseVector[int, Any]:
+    """Convert a GraphBLAS Vector to a sparse dictionary vector.
+
+    By default (``semiring=None`` and ``prune_zeros=False``), every structurally stored entry
+    is preserved verbatim (including ``0.0``). Pass ``semiring=...`` to prune the active
+    algebraic additive identity, or ``prune_zeros=True`` to prune entries equal to numeric ``0``.
+
+    Requires ``python-graphblas`` to be installed.
+
+    Args:
+        gb_vector: A ``graphblas.Vector`` instance.
+        semiring: Optional algebraic structure (instance, class, or catalog name such as
+            ``'tropical'``) whose zero predicate is used to prune additive identity entries.
+        prune_zeros: If True (requires ``semiring is None``), prune entries equal to numeric ``0``.
+
+    Returns:
+        Sparse dictionary vector ``{idx: val}``.
+
+    Raises:
+        ImportError: If ``python-graphblas`` is not installed.
+        TypeError: If ``gb_vector`` is not a ``graphblas.Vector``.
+        ValueError: If both ``semiring`` and ``prune_zeros=True`` are specified.
+    """
+    gb = _import_graphblas('from_graphblas_vector')
+
+    if not isinstance(gb_vector, gb.Vector):
+        raise TypeError(f'from_graphblas_vector requires a graphblas.Vector, got {type(gb_vector).__name__}')
+
+    is_zero = _resolve_graphblas_zero_predicate(semiring, prune_zeros)
+    indices, vals = gb_vector.to_coo()
+    vec: dict[int, Any] = {}
+    for idx, val in zip(indices, vals, strict=True):
+        val_py = val.item() if hasattr(val, 'item') else val
+        if is_zero is not None and is_zero(val_py):
+            continue
+        vec[int(idx)] = val_py
+
+    return vec
 
 
 # endregion
