@@ -21,7 +21,7 @@ AlgebraX treats native Python `dict` (and `Mapping`) as the canonical sparse car
 - **Sparsity Principle**: Missing keys represent the active algebraic structure's additive identity (`zero`), never hardcoded `0.0` (e.g., `+inf` for `TropicalSemiring`, `-inf` for `ArcticSemiring`).
 
 ### Zero Heavy Core Dependencies
-The core runtime depends solely on Python `>=3.11` and `mappingtools` — zero C/C++ compilation required. Optional bridges (`numpy`, `scipy`, `PIL`) live strictly behind lazy imports in `algebrax.converters` and differential verification tests.
+The core runtime depends solely on Python `>=3.11` and `mappingtools` — zero C/C++ compilation required. Optional bridges (`numpy`, `scipy`, `graphblas`, `PIL`) live strictly behind lazy imports in `algebrax.converters` and differential verification tests.
 
 ### The Law of Flat Protocol Composition
 All algebraic, categorical, and geometric protocols in `algebrax.algebra`, `algebrax.category`, and `algebrax.variety` are **75** `@runtime_checkable` `typing.Protocol` definitions composed flatly from **44 orthogonal atomic operational mixins** (`31` algebraic + `9` categorical + `4` geometric, plus `19` equational `Law*` witnesses) with zero diamond inheritance ([`EP-0005`](../proposals/EP-0005-universal-algebraic-protocol-architecture.md)).
@@ -75,7 +75,7 @@ Mathematical correctness follows a 5-layer verification cascade ([`EP-0003`](../
 
 1. **Runtime Axiom Checkers (`algebrax.verification`)**: Executable law verifiers (`verify_semiring_laws`, `verify_field_laws`, `verify_hopf_algebra_laws`, `verify_groebner_basis_laws`, `verify_tropical_hypersurface_laws`, etc.) plus `verify_structure()` bridge dispatch.
 2. **Property-Based Fuzzing (`hypothesis`)**: Randomized algebraic law stress-testing across domains.
-3. **Differential Oracles (`numpy`, `scipy`, `sympy`)**: Cross-checking exact solvers, Gröbner bases, SVD/QR, homology, and tropical lower/upper convex hulls against independent reference engines.
+3. **Differential Oracles (`numpy`, `scipy`, `sympy`, `networkx`, `graphblas`)**: Cross-checking sparse semiring matrix/vector kernels, exact solvers, Gröbner bases, SVD/QR, homology, posets, matroids, quivers, and tropical lower/upper convex hulls against independent reference engines.
 4. **Probabilistic & Formal Proofs**: Schwartz–Zippel polynomial identity testing and `z3-solver` SMT proofs for semiring/lattice laws.
 5. **Executable Recipes (`nbmake`)**: Every Golden Source script in `recipes/` and its synced `.ipynb` notebook executes end-to-end as an integration test.
 

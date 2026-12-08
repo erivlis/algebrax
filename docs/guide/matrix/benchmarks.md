@@ -74,6 +74,40 @@ print(f'AlgebraX sparse dot execution time (50 runs): {t_algebrax:.4f} s')
 
 ---
 
+### Sparse Semiring Scaling vs. SuiteSparse:GraphBLAS
+
+For workloads over GraphBLAS-native semirings (`TropicalSemiring`, `ArcticSemiring`, `BottleneckSemiring`,
+`MinTimesSemiring`, `ViterbiSemiring`, `BooleanSemiring`, `StandardSemiring`), `algebrax.converters` provides lazy
+bridges (`to_graphblas`, `from_graphblas`) to the compiled C **SuiteSparse:GraphBLAS** engine.
+
+Measured on Python 3.14 (`python-graphblas 2026.11.0`, `suitesparse-graphblas 10.5.2.0`) via the repository benchmark
+suite:
+
+| Workload | Density | AlgebraX Mean | GraphBLAS Mean | Compute Ratio |
+|:---------|:-------:|--------------:|---------------:|--------------:|
+| **Tropical (`60 × 60`, `min_plus`)** | 5% | 206 µs | 86 µs | 2.4× |
+| **Tropical (`60 × 60`, `min_plus`)** | 25% | 3.47 ms | 211 µs | 16.5× |
+| **Tropical (`60 × 60`, `min_plus`)** | 50% | 12.79 ms | 1.56 ms | 8.2× |
+| **Boolean (`100 × 100`, `lor_land`)** | 2% | 178 µs | 92 µs | 1.9× |
+| **Boolean (`100 × 100`, `lor_land`)** | 10% | 2.29 ms | 247 µs | 9.3× |
+| **Boolean (`100 × 100`, `lor_land`)** | 25% | 11.46 ms | 398 µs | 28.8× |
+
+**Bridge Round-Trip Overhead (`100 × 100`, 5% density):** `to_graphblas` **282 µs** mean · `from_graphblas` **408 µs**
+mean (**~690 µs** combined round-trip).
+
+!!! tip "Amortization Crossover"
+    At ultra-low density ($\le 5\%$) for single-shot multiplies, pure-Python `algebrax.matrix.dot` is **faster
+    end-to-end** than paying the ~690 µs round-trip bridge cost. Offload via `to_graphblas` / `from_graphblas` when
+    density exceeds ~10% or when running multi-step iterative powers and closures inside GraphBLAS.
+
+Reproduce locally with the optional `benchmark` dependency group:
+
+```bash
+uv run --group benchmark pytest benchmarks/test_benchmarks.py -k graphblas --benchmark-only
+```
+
+---
+
 ## Related Recipes & Applications
 
 * [Sparse Tensor Einstein Summation](../../recipes.md) — Multi-index sparsity benchmarks.

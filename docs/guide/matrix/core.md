@@ -87,8 +87,8 @@ print('Laplacian Matrix:', L)
 
 ## Ecosystem Bridges (`algebrax.converters`)
 
-`algebrax.converters` provides lossless bridges between sparse dictionary matrices and **NumPy** / **SciPy** without
-introducing required runtime dependencies:
+`algebrax.converters` provides lossless bridges between sparse dictionary matrices and **NumPy**, **SciPy**, and
+**SuiteSparse:GraphBLAS** without introducing required runtime dependencies:
 
 - **`to_numpy(matrix, shape=..., return_keys=False)`** and **`to_scipy(matrix, format='csr', shape=..., return_keys=False)`**:
   - When `return_keys=False` (default), row and column keys must be **non-negative integers** (negative integers,
@@ -100,16 +100,28 @@ introducing required runtime dependencies:
 - **`from_numpy(arr)`** and **`from_scipy(sp_matrix)`**:
   - Raise `TypeError` when given non-`numpy.ndarray` / non-`scipy.sparse` inputs, and `from_numpy` raises `ValueError`
     when given an array whose dimensionality is not 2D.
+- **`to_graphblas(matrix, shape=..., dtype=..., return_keys=False)`**, **`from_graphblas(gb_matrix, *, semiring=..., prune_zeros=False)`**,
+  **`to_graphblas_vector(...)`**, and **`from_graphblas_vector(...)`**:
+  - Lazily import `graphblas` on call, infer `BOOL`/`INT64`/`FC64`/`FP64` dtypes automatically, and preserve
+    **structural sparsity verbatim** (keeping explicit `0.0` entries intact for `TropicalSemiring` and `ArcticSemiring`
+    unless `semiring=...` or `prune_zeros=True` is requested).
 - **`prune_sparse(matrix, tol=1e-12)`**, **`prune_sparse_vector(vector, tol=1e-12)`**, and
   **`sparse_matrices_equal(a, b, tol=1e-12)`**:
   - Canonical Layer-1 sparse zero-pruning and `NaN`-strict matrix equality helpers shared across the library.
 
 ```python
-from algebrax.converters import to_numpy, to_scipy
+from algebrax.converters import from_graphblas, to_graphblas, to_numpy, to_scipy
+from algebrax.semiring import TropicalSemiring
 
 # Arbitrary hashable keys -> dense NumPy or SciPy sparse matrix with key maps
 labeled = {'node_A': {'node_B': 2.0}, 'node_B': {'node_A': 2.0}}
 arr, row_keys, col_keys = to_numpy(labeled, return_keys=True)
 sp_csc, _, _ = to_scipy(labeled, format='csc', return_keys=True)
+
+# Structural-sparsity-preserving GraphBLAS round-trip (keeps explicit 0.0 weights)
+trop_adj = {0: {1: 0.0, 2: 3.5}, 1: {2: 1.0}}
+gb_mat = to_graphblas(trop_adj, shape=(3, 3))
+roundtrip = from_graphblas(gb_mat, semiring=TropicalSemiring())
 ```
+
 

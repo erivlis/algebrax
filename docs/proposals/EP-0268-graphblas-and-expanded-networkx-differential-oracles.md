@@ -2,7 +2,7 @@
 title: "EP-0268: GraphBLAS Bridges, Semiring Oracles, Benchmarks & Expanded NetworkX Verification"
 description: "Add lazy python-graphblas converters in algebrax.converters, SuiteSparse:GraphBLAS semiring differential oracles and scaling benchmarks, and expanded NetworkX differential verification for finite posets, graphic matroids, and finite quivers."
 icon: lucide/shield-check
-status: draft
+status: final
 ---
 
 # EP-0268: GraphBLAS Bridges, Semiring Oracles, Benchmarks & Expanded NetworkX Verification
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                         |
 | **Sponsor**       | Core Maintainers                                                                                    |
 | **Delegate**      | 🔬 Karl Popper (Falsifiability), ⚡ Claude Shannon (Sparsity) & 🧪 Francis Bacon (Empiricism)       |
-| **Status**        | Draft                                                                                               |
+| **Status**        | Final                                                                                               |
 | **Type**          | Standards Track                                                                                     |
 | **Created**       | 2026-12-04                                                                                          |
-| **Updated**       | 2026-12-04                                                                                          |
+| **Updated**       | 2026-12-08                                                                                          |
 | **Replaces**      | —                                                                                                   |
 | **Superseded-By** | —                                                                                                   |
 
@@ -259,15 +259,15 @@ Purely additive public lazy converters in `algebrax.converters`, optional `[depe
 
 ## Reference Implementation
 
-Target files to add or update upon acceptance:
+Implemented across:
 - `pyproject.toml` (`[dependency-groups].test` and `[dependency-groups].benchmark`)
 - `src/algebrax/converters.py` (`to_graphblas`, `from_graphblas`, `to_graphblas_vector`, `from_graphblas_vector`)
-- `tests/algebrax/test_converters.py` (unit tests for GraphBLAS matrix & vector converters)
+- `tests/algebrax/test_converters.py` (unit tests for GraphBLAS matrix & vector converters and lazy-import isolation)
 - `tests/verifications/conftest.py` (`HAS_GRAPHBLAS`, `requires_graphblas`)
-- `tests/verifications/differential/test_semiring_graphblas.py` *(new)*
-- `tests/verifications/differential/test_posets_and_matroids.py` *(new)*
+- `tests/verifications/differential/test_semiring_graphblas.py`
+- `tests/verifications/differential/test_posets_and_matroids.py`
 - `benchmarks/test_benchmarks.py` (Tropical/Boolean GraphBLAS baselines & converter round-trip benchmark)
-- `docs/verification.md`, `docs/guide/matrix/benchmarks.md`, `docs/development/architecture.md`, and `docs/proposals/EP-0003-axiomatic-verification-and-property-based-testing.md`
+- `docs/verification.md`, `docs/guide/matrix/benchmarks.md`, `docs/guide/matrix/core.md`, `docs/development/architecture.md`, and `docs/proposals/EP-0003-axiomatic-verification-and-property-based-testing.md`
 
 ---
 
@@ -295,6 +295,8 @@ Target files to add or update upon acceptance:
 
 ## Change Log
 
+* **2026-12-08:**
+  * Promoted to **Final**: Implemented lazy GraphBLAS matrix/vector bridges (`to_graphblas`, `from_graphblas`, `to_graphblas_vector`, `from_graphblas_vector`) in `src/algebrax/converters.py` with unit and lazy-import isolation tests; wired `python-graphblas[default]` (verified on Python 3.14 with `suitesparse-graphblas 10.5.2.0`) into `[dependency-groups].test` and `[dependency-groups].benchmark`; landed `test_semiring_graphblas.py` (all 7 native GraphBLAS semirings + Hypothesis fuzzing) and `test_posets_and_matroids.py` (FinitePoset, graphic_matroid, FiniteQuiver vs NetworkX); added SuiteSparse:GraphBLAS scaling and bridge-overhead benchmarks and documented measured results across `docs/guide/matrix/benchmarks.md`, `docs/guide/matrix/core.md`, `docs/verification.md`, `docs/development/architecture.md`, and `EP-0003`.
 * **2026-12-04 (Rev 2):**
   * Resolved Open Questions Q1 and Q2 affirmatively: expanded Specification, Acceptance Criteria, Documentation Plan, and Reference Implementation to include public lazy GraphBLAS matrix/vector converters in `src/algebrax/converters.py` and SuiteSparse:GraphBLAS sparse semiring scaling benchmarks in `benchmarks/test_benchmarks.py`.
 * **2026-12-04:**

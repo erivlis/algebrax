@@ -17,7 +17,7 @@ status: active
 | **Status**        | Active                                                                                                |
 | **Type**          | Standards Track                                                                                       |
 | **Created**       | 2026-11-12                                                                                            |
-| **Updated**       | 2026-11-29                                                                                            |
+| **Updated**       | 2026-12-08                                                                                            |
 | **Replaces**      | [EP-0131](EP-0131-algebraic-law-verification.md), [EP-0180](EP-0180-multi-layered-verification-suite.md) |
 | **Superseded-By** | —                                                                                                     |
 
@@ -145,7 +145,9 @@ tests/
     │   ├── test_representations.py                       # Character tables, CG, Molien, U_q(sl_2), quivers vs SymPy/SciPy
     │   ├── test_polynomials_and_varieties.py             # Polynomials, autodiff, Gröbner, varieties vs SymPy
     │   ├── test_topology.py                              # Homology, Hodge, Stokes, Helmholtz-Hodge, persistence, cohomology
-    │   └── test_probability_and_discrete.py              # Information theory, moments, Bayes/Markov, automata, metrics
+    │   ├── test_probability_and_discrete.py              # Information theory, moments, Bayes/Markov, automata, metrics
+    │   ├── test_semiring_graphblas.py                    # Sparse semiring mxm/mxv/vxm/inner/add/power/closure vs GraphBLAS
+    │   └── test_posets_and_matroids.py                   # FinitePoset, graphic_matroid, and FiniteQuiver vs NetworkX
     ├── mms/                                              # Method of Manufactured Solutions & categorical laws
     │   ├── test_sheaves_and_geometry.py                  # Sheaf harmonic extension, connections, K-theory, Langlands/p-adic
     │   └── test_categories_and_algebra.py                # Kleisli/Kan, lattices, tries, MatrixCategory, Lawvere, quotients
