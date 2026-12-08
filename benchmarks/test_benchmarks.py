@@ -218,3 +218,65 @@ def test_benchmark_trie_insertion(benchmark):
 
 
 # endregion
+
+
+# region GraphBLAS Benchmarks
+
+
+@pytest.mark.benchmark(group='matrix-dot-tropical-vs-graphblas')
+@pytest.mark.parametrize('implementation', ['algebrax', 'graphblas'])
+@pytest.mark.parametrize('density', [0.05, 0.25, 0.50])
+def test_benchmark_matrix_dot_tropical_vs_graphblas(benchmark, implementation: str, density: float):
+    m_a = sparse_matrix(60, 60, density, seed=1)
+    m_b = sparse_matrix(60, 60, density, seed=2)
+
+    if implementation == 'algebrax':
+        trop = ax.semiring.TropicalSemiring()
+        result = benchmark(ax.matrix.dot, m_a, m_b, semiring=trop)
+        assert result is not None
+    else:
+        gb = pytest.importorskip('graphblas')
+        a_gb = ax.converters.to_graphblas(m_a, shape=(60, 60), dtype=gb.dtypes.FP64)
+        b_gb = ax.converters.to_graphblas(m_b, shape=(60, 60), dtype=gb.dtypes.FP64)
+        result = benchmark(lambda: a_gb.mxm(b_gb, gb.semiring.min_plus).new())
+        assert result is not None
+
+
+@pytest.mark.benchmark(group='matrix-dot-boolean-vs-graphblas')
+@pytest.mark.parametrize('implementation', ['algebrax', 'graphblas'])
+@pytest.mark.parametrize('density', [0.02, 0.10, 0.25])
+def test_benchmark_matrix_dot_boolean_vs_graphblas(benchmark, implementation: str, density: float):
+    raw_a = sparse_matrix(100, 100, density, seed=1)
+    raw_b = sparse_matrix(100, 100, density, seed=2)
+    m_a = {r: dict.fromkeys(row, True) for r, row in raw_a.items()}
+    m_b = {r: dict.fromkeys(row, True) for r, row in raw_b.items()}
+
+    if implementation == 'algebrax':
+        bool_sr = ax.semiring.BooleanSemiring()
+        result = benchmark(ax.matrix.dot, m_a, m_b, semiring=bool_sr)
+        assert result is not None
+    else:
+        gb = pytest.importorskip('graphblas')
+        a_gb = ax.converters.to_graphblas(m_a, shape=(100, 100), dtype=gb.dtypes.BOOL)
+        b_gb = ax.converters.to_graphblas(m_b, shape=(100, 100), dtype=gb.dtypes.BOOL)
+        result = benchmark(lambda: a_gb.mxm(b_gb, gb.semiring.lor_land).new())
+        assert result is not None
+
+
+@pytest.mark.benchmark(group='converters-graphblas')
+@pytest.mark.parametrize('direction', ['to_graphblas', 'from_graphblas'])
+def test_benchmark_converters_graphblas_roundtrip(benchmark, direction: str):
+    gb = pytest.importorskip('graphblas')
+    m_a = sparse_matrix(100, 100, 0.05, seed=1)
+
+    if direction == 'to_graphblas':
+        result = benchmark(ax.converters.to_graphblas, m_a, shape=(100, 100), dtype=gb.dtypes.FP64)
+        assert result.nvals > 0
+    else:
+        a_gb = ax.converters.to_graphblas(m_a, shape=(100, 100), dtype=gb.dtypes.FP64)
+        result = benchmark(ax.converters.from_graphblas, a_gb)
+        assert len(result) > 0
+
+
+# endregion
+
