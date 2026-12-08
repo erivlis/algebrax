@@ -15,12 +15,16 @@ HAS_NETWORKX = importlib.util.find_spec('networkx') is not None
 HAS_SYMPY = importlib.util.find_spec('sympy') is not None
 HAS_Z3 = importlib.util.find_spec('z3') is not None
 HAS_HYPOTHESIS = importlib.util.find_spec('hypothesis') is not None
+HAS_GRAPHBLAS = importlib.util.find_spec('graphblas') is not None
 
 
 def pytest_configure(config: Any) -> None:
     """Register custom markers for the verification suite."""
     config.addinivalue_line('markers', 'verification: Part of the multi-layered verification suite')
-    config.addinivalue_line('markers', 'differential: Cross-library differential tests (NumPy/SciPy/NetworkX)')
+    config.addinivalue_line(
+        'markers',
+        'differential: Cross-library differential tests (NumPy/SciPy/NetworkX/SymPy/GraphBLAS)',
+    )
     config.addinivalue_line('markers', 'axiomatic: Property-based testing of algebraic axioms via Hypothesis')
     config.addinivalue_line('markers', 'metamorphic: Metamorphic invariant relations and dualities')
     config.addinivalue_line('markers', 'pit: Schwartz-Zippel Polynomial Identity Testing (probabilistic exact)')
@@ -63,3 +67,10 @@ def requires_z3() -> None:
     """Skip test if Z3 is not available."""
     if not HAS_Z3:
         pytest.skip('Z3 solver is required for this SMT formal verification test')
+
+
+@pytest.fixture
+def requires_graphblas() -> None:
+    """Skip test if python-graphblas is not available."""
+    if not HAS_GRAPHBLAS:
+        pytest.skip('python-graphblas is required for this differential test')
