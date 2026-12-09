@@ -10,6 +10,7 @@ symmetry of matrix construction/deconstruction:
 """
 
 import math
+from collections.abc import Sequence
 from typing import Any
 
 from algebrax.algebra._field import Field
@@ -597,6 +598,8 @@ def solve_triangular(
     *,
     field: Field[V] | None = None,
     lower: bool = True,
+    keys: Sequence[K] | None = None,
+    tol: float = 1e-14,
 ) -> SparseVector[K, V]:
     """Solve triangular linear system L x = b or U x = b via forward/backward substitution.
 
@@ -608,25 +611,42 @@ def solve_triangular(
         rhs: Right-hand side sparse vector.
         field: Optional Field typeclass. If None, uses native float arithmetic.
         lower: If True, solves lower-triangular L x = b; if False, solves upper-triangular U x = b.
+        keys: Optional pre-sorted sequence of unique basis keys in ascending triangular order
+            (e.g., from ``canonical_sort_keys`` or ``range(n)``). When provided, skips
+            $O(\\mathrm{nnz} + n \\log n)$ key discovery and sorting; traversed forward when
+            ``lower=True`` and in reverse when ``lower=False``.
+        tol: Non-negative finite tolerance for floating-point diagonal singularity checks and
+            solution pruning (used when ``field`` is None; default ``1e-14``).
 
     Returns:
         Solution vector x as a sparse dictionary dict[K, V].
 
     Raises:
-        SingularMatrixError: If any diagonal element on the solve path is zero.
+        TypeError: If ``tol`` is not a real number (or is a ``bool``).
+        ValueError: If ``tol`` is negative or non-finite.
+        SingularMatrixError: If any diagonal element on the solve path is zero (or ``<= tol``).
     """
-    all_keys = canonical_sort_keys(set(matrix.keys()) | set(rhs.keys()) | {k for r in matrix.values() for k in r})
-    if not all_keys:
+    if isinstance(tol, bool) or not isinstance(tol, (int, float)):
+        raise TypeError(f'tol must be a real number, got {tol!r}.')
+    if not math.isfinite(tol) or tol < 0.0:
+        raise ValueError(f'tol must be finite and non-negative, got {tol!r}.')
+
+    ordered_keys: Sequence[K] = (
+        canonical_sort_keys(set(matrix.keys()) | set(rhs.keys()) | {k for r in matrix.values() for k in r})
+        if keys is None
+        else keys
+    )
+    if not ordered_keys:
         return {}
 
-    keys = all_keys if lower else list(reversed(all_keys))
+    solve_order = ordered_keys if lower else reversed(ordered_keys)
 
     if field is None:
         x_float: dict[K, Any] = {}
-        for k in keys:
+        for k in solve_order:
             row = matrix.get(k, {})
             diag = row.get(k, 0.0)
-            if abs(diag) <= 1e-14:
+            if not (abs(diag) > tol):
                 raise SingularMatrixError(f'Singular matrix: zero diagonal element at key {k!r}.')
             s: Any = 0.0
             for col_k, val in row.items():
@@ -634,7 +654,7 @@ def solve_triangular(
                     s += val * x_float[col_k]
             bk = rhs.get(k, 0.0)
             sol_k = (bk - s) / diag
-            if abs(sol_k) > 1e-14:
+            if not (abs(sol_k) <= tol):
                 x_float[k] = sol_k
         return x_float  # type: ignore[return-value]
 
@@ -646,7 +666,7 @@ def solve_triangular(
     div = field.div
 
     x_field: dict[K, V] = {}
-    for k in keys:
+    for k in solve_order:
         row = matrix.get(k, {})
         diag = row.get(k, f_zero)
         if is_zero(diag):

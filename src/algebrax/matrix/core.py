@@ -214,6 +214,33 @@ def commutator(m1: SparseMatrix[K, V], m2: SparseMatrix[K, V]) -> SparseMatrix[K
     return subtract(dot(m1, m2), dot(m2, m1))
 
 
+def _dot_standard(
+    m1: SparseMatrix[K, V],
+    m2: SparseMatrix[K, V],
+) -> SparseMatrix[K, V]:
+    if not m1 or not m2:
+        return {}
+    result: dict[K, dict[K, V]] = {}
+    for r, row1 in m1.items():
+        if not row1:
+            continue
+        new_row: dict[K, Any] = {}
+        for k, val1 in row1.items():
+            row2 = m2.get(k)
+            if row2 is None:
+                continue
+            for c, val2 in row2.items():
+                term = val1 * val2  # type: ignore[operator]
+                if c in new_row:
+                    new_row[c] = new_row[c] + term
+                else:
+                    new_row[c] = term
+        pruned = {c: v for c, v in new_row.items() if v != 0}
+        if pruned:
+            result[r] = pruned
+    return result
+
+
 def dot(
     m1: SparseMatrix[K, V],
     m2: SparseMatrix[K, V],
@@ -233,13 +260,17 @@ def dot(
         A new nested dictionary representing the product.
     """
     if semiring is None:
-        sr = StandardSemiring()
-    elif isinstance(semiring, type):
+        return _dot_standard(m1, m2)
+
+    if isinstance(semiring, type):
         sr = semiring()
     elif hasattr(semiring, 'add') and hasattr(semiring, 'mul'):
         sr = semiring
     else:
         sr = Semiring.normalize(semiring)
+
+    if not m1 or not m2:
+        return {}
 
     sr_add = sr.add
     sr_mul = sr.mul
@@ -248,15 +279,19 @@ def dot(
 
     result = {}
     for r, row1 in m1.items():
+        if not row1:
+            continue
         new_row: dict[K, V] = {}
         for k, val1 in row1.items():
-            if k in m2:
-                for c, val2 in m2[k].items():
-                    term = sr_mul(val1, val2)
-                    if c in new_row:
-                        new_row[c] = sr_add(new_row[c], term)
-                    else:
-                        new_row[c] = term
+            row2 = m2.get(k)
+            if row2 is None:
+                continue
+            for c, val2 in row2.items():
+                term = sr_mul(val1, val2)
+                if c in new_row:
+                    new_row[c] = sr_add(new_row[c], term)
+                else:
+                    new_row[c] = term
         if is_zero_fn is not None:
             new_row = {c: v for c, v in new_row.items() if not is_zero_fn(v)}
         elif zero is not None:
@@ -559,6 +594,31 @@ def mat_vec(
     return result_sr
 
 
+def _copy_pruned_matrix(
+    matrix: SparseMatrix[K, V],
+    sr: Semiring[V] | None,
+) -> SparseMatrix[K, V]:
+    if sr is None:
+        return {
+            r: pruned
+            for r, row in matrix.items()
+            if (pruned := {c: v for c, v in row.items() if v != 0})
+        }
+    zero = sr.zero
+    is_zero_fn = getattr(sr, 'is_zero', None)
+    if is_zero_fn is not None:
+        return {
+            r: pruned
+            for r, row in matrix.items()
+            if (pruned := {c: v for c, v in row.items() if not is_zero_fn(v)})
+        }
+    return {
+        r: pruned
+        for r, row in matrix.items()
+        if (pruned := {c: v for c, v in row.items() if v != zero})
+    }
+
+
 def power(
     matrix: SparseMatrix[K, V],
     n: int,
@@ -579,22 +639,26 @@ def power(
     if n < 0:
         raise ValueError('Exponent must be non-negative.')
 
-    sr = StandardSemiring() if semiring is None else Semiring.normalize(semiring)
+    sr = None if semiring is None else Semiring.normalize(semiring)
 
-    # Identity matrix construction
-    keys = set(matrix.keys()) | {k for row in matrix.values() for k in row}
-    one = sr.one
-    result = {k: {k: one} for k in keys}
+    if n == 0:
+        keys = set(matrix.keys()) | {k for row in matrix.values() for k in row}
+        one: Any = 1.0 if sr is None else sr.one
+        return {k: {k: one} for k in keys}
 
-    base = matrix
+    if n == 1:
+        return _copy_pruned_matrix(matrix, sr)
+
+    result: SparseMatrix[K, V] | None = None
+    base: SparseMatrix[K, V] = matrix
     exp = n
     while exp > 0:
         if exp % 2 == 1:
-            result = dot(result, base, sr)
+            result = base if result is None else dot(result, base, sr)
         exp //= 2
         if exp > 0:
             base = dot(base, base, sr)
-    return result
+    return {} if result is None else result
 
 
 def slice_matrix(
@@ -911,16 +975,30 @@ def _frobenius_inner_semiring(
     m2: SparseMatrix[K, N],
     sr: Semiring[N],
 ) -> N:
+    if not m1 or not m2:
+        return sr.zero
     sr_add = sr.add
     sr_mul = sr.mul
     res = sr.zero
-    for r, row in m1.items():
-        row2 = m2.get(r)
-        if row2 is None:
+    iterate_m1 = len(m1) <= len(m2)
+    outer = m1 if iterate_m1 else m2
+    other = m2 if iterate_m1 else m1
+    for r, row_a in outer.items():
+        row_b = other.get(r)
+        if not row_a or not row_b:
             continue
-        for c, v1 in row.items():
-            if c in row2:
-                res = sr_add(res, sr_mul(v1, row2[c]))
+        if iterate_m1:
+            row1, row2 = row_a, row_b
+        else:
+            row1, row2 = row_b, row_a
+        if len(row1) <= len(row2):
+            for c, v1 in row1.items():
+                if c in row2:
+                    res = sr_add(res, sr_mul(v1, row2[c]))
+        else:
+            for c, v2 in row2.items():
+                if c in row1:
+                    res = sr_add(res, sr_mul(row1[c], v2))
     return res
 
 
@@ -951,15 +1029,32 @@ def frobenius_inner(
     if semiring is not None:
         return _frobenius_inner_semiring(m1, m2, Semiring.normalize(semiring))
 
+    if not m1 or not m2:
+        return 0.0  # type: ignore[return-value]
+
     val: complex = 0.0 + 0.0j
-    for r, row in m1.items():
-        row2 = m2.get(r)
-        if row2 is None:
+    iterate_m1 = len(m1) <= len(m2)
+    outer = m1 if iterate_m1 else m2
+    other = m2 if iterate_m1 else m1
+    for r, row_a in outer.items():
+        row_b = other.get(r)
+        if not row_a or not row_b:
             continue
-        for c, v in row.items():
-            if c in row2:
-                v_conj = v.conjugate() if (conjugate and isinstance(v, complex)) else v
-                val += v_conj * row2[c]
+        if iterate_m1:
+            row1, row2 = row_a, row_b
+        else:
+            row1, row2 = row_b, row_a
+        if len(row1) <= len(row2):
+            for c, v1 in row1.items():
+                if c in row2:
+                    v_conj = v1.conjugate() if (conjugate and isinstance(v1, complex)) else v1
+                    val += v_conj * row2[c]  # type: ignore[operator]
+        else:
+            for c, v2 in row2.items():
+                if c in row1:
+                    v1 = row1[c]
+                    v_conj = v1.conjugate() if (conjugate and isinstance(v1, complex)) else v1
+                    val += v_conj * v2  # type: ignore[operator]
     return val.real if abs(val.imag) < 1e-14 else val  # type: ignore[return-value]
 
 

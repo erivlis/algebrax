@@ -331,3 +331,60 @@ def test_matrix_decompose_phase_85_boundary_regressions() -> None:
     with pytest.raises(SingularMatrixError):
         inv(disjoint)
 
+
+def test_solve_triangular_presorted_keys_and_tol(monkeypatch) -> None:
+    """Verify solve_triangular pre-sorted keys fast path, tol configuration, and validation."""
+    import algebrax.matrix.decompose as decompose_mod
+    from algebrax.algebra import ModularField
+
+    l_mat = {0: {0: 2.0}, 1: {0: 1.0, 1: 3.0}, 2: {0: -1.0, 1: 2.0, 2: 4.0}}
+    u_mat = {0: {0: 2.0, 1: 1.0, 2: -1.0}, 1: {1: 3.0, 2: 2.0}, 2: {2: 4.0}}
+    rhs = {0: 4.0, 1: 8.0, 2: 14.0}
+
+    expected_low = solve_triangular(l_mat, rhs, lower=True)
+    expected_up = solve_triangular(u_mat, rhs, lower=False)
+
+    # Guard that passing pre-sorted keys skips canonical_sort_keys completely
+    def _fail_sort(*args, **kwargs):
+        raise AssertionError('canonical_sort_keys should not be called when keys are provided')
+
+    monkeypatch.setattr(decompose_mod, 'canonical_sort_keys', _fail_sort)
+
+    pre_keys = range(3)
+    assert solve_triangular(l_mat, rhs, lower=True, keys=pre_keys) == expected_low
+    assert solve_triangular(u_mat, rhs, lower=False, keys=pre_keys) == expected_up
+    assert solve_triangular(l_mat, rhs, lower=True, keys=()) == {}
+
+    # Exact Field parity with pre-sorted keys
+    gf7 = ModularField(7)
+    u_gf = {0: {0: 2, 1: 3}, 1: {1: 5}}
+    # 5*5 = 25 = 4 (mod 7); 2*0 + 3*5 = 15 = 1 (mod 7) -> x0 = 0 (pruned)
+    assert solve_triangular(u_gf, {0: 1, 1: 4}, field=gf7, lower=False, keys=(0, 1)) == {1: 5}
+    # 2*5 + 3*5 = 25 = 4 (mod 7) -> x0 = 5, x1 = 5
+    assert solve_triangular(u_gf, {0: 4, 1: 4}, field=gf7, lower=False, keys=(0, 1)) == {0: 5, 1: 5}
+
+    # Configurable tol for diagonal singularity and solution pruning
+    tiny_diag = {0: {0: 1e-13}, 1: {1: 1.0}}
+    with pytest.raises(SingularMatrixError):
+        solve_triangular(tiny_diag, {0: 1e-13, 1: 2.0}, keys=(0, 1), tol=1e-12)
+    sol_tight = solve_triangular(tiny_diag, {0: 1e-13, 1: 2.0}, keys=(0, 1), tol=1e-15)
+    assert math.isclose(sol_tight[0], 1.0, rel_tol=1e-12)
+    assert math.isclose(sol_tight[1], 2.0, rel_tol=1e-12)
+
+    # Solution pruning respects tol
+    assert solve_triangular({0: {0: 1.0}}, {0: 1e-6}, keys=(0,), tol=1e-5) == {}
+    assert solve_triangular({0: {0: 1.0}}, {0: 1e-6}, keys=(0,), tol=1e-9) == {0: 1e-6}
+
+    # NaN diagonal must raise SingularMatrixError
+    with pytest.raises(SingularMatrixError):
+        solve_triangular({0: {0: float('nan')}}, {0: 1.0}, keys=(0,))
+
+    # tol validation
+    for bad_type in (True, False, '1e-12'):
+        with pytest.raises(TypeError, match='tol'):
+            solve_triangular(l_mat, rhs, tol=bad_type)  # type: ignore[arg-type]
+    for bad_val in (-1e-12, float('inf'), float('nan')):
+        with pytest.raises(ValueError, match='tol'):
+            solve_triangular(l_mat, rhs, tol=bad_val)
+
+

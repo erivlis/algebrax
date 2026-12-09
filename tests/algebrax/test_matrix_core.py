@@ -496,3 +496,85 @@ def test_cg_solve_spd_and_singular_laplacian():
     assert cg_solve({}, {0: 1.0}) == {}
     assert cg_solve(a_spd, {}) == {}
     assert cg_solve(a_spd, {0: 0.0, 1: 0.0}) == {}
+
+
+def test_dot_fast_path_and_power_copy_semantics(monkeypatch):
+    from fractions import Fraction
+
+    import algebrax.matrix.core as matrix_core
+    from algebrax.matrix.core import power
+    from algebrax.semiring import StandardSemiring, TropicalSemiring
+
+    # Guard that dot(..., semiring=None) does not instantiate StandardSemiring
+    def _fail_standard(*args, **kwargs):
+        raise AssertionError('StandardSemiring should not be instantiated on semiring=None fast path')
+
+    monkeypatch.setattr(matrix_core, 'StandardSemiring', _fail_standard)
+
+    m1 = {0: {0: 1.0, 1: -2.0}, 1: {0: 3.0, 1: 4.0}, 2: {}}
+    m2 = {0: {0: 2.0, 1: 4.0}, 1: {0: 1.0, 1: 2.0}}
+    prod = dot(m1, m2)
+    assert prod == {1: {0: 10.0, 1: 20.0}}  # Row 0 cancels completely to zero and is pruned
+    assert dot({}, m2) == {}
+    assert dot(m1, {}) == {}
+
+    # Exact Fraction parity on fast path
+    f1 = {0: {0: Fraction(1, 2), 1: Fraction(1, 3)}}
+    f2 = {0: {0: Fraction(2, 1)}, 1: {0: Fraction(-3, 1)}}
+    assert dot(f1, f2) == {}  # 1 - 1 == 0 pruned
+
+    # power(m, 1) returns a fresh copy with explicit zeros pruned and does not mutate input
+    m_with_zero = {0: {0: 0.0, 1: 3.0}, 1: {0: 0.0}}
+    p1 = power(m_with_zero, 1)
+    assert p1 == {0: {1: 3.0}}
+    assert p1 is not m_with_zero
+    p1[0][1] = 99.0
+    assert m_with_zero[0][1] == 3.0
+
+    # power(m, 1) over TropicalSemiring prunes +inf zero entries
+    t_mat = {0: {0: float('inf'), 1: 2.0}, 1: {0: float('inf')}}
+    assert power(t_mat, 1, semiring=TropicalSemiring()) == {0: {1: 2.0}}
+
+    # Parity check against explicit StandardSemiring()
+    monkeypatch.undo()
+    assert dot(m1, m2) == dot(m1, m2, semiring=StandardSemiring())
+
+
+def test_frobenius_inner_asymmetric_sparsity_and_order():
+    from algebrax.clifford import CliffordAlgebra
+    from algebrax.semiring import StringSemiring
+
+    # Complex asymmetric row & column counts: conjugate MUST apply strictly to m1
+    m_many_rows = {
+        0: {0: 1.0 + 2.0j, 1: 3.0 - 1.0j, 2: 5.0 + 0.0j},
+        1: {0: 4.0j},
+        2: {1: 2.0 + 1.0j},
+        3: {3: 7.0},
+    }
+    m_few_rows = {0: {0: 2.0 - 1.0j}}
+    # conj(1+2j) * (2-1j) = (1-2j)(2-1j) = 2 - j - 4j - 2 = -5j
+    assert frobenius_inner(m_many_rows, m_few_rows, conjugate=True) == -5.0j
+    # conj(2-1j) * (1+2j) = (2+1j)(1+2j) = 2 + 4j + j - 2 = +5j
+    assert frobenius_inner(m_few_rows, m_many_rows, conjugate=True) == 5.0j
+    # Unconjugated: (1+2j)*(2-1j) = 2 - j + 4j + 2 = 4 + 3j
+    assert frobenius_inner(m_many_rows, m_few_rows, conjugate=False) == 4.0 + 3.0j
+    assert frobenius_inner(m_few_rows, m_many_rows, conjugate=False) == 4.0 + 3.0j
+    assert frobenius_inner({}, m_many_rows) == 0.0
+    assert frobenius_inner(m_many_rows, {}) == 0.0
+
+    # Non-commutative StringSemiring: operand order (m1, m2) must NEVER swap
+    str_sr = StringSemiring()
+    s_dense = {0: {0: {'A'}, 1: {'X'}, 2: {'Y'}}, 1: {0: {'Z'}}, 2: {2: {'W'}}}
+    s_sparse = {0: {0: {'B'}}}
+    assert frobenius_inner(s_dense, s_sparse, semiring=str_sr) == {'AB'}
+    assert frobenius_inner(s_sparse, s_dense, semiring=str_sr) == {'BA'}
+
+    # Non-commutative CliffordAlgebra: e1 * e2 == -e2 * e1
+    cl = CliffordAlgebra(2, 0)
+    e1, e2 = {(1,): 1.0}, {(2,): 1.0}
+    c_dense = {0: {0: e1, 1: e2, 2: e1}, 1: {0: e2}, 2: {1: e1}}
+    c_sparse = {0: {0: e2}}
+    assert frobenius_inner(c_dense, c_sparse, semiring=cl) == cl.mul(e1, e2)
+    assert frobenius_inner(c_sparse, c_dense, semiring=cl) == cl.mul(e2, e1)
+    assert frobenius_inner(c_dense, c_sparse, semiring=cl) != frobenius_inner(c_sparse, c_dense, semiring=cl)
+

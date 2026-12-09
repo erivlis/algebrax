@@ -362,7 +362,7 @@ def test_mat_vec_matches_inner_and_power_skips_trailing_squaring(monkeypatch):
     s_vec = {0: 'x', 1: 'y'}
     assert mat_vec(s_mat, s_vec, str_sr) == {r: inner(row, s_vec, str_sr) for r, row in s_mat.items()}
 
-    # Spy on dot inside power(M, 4): binary 100_2 -> M^2, M^4, I*M^4 = 3 calls (no unused M^8 squaring)
+    # Spy on dot inside power(M, 4): binary 100_2 -> M^2, M^4 = 2 calls (no I*M^4 and no unused M^8)
     dot_calls = 0
     orig_dot = matrix_core.dot
 
@@ -375,7 +375,13 @@ def test_mat_vec_matches_inner_and_power_skips_trailing_squaring(monkeypatch):
     base_m = {0: {0: 1.0, 1: 1.0}, 1: {1: 1.0}}
     p4 = power(base_m, 4)
     assert p4 == {0: {0: 1.0, 1: 4.0}, 1: {1: 1.0}}
-    assert dot_calls == 3
+    assert dot_calls == 2
+
+    dot_calls = 0
+    p1 = power(base_m, 1)
+    assert p1 == base_m
+    assert p1 is not base_m
+    assert dot_calls == 0
 
 
 # ---------------------------------------------------------------------------
