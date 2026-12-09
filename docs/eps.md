@@ -235,7 +235,7 @@ promoting `algebrax.transforms` into the `algebrax.harmonic` continent and deliv
 
 | EP                                                                                      | Title                                                                                       | Council Sponsor                        |         Status          |
 |:----------------------------------------------------------------------------------------|:--------------------------------------------------------------------------------------------|:---------------------------------------|:-----------------------:|
-| [EP-0230](proposals/EP-0230-non-abelian-group-fourier-transforms-and-peter-weyl.md)     | Harmonic Package Restructure, Non-Abelian Group Fourier Transforms & Peter–Weyl Duality     | ⚖️ Noether, 🔬 Popper & ⚡ Shannon      | :material-pencil: Draft |
+| [EP-0230](proposals/EP-0230-non-abelian-group-fourier-transforms-and-peter-weyl.md)     | Harmonic Package Restructure, Non-Abelian Group Fourier Transforms & Peter–Weyl Duality     | ⚖️ Noether, 🔬 Popper & ⚡ Shannon      | :material-check-all: Final |
 | [EP-0231](proposals/EP-0231-algebraic-signal-processing-ntt-and-mobius-transforms.md)   | Algebraic Signal Processing, Exact Finite-Field NTT & Fast Boolean-Lattice Möbius Transforms | 🧩 Russell, 🔬 Popper & ⚡ Shannon      | :material-pencil: Draft |
 | [EP-0232](proposals/EP-0232-geometric-hodge-and-sheaf-spectral-wavelets.md)             | Geometric, Simplicial Hodge & Cellular Sheaf Spectral Wavelets                              | ⚡ Shannon, ⚖️ Noether & 🔬 Popper     | :material-pencil: Draft |
 

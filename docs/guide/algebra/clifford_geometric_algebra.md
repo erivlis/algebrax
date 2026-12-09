@@ -126,7 +126,28 @@ assert all(verify_exterior_car_laws([0, 1, 2, 3], blades, ring=ModularField(2)).
 
 ---
 
-## 6. Frontier Horizons & Cross-Domain Bridges
+## 6. Relativistic Spacetime Boosts (`lorentz_boost`)
+
+Hyperbolic rotations in Minkowski spacetime $C\ell(1, n)$ are provided directly by `lorentz_boost(vector, beta, axis=1)`, which applies the exact Lorentz transformation $(t', x_i') = (\gamma(t - \beta x_i), \gamma(x_i - \beta t))$ with $\gamma = 1 / \sqrt{1 - \beta^2}$ while preserving the Minkowski interval $t^2 - \sum_{i \ge 1} x_i^2$:
+
+```python
+import math
+from algebrax.clifford import lorentz_boost
+
+event = {0: 5.0, 1: 3.0, 2: 1.0}  # (t, x, y)
+boosted = lorentz_boost(event, beta=0.6, axis=1)
+assert math.isclose(boosted[0], 4.0, abs_tol=1e-9)
+assert math.isclose(boosted[1], 0.0, abs_tol=1e-9)
+assert math.isclose(boosted[2], 1.0, abs_tol=1e-9)
+```
+
+!!! note "Boundary Preconditions"
+    - Index `0` represents time ($t$), so the spatial boost `axis` must be an integer $\ge 1$ (`axis=0`, negative axes, or `bool` raise `ValueError`). Higher-dimensional spatial axes (e.g., `axis=4` in 5D spacetime) are fully supported.
+    - Velocity ratio `beta` must satisfy $|\beta| < 1$ (and be finite/non-`bool`), else `ValueError` is raised.
+
+---
+
+## 7. Frontier Horizons & Cross-Domain Bridges
 
 - **Bivector Lie Algebras ($\mathfrak{spin}(p, q)$)**: Under the commutator bracket $[A, B] = \frac{1}{2}(AB - BA)$, the grade-2 bivectors of $C\ell(p, q)$ form a closed [Lie Algebra](lie_algebras.md) (`lie.clifford_lie_algebra(p, q)`), generating the Spin group double cover of $\operatorname{SO}(p, q)$.
 - **Spacetime Algebra (STA)**: Setting `CliffordAlgebra(p=1, q=3)` yields the Dirac gamma algebra $\gamma_\mu \gamma_\nu + \gamma_\nu \gamma_\mu = 2\eta_{\mu\nu}$, unifying electric and magnetic fields into a single Faraday bivector $F = \mathbf{E} + I\mathbf{B}$.

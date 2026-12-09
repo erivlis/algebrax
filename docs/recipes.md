@@ -16,7 +16,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### 2D Image Processing
 * **Files**: [`image_processing.py`](https://github.com/erivlis/algebrax/blob/main/recipes/image_processing.py) | [`image_processing.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/image_processing.ipynb)
 * **Run**: `uv run recipes/image_processing.py`
-* **Components**: `transforms.convolve`, `StandardSemiring`, `ArcticSemiring`, `TropicalSemiring`
+* **Components**: `harmonic.convolve`, `StandardSemiring`, `ArcticSemiring`, `TropicalSemiring`
 * **Summary**: Applies 2D spatial convolution (`key_op = add_2d`) for linear image filtering (Sobel edge detection, sharpening) and non-linear mathematical morphology (Dilation via Max-Plus, Erosion via Min-Plus). Includes PIL Image support.
 
 ---
@@ -40,7 +40,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Post-Quantum Cryptography
 * **Files**: [`post_quantum_crypto_exchange.py`](https://github.com/erivlis/algebrax/blob/main/recipes/post_quantum_crypto_exchange.py) | [`post_quantum_crypto_exchange.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/post_quantum_crypto_exchange.ipynb)
 * **Run**: `uv run recipes/post_quantum_crypto_exchange.py`
-* **Components**: `semiring.DigitalSemiring`, `matrix.core.dot`, `transforms.z_transform`, `probability.mutual_information`
+* **Components**: `semiring.DigitalSemiring`, `matrix.core.dot`, `harmonic.z_transform`, `probability.mutual_information`
 * **Summary**: Demonstrates non-commutative matrix key exchange ($U = A M A, V = B M B$) over `DigitalSemiring`, complex Z-transform modulation $X(z)$ at shared key coordinates, and mutual information verification ($I(X; Y) = 0$).
 
 ---
@@ -72,7 +72,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Vibration & Structural Analysis
 * **Files**: [`vibration_structural_analysis.py`](https://github.com/erivlis/algebrax/blob/main/recipes/vibration_structural_analysis.py) | [`vibration_structural_analysis.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/vibration_structural_analysis.ipynb)
 * **Run**: `uv run recipes/vibration_structural_analysis.py`
-* **Components**: `group.compose`, `group.signature`, `matrix.academic.determinant`, `transforms.hilbert`
+* **Components**: `group.compose`, `group.signature`, `matrix.academic.determinant`, `harmonic.hilbert`
 * **Summary**: Models rotational and reflectional permutation symmetries (`compose`, `signature`) across turbine assemblies, evaluates mechanical stiffness determinants (`determinant`), and extracts instantaneous vibration amplitude envelopes (`hilbert`) for fatigue detection.
 
 ---
@@ -80,7 +80,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Telecommunications & Fractal Dynamics
 * **Files**: [`telecom_fractal_network.py`](https://github.com/erivlis/algebrax/blob/main/recipes/telecom_fractal_network.py) | [`telecom_fractal_network.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/telecom_fractal_network.ipynb)
 * **Run**: `uv run recipes/telecom_fractal_network.py`
-* **Components**: `transforms.walsh_hadamard`, `analysis.laplacian`, `analysis.divergence`, `metrics.box_counting_dimension`
+* **Components**: `harmonic.walsh_hadamard`, `analysis.laplacian`, `analysis.divergence`, `metrics.box_counting_dimension`
 * **Summary**: Encodes telemetry streams into orthogonal Hadamard spectra (`walsh_hadamard`) with dual self-inverse reconstruction, evaluates graph Laplacian signal diffusion (`laplacian`) and net flow divergence (`divergence`), and measures spatial cell tower coverage dimension (`box_counting_dimension`).
 
 ---
@@ -88,7 +88,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Quantum Spin-Chain & Convex Optimization
 * **Files**: [`quantum_convex_optimization.py`](https://github.com/erivlis/algebrax/blob/main/recipes/quantum_convex_optimization.py) | [`quantum_convex_optimization.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/quantum_convex_optimization.ipynb)
 * **Run**: `uv run recipes/quantum_convex_optimization.py`
-* **Components**: `transforms.legendre_fenchel`, `matrix.core.block_diag`, `matrix.core.trace`, `automata.simulate_nfa`
+* **Components**: `harmonic.legendre_fenchel`, `matrix.core.block_diag`, `matrix.core.trace`, `automata.simulate_nfa`
 * **Summary**: Computes dual Fenchel-Legendre convex conjugate values (`legendre_fenchel`) for primal loss functions, constructs block diagonal quantum Hamiltonians (`block_diag`) with matrix trace invariants (`trace`), and simulates probabilistic superposition decay (`simulate_nfa`).
 
 ---
@@ -112,7 +112,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Optical Holography Simulation & Wavefront Reconstruction
 * **Files**: [`optical_holography_simulation.py`](https://github.com/erivlis/algebrax/blob/main/recipes/optical_holography_simulation.py) | [`optical_holography_simulation.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/optical_holography_simulation.ipynb)
 * **Run**: `uv run recipes/optical_holography_simulation.py`
-* **Components**: `transforms.dft`, `transforms.idft`, `probability.entropy`
+* **Components**: `harmonic.dft`, `harmonic.idft`, `probability.entropy`
 * **Summary**: Simulates physical optical interference patterns $I(x) = |O(x) + R(x)|^2$ between object and reference plane waves, reconstructs virtual object wavefronts via reference illumination ($R \cdot I$), evaluates angular frequency diffraction spectra using `dft` and `idft`, and audits Michelson fringe visibility ($V = 98\%$) and Shannon entropy.
 
 ---
@@ -128,7 +128,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Control Theory & State-Space Systems
 * **Files**: [`control_theory_state_space.py`](https://github.com/erivlis/algebrax/blob/main/recipes/control_theory_state_space.py) | [`control_theory_state_space.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/control_theory_state_space.ipynb)
 * **Run**: `uv run recipes/control_theory_state_space.py`
-* **Components**: `matrix.core.power`, `transforms.z_transform`, `matrix.academic.determinant`
+* **Components**: `matrix.core.power`, `harmonic.z_transform`, `matrix.academic.determinant`
 * **Summary**: Computes multi-step discrete state transition trajectories $x[k] = A^k x[0]$, evaluates Z-domain transfer functions $H(z) = \sum h[n] z^{-n}$ for impulse response sequences, and audits system asymptotic stability via characteristic matrix determinants $\det(I - A)$.
 
 ---
@@ -168,7 +168,7 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 ### Schwarzschild Black Hole Spacetime & Gravitational Lensing
 * **Files**: [`blackhole_spacetime_simulation.py`](https://github.com/erivlis/algebrax/blob/main/recipes/blackhole_spacetime_simulation.py) | [`blackhole_spacetime_simulation.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/blackhole_spacetime_simulation.ipynb)
 * **Run**: `uv run recipes/blackhole_spacetime_simulation.py`
-* **Components**: `tensor.einsum`, `transforms.z_transform`, `analysis.gradient`, `analysis.forman_ricci_curvature`, `probability.entropy`, `probability.kl_divergence`
+* **Components**: `tensor.einsum`, `harmonic.z_transform`, `analysis.gradient`, `analysis.forman_ricci_curvature`, `probability.entropy`, `probability.kl_divergence`
 * **Summary**: Constructs Schwarzschild spacetime metric tensors $g_{\mu \nu}$ around event horizon $r_s$, contracts inverse metrics $g^{\mu \alpha} g_{\alpha \nu} = \delta^\mu_\nu$ via `tensor.einsum`, models gravitational redshift spectral modulation via `z_transform`, evaluates photon deflection angles $\Delta \phi = \frac{4GM}{c^2 b}$ and spatial curvature near the photon sphere, and audits Bekenstein-Hawking entropy $S_{\text{BH}} = \frac{A}{4 \ell_P^2}$ and Hawking radiation quantum information scrambling.
 
 ---
@@ -440,6 +440,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 * **Run**: `uv run recipes/quantales_and_subtraction_free_algebras.py`
 * **Components**: `lattice.FiniteUnitalQuantale`, `lattice.ScottDomain`, `lattice.TropicalMatrixJordanQuantale`, `lattice.j4_jordan_quantale`, `lattice.e5_exceptional_jordan_quantale`, `lattice.a5_alternative_non_flexible`, `lattice.f5_flexible_non_moufang`, `lattice.m7_moufang_quantale`, `lattice.ShuffleDeconcatBialgebra`, `lattice.ConcatUnshuffleBialgebra`, `lattice.NonCommMatrixBialgebra`, `lattice.d3_non_inner_drift`, `lattice.dk4_unital_drift_kleene`, `verification.verify_unital_quantale_laws`, `verification.verify_jordan_specialness_criterion`, `verification.verify_artin_moufang_tier`, `verification.classify_kleene_hopf_phase`, `verification.verify_unital_drift_star_law`
 * **Summary**: Bridges `RL_6` into a complete unital `FiniteUnitalQuantale` (`ActionAlgebra`) and evaluates Kleene ascending-chain fixed points on a top-free flat `ScottDomain`, separates special Jordan quantales (`TropicalMatrixJordanQuantale`, $J_4$) from the exceptional 5-element Albert analogue $E_5$ via Pratt's endomorphism-square criterion, audits the 3-tier shattered Artin–Moufang hierarchy ($A_5 \subsetneq F_5 \subsetneq M_7$), maps the 2×2 Kleene–Hopf convolution-star phase diagram across shuffle, concat-unshuffle, and $\mathcal{O}_{\mathrm{nc}}(M_2)$ braided walks, and verifies the unital-drift differential–Kleene star conservation law on $D_3$ and $DK_4$.
+
+---
+
+### Non-Abelian Card Shuffling & Peter–Weyl Harmonic Analysis
+* **Files**: [`diaconis_card_shuffling_fourier.py`](https://github.com/erivlis/algebrax/blob/main/recipes/diaconis_card_shuffling_fourier.py) | [`diaconis_card_shuffling_fourier.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/diaconis_card_shuffling_fourier.ipynb)
+* **Run**: `uv run recipes/diaconis_card_shuffling_fourier.py`
+* **Components**: `rep.unitarize_representation`, `rep.is_unitary_representation`, `harmonic.group_fourier_transform`, `harmonic.inverse_group_fourier_transform`, `harmonic.group_spectral_convolve`, `harmonic.plancherel_energy`, `harmonic.plancherel_inner_product`, `harmonic.group_power_spectrum`, `harmonic.spectral_markov_walk`, `harmonic.diaconis_upper_bound`, `verification.verify_peter_weyl_laws`
+* **Summary**: Applies Weyl's unitarian trick to unitarize the 2D standard irrep of $S_3$, certifies all eight Peter–Weyl and Plancherel duality laws, demonstrates non-commutative spectral convolution ($f * h \ne h * f$) and bi-translation invariance of the Frobenius power spectrum, and contrasts a parity-trapped strict transposition shuffle against the Diaconis–Shahshahani random transposition walk ($P(e)=1/3, P(\tau)=2/9$) tracking exact total variation distance against the Diaconis upper bound.
 
 ---
 

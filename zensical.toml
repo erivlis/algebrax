@@ -71,7 +71,7 @@ nav = [
             "guide/discrete/category.md",
             "guide/discrete/automata.md",
             "guide/probability/information.md",
-            "guide/transforms/spectral.md",
+            "guide/harmonic/spectral.md",
             "guide/analysis/discrete_calculus.md",
         ] },
         { "7. Ecosystem Bridges & Decompositions" = [

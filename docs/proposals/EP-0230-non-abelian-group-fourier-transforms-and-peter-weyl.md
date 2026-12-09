@@ -2,7 +2,7 @@
 title: "EP-0230: Harmonic Package Restructure, Non-Abelian Group Fourier Transforms & Peter–Weyl Duality"
 description: "Promote algebrax.transforms to the algebrax.harmonic continent (moving lorentz_boost to algebrax.clifford) and introduce matrix-valued Non-Abelian Group Fourier Transforms, Peter-Weyl inversion, Plancherel isometry, Weyl unitarization, and Diaconis spectral mixing."
 icon: lucide/waves
-status: draft
+status: final
 ---
 
 # EP-0230: Harmonic Package Restructure, Non-Abelian Group Fourier Transforms & Peter–Weyl Duality
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                    |
 | **Sponsor**       | Core Maintainers                                                                               |
 | **Delegate**      | ⚖️ Noether (Peter–Weyl Duality), 🔬 Popper (Plancherel Oracles) & ⚡ Shannon (Block Spectra)    |
-| **Status**        | Draft                                                                                          |
+| **Status**        | Final                                                                                          |
 | **Type**          | Standards Track                                                                                |
 | **Created**       | 2026-11-14                                                                                     |
-| **Updated**       | 2026-12-08                                                                                     |
+| **Updated**       | 2026-12-09                                                                                     |
 | **Replaces**      | —                                                                                              |
 | **Superseded-By** | —                                                                                              |
 
@@ -265,7 +265,8 @@ def diaconis_upper_bound(
     Returns the upper bound on $\|P^{*k} - U\|_{\mathrm{TV}}$ ($\sqrt{\cdot}$) by default, or the
     squared bound $\|P^{*k} - U\|_{\mathrm{TV}}^2$ when ``squared=True``. Validates that
     ``step_distribution`` is a valid finite probability distribution ($\ge 0$, summing to $1$ within ``tol``),
-    requires unitary non-trivial irreps, and explicitly uses $I_{d_\lambda}$ when ``steps == 0``.
+    enforces Burnside completeness $\sum_{\lambda \ne \mathrm{triv}} d_\lambda^2 = |G| - 1$ over
+    ``non_trivial_irreps``, requires unitary non-trivial irreps, and explicitly uses $I_{d_\lambda}$ when ``steps == 0``.
     """
     ...
 ```
@@ -275,28 +276,31 @@ def diaconis_upper_bound(
 1. **Permutation Composition Convention**: AlgebraX's `symmetric_group(n)` (`src/algebrax/group/canonical.py`) uses **left-to-right** diagrammatic composition `symmetric_mul(p, q)(i) = q[p[i]]` (`EP-0250`). The earlier `EXP-0010` prototype used right-to-left composition and MUST NOT be copied verbatim; all tests and recipes must use `unitarize_representation(symmetric_standard_rep(3), symmetric_group(3))` or verified left-to-right homomorphisms.
 2. **Abelian Sign Convention vs. `dft`**: Because `group_fourier_transform` uses $\hat{f}(\rho) = \sum_g f(g)\rho(g)$ (making $\widehat{f*h} = \hat{f}\hat{h}$ an algebra homomorphism) while `cyclic_rep(n, k)` uses $e^{+2\pi i k g / n}$ and `dft` uses $e^{-2\pi i k m / N}$, on $C_n$ we have `group_fourier_transform(f, {k: cyclic_rep(n, k)})[k][0][0] == dft(f)[(-k) % n]`. This frequency reversal $k \leftrightarrow -k \bmod n$ must be documented explicitly in docstrings and user guides.
 3. **Dihedral Notation**: `dihedral_group(n)` in `algebrax.group` has order $2n$ (`dihedral_group(4)` is $D_8$ of order 8). Guides and tests use $D_{2n}$ notation consistently.
-4. **Empty & `NaN` Guards**: `group_fourier_transform({}, irreps)` returns `{lam: {} for lam in irreps}` (round-tripping cleanly to `{}`); non-finite values raise `ValueError`; pruning is strictly `NaN`-preserving.
+4. **Exception & Validation Contract (`TypeError` vs. `ValueError`)**: All new EP-0230 functions (`algebrax.harmonic._group`, `unitarize_representation`, `is_unitary_representation`, Hermitian `cholesky`, `verification._harmonic`) raise `TypeError` for wrong types (including `bool` where numeric/`int` is expected, non-`bool` `squared`, non-`int` sparse matrix keys, invalid `irreps_or_dims` entries) and `ValueError` for domain/range errors (negative/non-finite `tol`, negative `steps`, non-positive `group_order` or irrep `dimension`, `NaN`/`Inf` scalars or overflow, empty `irreps`, duplicate elements in raw `Sequence[G]`, extra spectrum keys, out-of-bounds matrix indices, missing `inv_fn`, Burnside dimension mismatch in `diaconis_upper_bound`, non-Hermitian/non-PD matrices, or non-unitary output from a non-homomorphism in `unitarize_representation`).
+5. **Empty, Linearity & `NaN` Guards**: `group_fourier_transform({}, irreps)` validates `irreps` dimensions and returns `{lam: {} for lam in irreps}` (round-tripping cleanly to `{}`); signal entries are only skipped before accumulation when exactly zero (`vc == 0.0`) so sub-`tol` signals remain linear under summation and pruning occurs strictly post-accumulation; pruning is strictly `NaN`-preserving.
 
 ### 5. Verification Oracles, Differential Tests & Benchmarks
 
 - **Axiomatic Oracles (`src/algebrax/verification/_harmonic.py`, re-exported in `algebrax.verification`)**:
   - `verify_representation_unitarity(rep, group, *, tol: float = 1e-9) -> bool`
   - `verify_peter_weyl_laws(signal_a, signal_b, group, irreps, *, tol: float = 1e-9) -> dict[str, bool]`:
-    Adheres to [`EP-0003`](EP-0003-axiomatic-verification-and-property-based-testing.md) §1.1–1.4 (non-vacuous `_require_samples`, `NaN`-safe finite predicates, independent axiom reporting) and returns:
+    Adheres to [`EP-0003`](EP-0003-axiomatic-verification-and-property-based-testing.md) §1.1–1.4 (non-vacuous `_require_samples` plus non-empty `signal_a` and `signal_b` guards, `NaN`-safe finite predicates, independent per-axiom error isolation so broken/`NaN` irreps return `False` per axiom rather than crashing) and returns 8 verdicts:
     - `'burnside_dimension_sum'`: $\sum_\lambda d_\lambda^2 = |G|$
     - `'irreps_unitary'`: `all(is_unitary_representation(rho, group, tol=tol) for rho in irreps.values())`
     - `'inversion_a'`, `'inversion_b'`: exact Peter–Weyl reconstruction of `signal_a` and `signal_b`
-    - `'convolution_homomorphism'`: `group_spectral_convolve(a, b, group, irreps)` matches `MonoidAlgebra(ComplexField(), group).mul(a, b)`
-    - `'plancherel_energy_a'`: $\sum_g |a(g)|^2 = \mathrm{plancherel\_energy}(\hat{a})$
+    - `'convolution_homomorphism'`: `group_spectral_convolve(a, b, group, irreps)` matches `MonoidAlgebra(StandardField(complex, tol=...), key_op=group.mul, zero_key=group.identity).mul(a, b)`
+    - `'plancherel_energy_a'`, `'plancherel_energy_b'`: $\sum_g |f(g)|^2 = \mathrm{plancherel\_energy}(\hat{f})$ for both `signal_a` and `signal_b`
     - `'plancherel_inner_product'`: $\sum_g a(g)\overline{b(g)} = \mathrm{plancherel\_inner\_product}(\hat{a}, \hat{b})$
 - **Differential Oracles (`tests/verifications/differential/test_harmonic.py`)**:
   - $C_n$ vs. `np.fft.fft` (accounting for $k \leftrightarrow -k \bmod n$),
   - $S_3, D_8, Q_8$ spectral convolution vs. dense `np.matmul` on `regular_rep(G)` and `MonoidAlgebra.mul`,
   - `spectral_markov_walk` vs. `np.linalg.matrix_power` on Cayley transition matrices,
-  - `diaconis_upper_bound` empirically bounding exact $\|P^{*k} - U\|_{\mathrm{TV}}$ on $S_3, D_8, Q_8$.
+  - `diaconis_upper_bound` empirically bounding exact $\|P^{*k} - U\|_{\mathrm{TV}}$ and matching an exact dense NumPy Frobenius-norm oracle on $S_3, D_8, Q_8$,
+  - Complex Hermitian `cholesky` and complex `unitarize_representation` on conjugated $Q_8$ vs. `np.linalg.cholesky`,
+  - Hypothesis property-based differential verification of $S_3$ Peter–Weyl inversion, Plancherel energy, and non-commutative convolution.
 - **Traceability & Benchmarks**:
   - Update `docs/verification.md` Section 2.4 (AST-verified by `tests/algebrax/test_hygiene.py`) and `EP-0003` Section 2 directory tree.
-  - Add `harmonic-peter-weyl-convolve` benchmark in `benchmarks/test_benchmarks.py`.
+  - Add `harmonic-peter-weyl-convolve`, `harmonic-peter-weyl-convolve-d20`, `rep-unitarize`, and `harmonic-diaconis-bound` benchmarks in `benchmarks/test_benchmarks.py`.
   - Add `test_harmonic_never_imports_verification` in `tests/algebrax/test_hygiene.py` and keep zero `EP-XXXX`/`EXP-XXXX` tags in `src/` and `docs/guide/`.
 
 ---
@@ -355,3 +359,6 @@ Prototyped in [`references/explorations/EXP-0010-generalized-harmonic-analysis/s
   * Aligned with Phase 8.5 (`EP-0250`–`EP-0254`): noted non-commutative `MonoidAlgebra`, flat `GroupRepresentation`, unified permutation composition, immutable `ExplicitGroupRep` returns, public `algebrax.group` import, modular `src/algebrax/verification/` path, and `docs/guide/transforms/spectral.md`.
 * **2026-12-08:**
   * Incorporated Grand Council v0.20.0 pre-implementation audit revisions: promoted `algebrax.transforms` → `algebrax.harmonic` package and relocated `lorentz_boost` to `algebrax.clifford`; added `unitarize_representation` / `is_unitary_representation` (resolving non-unitary `symmetric_standard_rep`), `matrix.conjugate_transpose`, and covariant `GroupRepresentation[K_co, G]`; fixed `steps == 0` zero-block bug, `Sequence[G]` inversion contract, `plancherel_inner_product` conjugation convention, and `diaconis_upper_bound` TV vs. squared-TV clarity; reconciled Abstract/Spec symbols (`group_power_spectrum`, deferred `group_bispectrum`); added full `EP-0003` / `EP-0268` verification, differential oracle, hygiene, and benchmark deliverables.
+* **2026-12-09:**
+  * Promoted to **Final**. Implemented `algebrax.harmonic` (`_classical.py`, `_group.py`, `__init__.py`), relocated `lorentz_boost` to `algebrax.clifford`, added `matrix.conjugate_transpose`, Hermitian `cholesky`, covariant `GroupRepresentation[K_co, G]`, `unitarize_representation` / `is_unitary_representation`, `verification._harmonic` (`verify_representation_unitarity`, `verify_peter_weyl_laws`), NumPy differential oracles, hygiene invariants, benchmarks, `recipes/diaconis_card_shuffling_fourier.{py,ipynb}`, and `docs/guide/harmonic/spectral.md`.
+  * Applied post-implementation Grand Council hardening pass: scale-relative PSD floor & sparse inner-product in Hermitian `cholesky`; strict key/type/finiteness validation, single-evaluation Gram caching, sparse symmetrization, direct upper-triangular back-substitution, and post-unitarization verification in `rep/group.py`; unified `TypeError`/`ValueError` contract, Burnside completeness in `diaconis_upper_bound`, post-accumulation signal pruning, $O(\min(\mathrm{nnz}))$ trace product, and single-pass Frobenius norms in `harmonic/_group.py`; symmetric `'plancherel_energy_b'`, non-empty signal guards, and per-axiom exception isolation in `verification._harmonic`; expanded unit/falsification/differential/Hypothesis tests, $D_{20}$/unitarization/Diaconis benchmarks, and documentation/recipe accuracy fixes.

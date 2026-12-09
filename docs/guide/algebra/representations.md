@@ -64,6 +64,8 @@ Representations follow the zero-bloat sparse matrix philosophy: `GroupRepresenta
 | `direct_sum` / `direct_sum_rep` | $(\rho_1 \oplus \rho_2)(g) = \mathrm{diag}(\rho_1(g), \rho_2(g))$ | Block-diagonal direct sum of representations |
 | `tensor_product` / `tensor_product_rep` | $(\rho_1 \otimes \rho_2)(g) = \rho_1(g) \otimes \rho_2(g)$ | Kronecker product representation with character $\chi_1 \cdot \chi_2$ |
 | `dual(inv_fn=...)` | $\rho^*(g) = \rho(g^{-1})^T$ | Contragredient dual representation via group or sparse matrix inverse |
+| `is_unitary_representation(rep, group)` | $\rho(g)^\dagger \rho(g) = I_d$ | Checks unitarity across all $g \in G$ within tolerance |
+| `unitarize_representation(rep, group)` | $\tilde{\rho}(g) = L^\dagger \rho(g) (L^\dagger)^{-1}$ | Weyl's unitarian trick via Hermitian Gram averaging and Cholesky factorization |
 
 ---
 
@@ -133,5 +135,6 @@ assert all(verify_schurs_lemma(intertwiner, rho_q8, rho_q8, q8, is_equivalent=Tr
 - **`verify_schur_orthogonality(table)`**: Checks both row orthogonality $\langle \chi_i, \chi_j \rangle = \delta_{ij}$ and column orthogonality $\sum_i \chi_i(C_a)\overline{\chi_i(C_b)} = \frac{|G|}{|C_a|}\delta_{ab}$.
 - **`verify_burnside_dimension_formula(table)`**: Checks $\sum_i (\dim V_i)^2 = |G|$ and $|\mathrm{Irr}(G)| = |\mathrm{Conj}(G)|$.
 - **`verify_schurs_lemma(op, rep1, rep2, elements, is_equivalent=...)`**: Verifies equivariance $T\rho_1(g) = \rho_2(g)T$ and confirms $T = \mathbf{0}$ (inequivalent irreps) or $T = \lambda \mathbf{I}$ (equivalent irreps).
+- **`verify_representation_unitarity(rep, group)` & `verify_peter_weyl_laws(signal_a, signal_b, group, irreps)`**: Verifies unitarity $\rho(g)^\dagger \rho(g) = \mathbf{I}$ and all eight Peter–Weyl / Plancherel duality laws over finite groups.
 
-For subgroup restriction, sparse block-permutation induction, Frobenius reciprocity adjunctions, and Mackey double-coset decomposition, continue to [Induced Representations, Frobenius Reciprocity & Mackey Theory](induced_representations.md). For continuous infinitesimal symmetries, spin-$j$ modules, Casimir operators, and Clebsch–Gordan coupling tensors, see [Lie Algebra Representations, Weights & Clebsch–Gordan Tensors](lie_representations.md). For polynomial invariant rings, exact Molien generating series, and polynomial Reynolds symmetrization, see [Invariant Theory, Molien Series & Casimir Polynomials](invariant_theory.md).
+For non-Abelian Group Fourier Transforms, Plancherel isometry, and Diaconis–Shahshahani Markov mixing bounds built directly on unitary irreps, continue to [Harmonic Analysis & Spectral Transforms](../harmonic/spectral.md). For subgroup restriction, sparse block-permutation induction, Frobenius reciprocity adjunctions, and Mackey double-coset decomposition, continue to [Induced Representations, Frobenius Reciprocity & Mackey Theory](induced_representations.md). For continuous infinitesimal symmetries, spin-$j$ modules, Casimir operators, and Clebsch–Gordan coupling tensors, see [Lie Algebra Representations, Weights & Clebsch–Gordan Tensors](lie_representations.md). For polynomial invariant rings, exact Molien generating series, and polynomial Reynolds symmetrization, see [Invariant Theory, Molien Series & Casimir Polynomials](invariant_theory.md).

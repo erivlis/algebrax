@@ -75,7 +75,7 @@ sonar analyze --file {file_path}
 
 *Examples:*
 - Single file: `sonar analyze --file src/algebrax/analysis.py`
-- Multiple files: `sonar analyze --file src/algebrax/matrix/core.py --file src/algebrax/transforms.py`
+- Multiple files: `sonar analyze --file src/algebrax/matrix/core.py --file src/algebrax/harmonic/_group.py`
 - Check authentication: `sonar auth status`
 
 ## Shell Execution Hygiene (Windows / PowerShell)

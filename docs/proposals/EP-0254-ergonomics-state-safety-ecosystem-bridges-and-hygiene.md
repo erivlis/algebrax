@@ -159,7 +159,7 @@ While AlgebraX's mathematical breadth has grown to 111 modules and 36.6k LOC, pe
 
 - Ensure `RichDisplayable` and updated converter/display utilities pass `tests/algebrax/test_docstrings.py` (with zero `EP-XXXX` leaks in `src/`).
 - Update [`docs/guide/matrix/core.md`](../guide/matrix/core.md) (converter & `to_numpy`/`to_scipy` `return_keys` docs) and [`docs/guide/analysis/discrete_calculus.md`](../guide/analysis/discrete_calculus.md) (`laplacian_smoothing(..., is_laplacian=...)`).
-- Update [`docs/guide/probability/information.md`](../guide/probability/information.md), [`docs/guide/transforms/spectral.md`](../guide/transforms/spectral.md), and [`docs/guide/algebra/lattices_and_order.md`](../guide/algebra/lattices_and_order.md) with boundary precondition notes.
+- Update [`docs/guide/probability/information.md`](../guide/probability/information.md), [`docs/guide/harmonic/spectral.md`](../guide/harmonic/spectral.md) *(formerly `docs/guide/transforms/spectral.md`)*, and [`docs/guide/algebra/lattices_and_order.md`](../guide/algebra/lattices_and_order.md) with boundary precondition notes.
 - Synchronize all 138 traceability paths in [`docs/verification.md`](../verification.md) and the suite layout tree in [`EP-0003`](EP-0003-axiomatic-verification-and-property-based-testing.md) to reflect `tests/verifications/differential/` and `tests/verifications/mms/`.
 
 ---

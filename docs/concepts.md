@@ -466,7 +466,11 @@ Type**.
 | `legendre_fenchel`       | Structural | Fenchel-Legendre transform (Slope transform).               |
 | `z_transform`            | Structural | Z-Transform (Discrete Laplace / Semiring power series).     |
 | `hilbert`                | Structural | Hilbert Transform (Analytic Signal).                        |
-| `lorentz_boost`          | Structural | Relativistic coordinate transformation.                     |
+| `group_fourier_transform` / `inverse_group_fourier_transform` | Structural | Matrix-valued Non-Abelian Group Fourier Transform & Peter–Weyl inversion ($\mathbb{C}[G] \cong \bigoplus M_{d_\lambda}(\mathbb{C})$). |
+| `group_spectral_convolve` | Structural | Non-commutative group convolution via block-matrix multiplication $\hat{f}(\rho_\lambda)\hat{h}(\rho_\lambda)$. |
+| `plancherel_inner_product` / `plancherel_energy` | Metric | Spectral Plancherel inner product and energy isometry over unitary irreps. |
+| `group_power_spectrum` | Structural | Left- and right-translation-invariant Frobenius power spectrum $\lambda \mapsto \|\hat{f}(\rho_\lambda)\|_F^2$. |
+| `spectral_markov_walk` / `diaconis_upper_bound` | Structural / Metric | Spectral $k$-step Markov distribution $P^{*k}$ on finite groups and Diaconis–Shahshahani TV mixing bound. |
 | `box_counting_dimension` | Metric     | Fractal dimension of the signal.                            |
 
 ### 6. Group Theory
@@ -570,5 +574,5 @@ Type**.
 | Function/Class                               | Type       | Meaning                                                                          |
 |:---------------------------------------------|:-----------|:---------------------------------------------------------------------------------|
 | `diagonal_tensor`, `party_direct_sum`, `party_kronecker`, `flattening_rank` | Structural / Metric | Strassen multipartite tensor semiring operations and exact cut-flattening spectral ranks. |
-| `exterior_wedge`, `interior_contraction`     | Structural | Polymorphic Grassmann wedge product and signed interior contractions satisfying CAR. |
+| `exterior_wedge`, `interior_contraction`, `lorentz_boost` | Structural | Polymorphic Grassmann wedge product, signed interior contractions (CAR), and relativistic Minkowski Lorentz boosts (`algebrax.clifford`). |
 | `is_cat0_four_point`, `nonlinear_poincare_ratio`, `planar_mean_width` | Predicate / Metric | Alexandrov $\mathrm{CAT}(0)$ curvature comparison, nonlinear Poincaré spectral gaps, and Cauchy–Crofton mean width. |

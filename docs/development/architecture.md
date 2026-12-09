@@ -39,7 +39,7 @@ AlgebraX enforces strict acyclic layer direction across `src/algebrax/`, automat
 flowchart TD
     Core["algebra / display\n(Zero-dependency Protocols & Mixins)"] --> Semiring["semiring / group / lattice"]
     Semiring --> Matrix["matrix / tensor / trie"]
-    Matrix --> Domains["clifford / lie / rep / galois / variety / topology / category / automata / transforms / analysis / probability / metrics"]
+    Matrix --> Domains["clifford / lie / rep / galois / variety / topology / category / automata / harmonic / analysis / probability / metrics"]
     Domains --> Registry["registry\n(Pure-data 0-cell catalog, lazy verification)"]
     Domains --> Verification["verification\n(Axiom checkers & registry bridge)"]
     Registry --> CLI["cli / __main__\n(catalog, describe, inspect, verify)"]
@@ -53,6 +53,7 @@ flowchart TD
 | `algebra` and `display` never import `registry` | `test_ast_isolation_algebra_and_display_never_import_registry` | Keeps foundational protocols and rich display helpers cycle-free. |
 | Importing `algebrax.registry` loads zero `verification` modules | `test_fresh_process_registry_import_loads_zero_verification_modules` | Preserves fast startup and keeps the catalog pure data. |
 | `algebrax.rep` never imports `algebrax.verification` | `test_rep_has_zero_verification_imports` | Prevents production computation modules from depending on test/verification helpers. |
+| `algebrax.harmonic` never imports `algebrax.verification` | `test_harmonic_never_imports_verification` | Keeps harmonic transforms decoupled from verification oracles. |
 | Zero `EP-XXXX` references in `src/algebrax/` or `docs/guide/` | `test_no_ep_references_in_src`, `test_no_ep_references_in_user_guide` | Keeps production source and end-user guides decoupled from internal proposal numbering. |
 
 ---
