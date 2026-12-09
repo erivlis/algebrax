@@ -25,3 +25,5 @@ formal Enhancement Proposals (EPs).
 | **EXP-0015** | Visual Cartography of Mathematical Continents — Oracle Δ Code, Academic Precedents, `EP-0120` Synergy & `Graphinate` | **Active** | 2026-11-29 | EP-0120, EP-0255 *(Pure Exploration)* | [EXP-0015](./EXP-0015-visual-cartography-of-mathematical-continents/README.md) |
 | **EXP-0016** | Asymptotic Tensor Geometry & Hadamard Spectral Spaces — Multipartite Tensor Semirings, Exterior Contractions, and $\mathrm{CAT}(0)$ Wire Metrics | **Concluded** | 2026-12-03 | EP-0267 | [EXP-0016](./EXP-0016-asymptotic-tensor-geometry-and-hadamard-spectral-spaces/README.md) |
 | **EXP-0017** | Core Scope — Pro-Contraction and Pro-Atlas Plans | **Draft** | 2026-12-05 | *Two competing plans; no migration approved* | [EXP-0017](./EXP-0017-core-contraction-recipe-demotion/README.md) |
+| **EXP-0018** | NetworkX Synergy & the `networkx-algebraic` Companion Library | **Active** | 2026-12-09 | EP-0270 | [EXP-0018](./EXP-0018-networkx-synergy-and-algebraic-companion/README.md) |
+
