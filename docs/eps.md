@@ -304,8 +304,10 @@ interior contractions satisfying CAR, and Alexandrov $\mathrm{CAT}(0)$ / Mendel�
 
 ---
 
-## Verification Oracles & Ecosystem Differential Suites
+## Verification Oracles & Ecosystem Bridges
 
 | EP                                                                                                               | Title                                                                                       | Council Sponsor                           |         Status          |
 |:-----------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------------------------------------------|:------------------------------------------|:-----------------------:|
 | [EP-0268](proposals/EP-0268-graphblas-and-expanded-networkx-differential-oracles.md)                             | GraphBLAS Bridges, Semiring Oracles, Benchmarks & Expanded NetworkX Verification            | 🔬 Popper, ⚡ Shannon & 🧪 Bacon          | :material-check-all: Final |
+| [EP-0270](proposals/EP-0270-networkx-converters-and-structure-lifters.md)                                        | Lazy NetworkX Ecosystem Converters & Semiring-Aware Graph Bridges                           | ⚖️ Noether, ⚡ Shannon & 🛡️ Golem         | :material-pencil: Draft |
+
