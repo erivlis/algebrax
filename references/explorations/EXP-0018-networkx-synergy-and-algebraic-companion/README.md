@@ -152,5 +152,6 @@ Adopt **Option 4 (Two-Tier Architecture)** via a disciplined three-stage incubat
   * [`EP-0268: GraphBLAS Bridges, Semiring Oracles, Benchmarks & Expanded NetworkX Verification`](../../../docs/proposals/EP-0268-graphblas-and-expanded-networkx-differential-oracles.md)
 * **Related Core Scope Exploration:**
   * [`EXP-0017: Core Scope — Pro-Contraction and Pro-Atlas Plans`](../EXP-0017-core-contraction-recipe-demotion/README.md)
-* **Executable Stage 0 Showcase Recipe:**
-  * [`recipes/networkx_algebraic_supercharge.py`](../../../recipes/networkx_algebraic_supercharge.py)
+* **Executable Stage 0 Showcase Recipes:**
+  * [`recipes/networkx_algebraic_supercharge.py`](../../../recipes/networkx_algebraic_supercharge.py) (Semiring lenses, flag-complex Hodge flows, Forman–Ricci curvature, Tutte spanning trees & immutable enrichment)
+  * [`recipes/networkx_exotic_carriers.py`](../../../recipes/networkx_exotic_carriers.py) (Exotic carriers inside NetworkX: $\mathrm{GF}(2^8)$ Butterfly RLNC, $\mathbb{C}$ quantum interference & AC circuits, Dual-number expectation/autodiff & certified `TropicalDualSemiring`)

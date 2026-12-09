@@ -459,6 +459,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 
 ---
 
+### NetworkX over Exotic Algebraic Carriers ($\mathrm{GF}(2^8)$, $\mathbb{C}$ & Dual Numbers)
+* **Files**: [`networkx_exotic_carriers.py`](https://github.com/erivlis/algebrax/blob/main/recipes/networkx_exotic_carriers.py) | [`networkx_exotic_carriers.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/networkx_exotic_carriers.ipynb)
+* **Run**: `uv run recipes/networkx_exotic_carriers.py`
+* **Components**: `algebra.GaloisField`, `algebra.StandardField`, `semiring.StandardSemiring`, `semiring.ExpectationSemiring`, `matrix.dot`, `matrix.power`, `matrix.matrix_star`, `matrix.rank`, `matrix.solve`, `verification.verify_semiring_laws`
+* **Summary**: Stores non-scalar algebraic carriers directly inside NetworkX nodes and edges: executes Random Linear Network Coding (RLNC) on the Butterfly multicast `nx.DiGraph` over AES $\mathrm{GF}(2^8)$ with exact finite-field decoding via `solve(..., field=gf256)`, simulates Mach–Zehnder destructive quantum path interference and AC RLC complex nodal impedance circuits over $\mathbb{C}$, computes exact expected microservice path latency and forward-mode 3-hop graph autodiff via `ExpectationSemiring` ($\mathbb{R}[\varepsilon]/(\varepsilon^2)$), and defines and certifies (9/9 axioms) a custom lexicographic `TropicalDualSemiring` for parametric shortest-path sensitivity across routing phase transitions.
+
+---
+
 ## Graphical Laboratory
 
 ### DearPyGui Interactive Lab
