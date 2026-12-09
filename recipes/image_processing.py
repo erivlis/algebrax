@@ -10,7 +10,7 @@
 # ///
 
 # %% [markdown]
-# # 2D Image & Grid Convolution Recipe using `algebrax.transforms.convolve`
+# # 2D Image & Grid Convolution Recipe using `algebrax.harmonic.convolve`
 #
 # ## Theory & Mathematical Foundation
 #
@@ -135,7 +135,7 @@ print(f'Total non-zero active pixels: {len(synthetic_image)}')
 # Horizontal gradients highlight vertical edges in the image.
 
 # %%
-sobel_h_result = ax.transforms.convolve(
+sobel_h_result = ax.harmonic.convolve(
     synthetic_image,
     SOBEL_HORIZONTAL,
     key_op=add_2d,
@@ -150,7 +150,7 @@ print(f'Output pixels generated: {len(sobel_h_result)}')
 # Each pixel becomes $\max_{dr,dc} (f(r-dr, c-dc) + g(dr, dc))$, expanding shape boundaries.
 
 # %%
-dilated_result = ax.transforms.convolve(
+dilated_result = ax.harmonic.convolve(
     synthetic_image,
     DILATION_CROSS_3X3,
     key_op=add_2d,
@@ -192,7 +192,7 @@ try:
 
     print(f'Ingested {width}x{height} image with {len(sparse_img)} active non-zero pixels.')
 
-    sharpened_img = ax.transforms.convolve(
+    sharpened_img = ax.harmonic.convolve(
         sparse_img,
         SHARPEN,
         key_op=add_2d,

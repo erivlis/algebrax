@@ -22,7 +22,7 @@
 #    The determinant $\det(K - \omega^2 M)$ of the structural stiffness and mass matrix
 #    vanishes ($\det = 0$) at characteristic resonant frequencies.
 #
-# 3. **Analytic Signal Envelope (`algebrax.transforms.hilbert`)**:
+# 3. **Analytic Signal Envelope (`algebrax.harmonic.hilbert`)**:
 #    The Hilbert transform $\mathcal{H}\{x[n]\}$ forms an analytic signal $a[n] = x[n] + j \mathcal{H}\{x[n]\}$.
 #    The magnitude $|a[n]|$ represents the instantaneous amplitude envelope, isolating vibration spikes.
 
@@ -66,13 +66,13 @@ else:
     print('Status: WARNING - SINGULAR UNCONSTRAINED STRUCTURE (det(K) = 0)')
 
 # %% [markdown]
-# ## Step 3: Instantaneous Vibration Envelope Extraction (`transforms.hilbert`)
+# ## Step 3: Instantaneous Vibration Envelope Extraction (`harmonic.hilbert`)
 
 # %%
 n_samples = 16
 raw_vibration = {i: math.sin(2 * math.pi * i / 4) * (3.0 if 6 <= i <= 10 else 1.0) for i in range(n_samples)}
 
-analytic_signal = ax.transforms.hilbert(raw_vibration, n=n_samples)
+analytic_signal = ax.harmonic.hilbert(raw_vibration, n=n_samples)
 
 print('\nVibration Sensor Signal & Instantaneous Envelope:')
 print('  Index | Raw Signal x[n] | Analytic Envelope |a[n]|')

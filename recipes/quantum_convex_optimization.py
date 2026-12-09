@@ -13,7 +13,7 @@
 #
 # ## Theory & Mathematical Foundation
 #
-# 1. **Fenchel-Legendre Convex Conjugate (`algebrax.transforms.legendre_fenchel`)**:
+# 1. **Fenchel-Legendre Convex Conjugate (`algebrax.harmonic.legendre_fenchel`)**:
 #    The Legendre-Fenchel transform $f^*(s) = \sup_x \{ s x - f(x) \}$ computes the
 #    dual convex conjugate mapping energy landscapes to dual Helmholtz free energy conjugate functions.
 #
@@ -39,7 +39,7 @@ print(f'Primal Function Sample f(x): {convex_signal}')
 slopes = [-2.0, -1.0, 0.0, 1.0, 2.0]
 print('\nLegendre-Fenchel Dual Conjugate Values f*(s):')
 for s in slopes:
-    f_star_s = ax.transforms.legendre_fenchel(convex_signal, slope=s)
+    f_star_s = ax.harmonic.legendre_fenchel(convex_signal, slope=s)
     print(f'  Slope s = {s:+4.1f} -> Dual Conjugate f*(s) = {f_star_s:6.2f}')
 
 # %% [markdown]

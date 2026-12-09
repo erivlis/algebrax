@@ -13,7 +13,7 @@
 #
 # ## Theory & Mathematical Foundation
 #
-# 1. **Orthogonal Bitstream Encoding (`algebrax.transforms.walsh_hadamard`)**:
+# 1. **Orthogonal Bitstream Encoding (`algebrax.harmonic.walsh_hadamard`)**:
 #    The Fast Walsh-Hadamard Transform (FWHT) maps a $2^k$ telemetry payload
 #    into an orthogonal spectrum $X[k] = \sum_m x[m] (-1)^{\text{popcount}(k \text{ AND } m)}$.
 #    Self-inverses $\text{WHT}(\text{WHT}(x)) = N x$ enable error-correcting decoding over noisy channels.
@@ -34,9 +34,9 @@ import algebrax as ax
 
 # %%
 telemetry_payload = {0: 1.0, 1: -1.0, 2: 1.0, 3: 1.0, 4: -1.0, 5: 1.0, 6: -1.0, 7: -1.0}
-wht_spectrum = ax.transforms.walsh_hadamard(telemetry_payload, n=8)
+wht_spectrum = ax.harmonic.walsh_hadamard(telemetry_payload, n=8)
 
-reconstructed = {k: v / 8.0 for k, v in ax.transforms.walsh_hadamard(wht_spectrum, n=8).items()}
+reconstructed = {k: v / 8.0 for k, v in ax.harmonic.walsh_hadamard(wht_spectrum, n=8).items()}
 
 print(f'Original 8-bit Telemetry Stream: {telemetry_payload}')
 print('\nWalsh-Hadamard Spectrum (WHT):')

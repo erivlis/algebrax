@@ -681,7 +681,7 @@ def run_legendre_fenchel() -> None:
 
         clear_table_rows('table_fenchel')
         for s in sorted(slopes):
-            val = ax.transforms.legendre_fenchel(parsed_signal, s)
+            val = ax.harmonic.legendre_fenchel(parsed_signal, s)
             with dpg.table_row(parent='table_fenchel'):
                 dpg.add_input_text(default_value=f'{s:.2f}'.rstrip('0').rstrip('.'), readonly=True, width=-1)
                 dpg.add_input_text(default_value=f'{val:.4f}'.rstrip('0').rstrip('.'), readonly=True, width=-1)
@@ -936,20 +936,20 @@ def run_signal_transforms() -> None:
         f_vec: dict[int, Any] = {int(k): complex(v) if isinstance(v, str) else float(v) for k, v in raw_f.items()}
 
         if op == 'DFT':
-            res = ax.transforms.dft(f_vec)
+            res = ax.harmonic.dft(f_vec)
         elif op == 'IDFT':
-            res = ax.transforms.idft(f_vec)
+            res = ax.harmonic.idft(f_vec)
         elif op == 'Hilbert Transform':
-            res = ax.transforms.hilbert(f_vec)
+            res = ax.harmonic.hilbert(f_vec)
         elif op == 'Convolution':
             g_str: str = dpg.get_value('signal_g')
             raw_g: dict[str, Any] = json.loads(g_str)
             g_vec = {int(k): float(v) for k, v in raw_g.items()}
-            res = ax.transforms.convolve(f_vec, g_vec)
+            res = ax.harmonic.convolve(f_vec, g_vec)
         elif op == 'Z-Transform':
             z_str: str = dpg.get_value('signal_z_input')
             z_val = complex(z_str)
-            res_val = ax.transforms.z_transform(f_vec, z_val)
+            res_val = ax.harmonic.z_transform(f_vec, z_val)
             res = {0: res_val}
         else:
             res = {}
@@ -2743,7 +2743,7 @@ def run_image_convolution_2d() -> None:
         def add_2d(p1: tuple[int, int], p2: tuple[int, int]) -> tuple[int, int]:
             return (p1[0] + p2[0], p1[1] + p2[1])
 
-        convolved_2d = ax.transforms.convolve(image_2d, kernel_2d, key_op=add_2d, semiring=semiring)
+        convolved_2d = ax.harmonic.convolve(image_2d, kernel_2d, key_op=add_2d, semiring=semiring)
 
         _update_texture_from_2d_dict(image_2d, 'texture_img_input')
         _update_texture_from_2d_dict(convolved_2d, 'texture_img_output')
@@ -3333,7 +3333,7 @@ def build_view_signal_transforms() -> None:
 def build_view_image_conv() -> None:
     with dpg.group(tag='view_image_convolution_2d_group', show=False):
         dpg.add_text(
-            'Perform 2D Image & Grid Convolution via algebrax.transforms.convolve using 2D vector key addition.',
+            'Perform 2D Image & Grid Convolution via algebrax.harmonic.convolve using 2D vector key addition.',
             color=(180, 180, 180),
         )
         with dpg.group(horizontal=True):

@@ -39,7 +39,7 @@ def record_hologram(
     """Record optical interference intensity I(x), angular spectrum DFT, and fringe entropy."""
     ref_wave = {k: cmath.exp(1j * ref_phase * k) for k in object_wave}
     interf_intensity = {k: float(abs(object_wave[k] + ref_wave[k]) ** 2) for k in object_wave}
-    spectrum = ax.transforms.dft({k: complex(v, 0.0) for k, v in interf_intensity.items()})
+    spectrum = ax.harmonic.dft({k: complex(v, 0.0) for k, v in interf_intensity.items()})
 
     total_int = sum(interf_intensity.values())
     prob_dist = {k: interf_intensity[k] / total_int for k in interf_intensity} if total_int > 0 else {}

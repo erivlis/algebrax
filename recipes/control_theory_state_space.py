@@ -17,7 +17,7 @@
 #    Discrete state-space dynamics $x[k+1] = A x[k] + B u[k]$ propagate over time.
 #    Matrix powers $A^k$ compute the autonomous multi-step state transition matrix.
 #
-# 2. **Z-Transform Transfer Functions (`algebrax.transforms.z_transform`)**:
+# 2. **Z-Transform Transfer Functions (`algebrax.harmonic.z_transform`)**:
 #    The Z-transform maps impulse response sequences $h[n]$ into discrete-time
 #    frequency transfer functions $H(z) = \sum_n h[n] z^{-n}$.
 #
@@ -60,7 +60,7 @@ for k in [1, 2, 5, 10]:
 impulse_response = {0: 1.0, 1: 0.5, 2: 0.25, 3: 0.125, 4: 0.0625}
 
 z_eval = 0.8 + 0.6j
-h_z = ax.transforms.z_transform(impulse_response, z=z_eval)
+h_z = ax.harmonic.z_transform(impulse_response, z=z_eval)
 
 print('Impulse Response Sequence h[n]:', impulse_response)
 print(f'Transfer Function H(z = {z_eval}): {h_z:.4f} (Magnitude = {abs(h_z):.4f})')

@@ -20,7 +20,7 @@
 #    $$+ r^2 d\\theta^2 + r^2 \\sin^2\\theta d\\phi^2$$
 #    `tensor.einsum` contracts metric $g^{\\mu\\nu} g_{\\nu\\alpha} = \\delta^\\mu_\\alpha$.
 #
-# 2. **Gravitational Redshift & Time Dilation (`algebrax.transforms.z_transform`)**:
+# 2. **Gravitational Redshift & Time Dilation (`algebrax.harmonic.z_transform`)**:
 #    Photons escaping from radius $r$ experience gravitational redshift
 #    $\\nu_{\\text{obs}} = \\nu_{\\text{emit}} \\sqrt{1 - r_s/r}$.
 #
@@ -79,7 +79,7 @@ def evaluate_schwarzschild_simulation(r_s: float, r: float, b: float) -> dict[st
 # %% [markdown]
 # ## Step 1: Schwarzschild Spacetime Metric Tensor (`tensor.einsum`)
 #
-# ## Step 2: Gravitational Redshift & Signal Dilation (`transforms.z_transform`)
+# ## Step 2: Gravitational Redshift & Signal Dilation (`harmonic.z_transform`)
 #
 # ## Step 3: Gravitational Lensing Ray Deflection & Spatial Curvature
 #
@@ -103,7 +103,7 @@ def run_demo() -> None:
 
     emitted_signal = {0: 1.0, 1: 0.8, 2: 0.6, 3: 0.4, 4: 0.2}
     z_complex = (1.0 + redshift_factor) * (math.cos(math.pi / 4) + 1j * math.sin(math.pi / 4))
-    redshifted_hz = ax.transforms.z_transform(emitted_signal, z=z_complex)
+    redshifted_hz = ax.harmonic.z_transform(emitted_signal, z=z_complex)
     print(f'Redshifted Z-Transform H(z = {z_complex:.2f}): {redshifted_hz:.4f}')
 
     b_impact = 3.0 * r_s
