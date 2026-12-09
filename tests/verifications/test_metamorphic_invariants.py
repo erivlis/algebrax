@@ -165,8 +165,8 @@ def test_metamorphic_dft_circular_shift_invariance() -> None:
     x_shifted = {(i + shift_amount) % n: val for i, val in x.items()}
 
     # Compute DFTs
-    dft_orig = ax.transforms.dft(x, n=n)
-    dft_shifted = ax.transforms.dft(x_shifted, n=n)
+    dft_orig = ax.harmonic.dft(x, n=n)
+    dft_shifted = ax.harmonic.dft(x_shifted, n=n)
 
     # Assert magnitude spectrum is identical for all frequencies k
     for k in range(n):

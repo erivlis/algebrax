@@ -1,12 +1,15 @@
 import cmath
 import math
 
+import pytest
+
 from algebrax.clifford import (
     CliffordAlgebra,
     GeneralizedCliffordAlgebra,
     QuantumCliffordAlgebra,
     gca_product,
     geometric_product,
+    lorentz_boost,
     quantum_clifford_product,
     rotor_rotation,
 )
@@ -118,3 +121,43 @@ def test_clifford_mixed_signatures_and_geometric_product() -> None:
     assert e12 == {(1, 2): 1.0}
     assert e21 == {(1, 2): -1.0}
     assert cl_11.mul(e12, e12) == {(): 1.0}
+
+
+def test_lorentz_boost():
+    vec = {0: 1.0, 1: 0.0}
+    boosted = lorentz_boost(vec, beta=0.6)
+    assert boosted[0] == pytest.approx(1.25)
+    assert boosted[1] == pytest.approx(-0.75)
+
+
+def test_lorentz_invalid_beta():
+    for bad_beta in (1.0, -1.0, 1.5, float('nan'), float('inf'), float('-inf'), True, False):
+        with pytest.raises(ValueError):
+            lorentz_boost({}, beta=bad_beta)
+
+
+def test_lorentz_sparse_removal_and_cancellation():
+    assert lorentz_boost({0: 0.0, 1: 0.0}, beta=0.5) == {}
+    assert lorentz_boost({}, beta=0.5) == {}
+
+    boosted1 = lorentz_boost({0: 1.0, 1: 2.0}, beta=0.5)
+    assert 0 not in boosted1
+    assert 1 in boosted1
+
+    boosted2 = lorentz_boost({0: 2.0, 1: 1.0}, beta=0.5)
+    assert 1 not in boosted2
+    assert 0 in boosted2
+
+
+def test_lorentz_boost_axis_validation_and_higher_dim():
+    """Verify lorentz_boost rejects axis <= 0 / bool / non-int and supports higher-dimensional spatial axes."""
+    for bad_axis in (0, -1, True, False, 1.5):
+        with pytest.raises(ValueError):
+            lorentz_boost({0: 1.0, 1: 0.5}, beta=0.5, axis=bad_axis)  # type: ignore[arg-type]
+
+    vec = {0: 2.0, 2: 3.0, 4: 1.0}
+    boosted = lorentz_boost(vec, beta=0.6, axis=4)
+    assert boosted[2] == pytest.approx(3.0)
+    interval_before = vec[0] ** 2 - vec[4] ** 2
+    interval_after = boosted[0] ** 2 - boosted[4] ** 2
+    assert interval_after == pytest.approx(interval_before)

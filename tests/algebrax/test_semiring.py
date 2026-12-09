@@ -248,6 +248,7 @@ def test_top_level_reexports_completeness():
         'display',
         'galois',
         'group',
+        'harmonic',
         'topology',
         'lattice',
         'matrix',
@@ -255,7 +256,6 @@ def test_top_level_reexports_completeness():
         'probability',
         'semiring',
         'tensor',
-        'transforms',
         'trie',
         'verification',
     ]
