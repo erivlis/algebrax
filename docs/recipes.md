@@ -451,6 +451,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 
 ---
 
+### Supercharging NetworkX with AlgebraX (Semirings, Hodge Flows & Curvature)
+* **Files**: [`networkx_algebraic_supercharge.py`](https://github.com/erivlis/algebrax/blob/main/recipes/networkx_algebraic_supercharge.py) | [`networkx_algebraic_supercharge.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/networkx_algebraic_supercharge.ipynb)
+* **Run**: `uv run recipes/networkx_algebraic_supercharge.py`
+* **Components**: `semiring.TropicalSemiring`, `semiring.ViterbiSemiring`, `semiring.BottleneckSemiring`, `semiring.ProvenanceSemiring`, `matrix.matrix_star`, `topology.SimplicialComplex`, `topology.helmholtz_hodge_decomposition`, `analysis.forman_ricci_curvature`, `analysis.fiedler_vector`, `lattice.graphic_matroid`
+* **Summary**: Demonstrates end-to-end NetworkX $\leftrightarrow$ AlgebraX interoperability via semiring-aware boundary helpers (preserving `0.0`-latency Tropical links, isolated vertices, and `MultiDiGraph` $\oplus$-aggregation), evaluates four semiring lenses over a single multi-attribute `nx.DiGraph`, lifts its 1-skeleton via `nx.find_cliques` into a 2D flag `SimplicialComplex` for exact $\mathbb{Q}$-Betti numbers and $L^2$-orthogonal Helmholtz–Hodge edge-flow decomposition, verifies Forman–Ricci bridge choke points, Fiedler bipartition, and graphic-matroid Tutte spanning trees $T_G(1, 1)$ against `nx.number_of_spanning_trees`, and projects all invariants immutably back onto a fresh `nx.Graph` copy.
+
+---
+
 ## Graphical Laboratory
 
 ### DearPyGui Interactive Lab
