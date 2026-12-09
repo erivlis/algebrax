@@ -433,6 +433,54 @@ def test_differential_clifford_rotor_rotation_vs_scipy_rotation() -> None:
         )
 
 
+def test_differential_clifford_signature_rotors_vs_scipy_expm() -> None:
+    """Verify clifford.rotor_rotation across Cl(p, q, r) signatures against scipy.linalg.expm(phi * K)."""
+    rng = np.random.default_rng(202612)
+
+    # (p, q, r, bivector) covering elliptic (+,+)/(-,-), hyperbolic (+,-)/(-,+), and parabolic (+,0)/(-,0)
+    cases = [
+        (3, 0, 0, (1, 2)),
+        (0, 3, 0, (1, 2)),
+        (1, 3, 0, (1, 2)),  # Minkowski boost
+        (1, 3, 0, (2, 3)),  # Minkowski spatial rotation (-, -)
+        (2, 2, 0, (1, 3)),  # Split-signature hyperbolic boost
+        (2, 2, 0, (3, 1)),  # Reversed hyperbolic orientation
+        (3, 0, 1, (1, 4)),  # PGA / Galilean parabolic shear (+, 0)
+        (3, 0, 1, (4, 1)),  # Reversed parabolic orientation (0, +)
+        (1, 1, 1, (1, 3)),  # Mixed (+, 0)
+        (1, 1, 1, (2, 3)),  # Mixed (-, 0)
+    ]
+
+    for p, q, r, bivector in cases:
+        dim = p + q + r
+        eta_diag = np.array([1.0] * p + [-1.0] * q + [0.0] * r, dtype=np.float64)
+        eta = np.diag(eta_diag)
+
+        # Build the metric-preserving Lie generator K in so(p, q, r): K^T eta + eta K = 0
+        # For ordered plane B = e_a ^ e_b: d/dphi (R v R~)|_0 sends e_a -> +eta_a e_b and e_b -> -eta_b e_a
+        a_idx, b_idx = bivector[0] - 1, bivector[1] - 1
+        k_gen = np.zeros((dim, dim), dtype=np.float64)
+        k_gen[b_idx, a_idx] = eta_diag[a_idx]
+        k_gen[a_idx, b_idx] = -eta_diag[b_idx]
+        np.testing.assert_allclose(k_gen.T @ eta + eta @ k_gen, np.zeros((dim, dim)), atol=1e-14)
+
+        for _ in range(5):
+            vec_np = rng.normal(0.0, 3.0, size=dim)
+            phi = float(rng.uniform(-1.5, 1.5))
+            vec_ax = {(i + 1,): float(vec_np[i]) for i in range(dim)}
+
+            rot_ax = ax.clifford.rotor_rotation(vec_ax, bivector=bivector, angle_rad=phi, p=p, q=q, r=r)
+            rot_ax_np = np.array([rot_ax.get((i + 1,), 0.0) for i in range(dim)], dtype=np.float64)
+            rot_sp_np = scipy_linalg.expm(phi * k_gen) @ vec_np
+
+            np.testing.assert_allclose(rot_ax_np, rot_sp_np, rtol=1e-11, atol=1e-11)
+            # Verify quadratic form v^T eta v invariance
+            q_before = float(vec_np @ eta @ vec_np)
+            q_after = float(rot_ax_np @ eta @ rot_ax_np)
+            assert math.isclose(q_after, q_before, rel_tol=1e-10, abs_tol=1e-10)
+
+
+
 def test_differential_clifford_algebras_and_bivector_lie_isomorphism() -> None:
     """Verify Clifford Cl(p,q,r), GeneralizedClifford, QuantumClifford, and Spin(3) ~= so(3) isomorphism."""
     cl_spacetime = CliffordAlgebra(p=1, q=3, r=0)
