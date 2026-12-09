@@ -169,26 +169,98 @@ def test_benchmark_tensor_einsum(benchmark, density: float):
 # endregion
 
 
-# region Transforms Benchmarks
+# region Harmonic Benchmarks
 
 
-@pytest.mark.benchmark(group='transforms-dft')
+@pytest.mark.benchmark(group='harmonic-dft')
 @pytest.mark.parametrize('density', [0.10, 0.50])
-def test_benchmark_transforms_dft(benchmark, density: float):
+def test_benchmark_harmonic_dft(benchmark, density: float):
     sig = sparse_signal(150, density)
 
-    result = benchmark(ax.transforms.dft, sig, 150)
+    result = benchmark(ax.harmonic.dft, sig, 150)
     assert result is not None
 
 
-@pytest.mark.benchmark(group='transforms-convolve')
+@pytest.mark.benchmark(group='harmonic-convolve')
 @pytest.mark.parametrize('density', [0.10, 0.50])
-def test_benchmark_transforms_convolve(benchmark, density: float):
+def test_benchmark_harmonic_convolve(benchmark, density: float):
     f = sparse_signal(100, density, seed=1)
     g = sparse_signal(100, density, seed=2)
 
-    result = benchmark(ax.transforms.convolve, f, g)
+    result = benchmark(ax.harmonic.convolve, f, g)
     assert result is not None
+
+
+@pytest.mark.benchmark(group='harmonic-peter-weyl-convolve')
+def test_benchmark_harmonic_peter_weyl_convolve(benchmark):
+    s3 = ax.group.symmetric_group(3)
+    irreps = {
+        'triv': ax.rep.trivial_rep(s3),
+        'sign': ax.rep.symmetric_sign_rep(3),
+        'std': ax.rep.unitarize_representation(ax.rep.symmetric_standard_rep(3), s3),
+    }
+    elems = list(s3.elements)
+    f = {elems[0]: 1.5, elems[1]: -0.75, elems[2]: 2.0, elems[4]: 0.5}
+    h = {elems[1]: 0.5, elems[3]: -1.25, elems[5]: 1.0}
+
+    result = benchmark(ax.harmonic.group_spectral_convolve, f, h, s3, irreps)
+    assert result
+
+
+@pytest.mark.benchmark(group='harmonic-peter-weyl-convolve-d20')
+def test_benchmark_harmonic_peter_weyl_convolve_d20(benchmark):
+    n = 20
+    d40 = ax.group.dihedral_group(n)
+    irreps = {
+        'A1': ax.rep.trivial_rep(d40),
+        'A2': ax.rep.ExplicitGroupRep(
+            {g: {0: {0: 1.0 if g.startswith('r') else -1.0}} for g in d40.elements}, 1
+        ),
+        'B1': ax.rep.ExplicitGroupRep(
+            {g: {0: {0: float((-1) ** int(g[1:]))}} for g in d40.elements}, 1
+        ),
+        'B2': ax.rep.ExplicitGroupRep(
+            {
+                g: {0: {0: float((-1) ** int(g[1:])) * (1.0 if g.startswith('r') else -1.0)}}
+                for g in d40.elements
+            },
+            1,
+        ),
+        **{f'E{k}': ax.rep.dihedral_rep(n, k=k) for k in range(1, n // 2)},
+    }
+    elems = list(d40.elements)
+    f = {elems[i]: float((i % 5) - 2) for i in range(0, len(elems), 3) if (i % 5) != 2}
+    h = {elems[i]: float((i % 4) - 1.5) for i in range(1, len(elems), 4)}
+
+    result = benchmark(ax.harmonic.group_spectral_convolve, f, h, d40, irreps)
+    assert result
+
+
+@pytest.mark.benchmark(group='rep-unitarize')
+def test_benchmark_unitarize_representation(benchmark):
+    s4 = ax.group.symmetric_group(4)
+    std_s4 = ax.rep.symmetric_standard_rep(4)
+
+    result = benchmark(ax.rep.unitarize_representation, std_s4, s4)
+    assert result.dimension == 3
+
+
+@pytest.mark.benchmark(group='harmonic-diaconis-bound')
+def test_benchmark_harmonic_diaconis_bound(benchmark):
+    s3 = ax.group.symmetric_group(3)
+    non_trivial = {
+        'sign': ax.rep.symmetric_sign_rep(3),
+        'std': ax.rep.unitarize_representation(ax.rep.symmetric_standard_rep(3), s3),
+    }
+    step_dist = {
+        (0, 1, 2): 0.25,
+        (1, 0, 2): 0.25,
+        (0, 2, 1): 0.25,
+        (2, 1, 0): 0.25,
+    }
+
+    result = benchmark(ax.harmonic.diaconis_upper_bound, step_dist, 10, 6, non_trivial)
+    assert 0.0 <= result < 0.02
 
 
 # endregion
