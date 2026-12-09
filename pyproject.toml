@@ -149,6 +149,7 @@ line-length = 120
 
 [tool.ruff]
 line-length = 120
+extend-exclude = ["references"]
 
 [tool.ruff.format]
 quote-style = "single"
@@ -207,6 +208,10 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 docstring-quotes = "double"
 inline-quotes = "single"
 multiline-quotes = "single"
+
+
+[tool.ruff.lint.isort]
+known-first-party = ["algebrax"]
 
 
 [tool.ruff.lint.mccabe]
