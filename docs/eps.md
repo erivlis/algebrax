@@ -313,10 +313,20 @@ interior contractions satisfying CAR, and Alexandrov $\mathrm{CAT}(0)$ / Mendel�
 
 ---
 
-## Geometric Algebra & Cayley–Klein Symmetries
+## Phase 13 — Geometric Algebra Continent
 
-| EP                                                                                                               | Title                                                                                              | Council Sponsor                                        |         Status          |
-|:-----------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------|:-------------------------------------------------------|:-----------------------:|
-| [EP-0271](proposals/EP-0271-signature-aware-clifford-versors-and-pga.md)                                         | Signature-Aware Clifford Versors, $\mathrm{Spin}(p, q, r)$ Rotors & Projective Geometric Algebra   | ⚖️ Noether, ⚡ Shannon, 🔬 Popper & 🛡️ Golem           | :material-pencil: Draft |
+Proposals stemming from the **Geometric Algebra Continent Exploration**
+([EXP-0019](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0019-geometric-algebra-continent/README.md)),
+promoting `algebrax.clifford` into a backwards-compatible package (`src/algebrax/clifford/`), accelerating unboxed
+sparse multivector products via an internal cached bitmask kernel, and delivering Cayley–Klein / PGA versors, Conformal
+Geometric Algebra ($\mathcal{C}\ell(d+1, 1)$) & Witt Mother Algebras ($\mathcal{C}\ell(n, n)$), Bott-periodicity spinor
+matrix representations, and exact `Ring[V]` (`Fraction` / $\mathbb{F}_p$) geometric predicates.
+
+| EP                                                                                                               | Title                                                                                                              | Council Sponsor                                        |         Status          |
+|:-----------------------------------------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------|:-------------------------------------------------------|:-----------------------:|
+| [EP-0271](proposals/EP-0271-signature-aware-clifford-versors-and-pga.md)                                         | Signature-Aware Clifford Versors, $\mathrm{Spin}(p, q, r)$ Rotors & Projective Geometric Algebra                   | ⚖️ Noether, ⚡ Shannon, 🔬 Popper & 🛡️ Golem           | :material-pencil: Draft |
+| [EP-0272](proposals/EP-0272-conformal-geometric-algebra-and-witt-mother-algebras.md)                             | Conformal Geometric Algebra $\mathcal{C}\ell(d+1, 1)$, Möbius Versors & Witt Mother Algebras $\mathcal{C}\ell(n, n)$ | ⚖️ Noether, ⚡ Shannon, 🔬 Popper & 🛡️ Golem           | :material-pencil: Draft |
+| [EP-0273](proposals/EP-0273-clifford-spinors-bott-periodicity-and-exact-predicates.md)                           | Clifford Spinor Representations, Bott Periodicity & Exact-Field Geometric Predicates                               | ⚖️ Noether, ⚡ Shannon, 🔬 Popper, 🛡️ Golem & 🧩 Russell | :material-pencil: Draft |
+
 
 

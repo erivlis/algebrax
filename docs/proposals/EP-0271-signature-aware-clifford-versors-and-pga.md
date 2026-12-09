@@ -25,38 +25,40 @@ status: draft
 
 ## Abstract
 
-This proposal extends `algebrax.clifford` (`EP-0111`, `EP-0267`) from basic blade multiplication and coordinate-plane rotors into a complete, signature-aware **Cayley–Klein Geometric Algebra** engine over arbitrary metric and semi-metric spaces $\mathcal{C}\ell(p, q, r)$. Building on the unboxed sparse multivector carrier `dict[tuple[int, ...], float]` (`EP-0004`), it specifies: (1) canonical multivector grade projections, involutions (reverse $\widetilde{M}$, grade involution $\widehat{M}$, Clifford conjugate $\overline{M}$), metric contractions ($A \rfloor B$, $A \lfloor B$), general exterior wedge ($A \wedge B$), and degenerate-safe Poincaré duality / regressive join ($A \vee B$); (2) general bivector exponentials $\exp(B)$ and principal logarithms $\log(R)$ spanning elliptic rotations ($B^2 < 0$), hyperbolic Lorentz/split-signature boosts ($B^2 > 0$), parabolic Galilean/PGA translations ($B^2 = 0$), and non-simple 4D bivectors (PGA screw motors in $\mathcal{C}\ell(3, 0, 1)$ and general Spacetime Algebra $\mathcal{C}\ell(1, 3, 0)$ Lorentz rotors); (3) Cartan–Dieudonné hyperplane reflections and the exact twisted adjoint $\mathrm{Pin}(p, q, r)$ sandwich action $\mathrm{Ad}'_V(X)$; and (4) an axiomatic verifier `verify_clifford_versor_laws` paired with `SciPy`/`NumPy` differential oracles.
+This proposal executes **Wave 1 of Phase 13 — The Geometric Algebra Continent** ([EXP-0019](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0019-geometric-algebra-continent/README.md)), promoting `src/algebrax/clifford.py` into a 100% backwards-compatible package `src/algebrax/clifford/` and extending `CliffordAlgebra(p, q, r)` into a fast, signature-aware **Cayley–Klein Geometric Algebra** engine over arbitrary metric and semi-metric spaces. Building on the unboxed sparse multivector carrier `dict[tuple[int, ...], float]` (`EP-0004`), it specifies: (1) an internal cached integer-bitmask blade kernel delivering an empirically verified **8.7× – 10.6×** speedup across PGA, CGA, and 6D Twistor products without boxing; (2) canonical multivector grade projections, involutions (reverse $\widetilde{M}$, grade involution $\widehat{M}$, Clifford conjugate $\overline{M}$), metric contractions ($A \rfloor B$, $A \lfloor B$), general exterior wedge ($A \wedge B$), and degenerate-safe Poincaré duality / regressive join ($A \vee B$); (3) named Cayley–Klein signature factories (Euclidean, Elliptic, Hyperbolic/STA, Euclidean PGA, Poincaré PGA, Galilean/Bargmann, Carrollian) paired with general bivector exponentials $\exp(B)$ and principal logarithms $\log(R)$; (4) Cartan–Dieudonné hyperplane reflections and the exact twisted adjoint $\mathrm{Pin}(p, q, r)$ sandwich action $\mathrm{Ad}'_V(X)$; and (5) an axiomatic verifier `verify_clifford_versor_laws` paired with `SciPy`/`NumPy` differential oracles.
 
 ---
 
 ## Motivation
 
-`algebrax.clifford` currently implements `CliffordAlgebra(p, q, r)`, `geometric_product`, single-generator `exterior_wedge` / `interior_contraction` (`EP-0267`), a coordinate-axis `lorentz_boost`, and a recently hardened coordinate-plane `rotor_rotation` that dispatches on $B^2 = -e_a^2 e_b^2 \in \{-1, +1, 0\}$. While this covers single-plane Euclidean rotations, Minkowski boosts, and parabolic shears, four architectural gaps block real geometric algebra workflows in robotics, computer graphics, physics, and projective geometry:
+`algebrax.clifford` currently implements `CliffordAlgebra(p, q, r)`, `geometric_product`, single-generator `exterior_wedge` / `interior_contraction` (`EP-0267`), a coordinate-axis `lorentz_boost`, and a recently hardened coordinate-plane `rotor_rotation` that dispatches on $B^2 = -e_a^2 e_b^2 \in \{-1, +1, 0\}$. While this covers single-plane Euclidean rotations, Minkowski boosts, and parabolic shears, five architectural gaps block real geometric algebra workflows in robotics, computer graphics, physics, and projective geometry:
 
 1. **Missing Multivector Algebra Primitives (Grade, Involutions, Wedge, Contractions, Versor Inverse)**:
    Users cannot project a multivector onto grade $k$ ($\langle M \rangle_k$), compute its reverse $\widetilde{M}$, grade involution $\widehat{M}$, or Clifford conjugate $\overline{M}$, compute the general multivector outer product $A \wedge B$ or left contraction $A \rfloor B$, or invert a versor $V^{-1}$ without writing ad-hoc blade loops.
 2. **Coordinate-Plane Limitation for Rotors & Motors**:
    `rotor_rotation(v, bivector=(a, b), angle_rad=phi, p, q, r)` only accepts a single axis-aligned coordinate blade $(a, b)$. Real applications require exponentiating *arbitrary* bivectors $B = \sum_{i < j} b_{ij} e_{ij}$:
    * **Projective Geometric Algebra (PGA $\mathcal{C}\ell(3, 0, 1)$)**: Rigid-body screw motions (motors) are exponentials of non-simple bivectors $B = -\frac{1}{2}(\theta \mathbf{L} + d e_4 \mathbf{n})$ combining rotation and translation in a single element of $\mathrm{Spin}(3, 0, 1) \cong \mathrm{SE}(3) \times_{\mathbb{Z}_2} \mathbb{Z}_2$, with geodesic ScLERP interpolation via $M(t) = M_0 \exp(t \log(\widetilde{M}_0 M_1))$.
-   * **Spacetime Algebra (STA $\mathcal{C}\ell(1, 3, 0)$)**: Composing two non-collinear Lorentz boosts produces a combined boost + spatial Wigner rotation (Thomas precession), whose generator is a non-simple bivector $B = B_{\text{boost}} + B_{\text{rot}}$ with $B^2 = \alpha + \beta I \notin \mathbb{R}$.
-   * **Galilean & Split-Signature Mechanics**: Galilean boosts in $\mathcal{C}\ell(3, 0, 1)$ / $\mathcal{C}\ell(1, 0, 1)$ and conformal / AdS transformations in $\mathcal{C}\ell(p, q, 0)$ emerge naturally from the exact same $\exp(B)$ and sandwich operator.
+   * **Spacetime Algebra (STA $\mathcal{C}\ell(1, 3, 0)$) & Poincaré PGA ($\mathcal{C}\ell(1, 3, 1)$)**: Composing two non-collinear Lorentz boosts produces a combined boost + spatial Wigner rotation (Thomas precession), whose generator is a non-simple bivector $B = B_{\text{boost}} + B_{\text{rot}}$ with $B^2 = \alpha + \beta I \notin \mathbb{R}$.
+   * **Full Cayley–Klein Family**: Elliptic ($\mathcal{C}\ell(d+1, 0, 0)$), Hyperbolic ($\mathcal{C}\ell(d, 1, 0)$), Galilean/Bargmann ($\mathcal{C}\ell(d, 0, 2)$), and Carrollian ($\mathcal{C}\ell(1, 0, d)$) kinematics emerge naturally from the exact same $\exp(B)$ and sandwich operator.
 3. **Degenerate-Metric Trap in Duality & Meet/Join**:
    In non-degenerate $\mathcal{C}\ell(p, q, 0)$, the pseudoscalar $I = e_{1 \dots n}$ is invertible and defines the metric dual $M^* = M I^{-1}$. In degenerate PGA ($r > 0$), $I^2 = 0$ so $I^{-1}$ does not exist. Providing an explicit non-metric **Poincaré dual** $J(M)$ and **regressive product (join)** $A \vee B = J^{-1}(J(A) \wedge J(B))$ makes points, lines, planes, and incidence geometry work identically across both degenerate and non-degenerate signatures.
 4. **Missing Reflection / $\mathrm{Pin}(p, q, r)$ Unification**:
    By the **Cartan–Dieudonné Theorem**, every orthogonal transformation in $\mathrm{O}(p, q, r)$ factors into at most $n$ hyperplane reflections. Without `reflect` and a parity-aware twisted sandwich operator $\mathrm{Ad}'_V(X)$, odd versors (reflections, rotoreflections) cannot compose seamlessly with even versors (rotors, motors).
+5. **Blade-Pair Multiplication Overhead at $2^4$–$2^6$ Blades**:
+   Empirical benchmarking in `EXP-0019` demonstrated that inheriting `QuotientMonoidAlgebra.mul` (which runs per-pair tuple concatenation, $O(k^2)$ insertion sort, and 1-element list allocation) is **8.7× – 10.6× slower** than an internal cached integer-bitmask kernel over the exact same unboxed `dict[tuple[int, ...], float]` carrier.
 
 ---
 
 ## Rationale
 
-This design follows the Grand Council pillars (`PRINCIPLES.md`):
+This design follows the Grand Council pillars (`PRINCIPLES.md`) and the empirical findings of [EXP-0019](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0019-geometric-algebra-continent/README.md):
 
 * **⚖️ Symmetry (Noether)**:
-  * Unifies Euclidean rotations ($\mathrm{SO}(n)$), Lorentz transformations ($\mathrm{SO}^+(1, n)$), Galilean kinematics ($\mathrm{Gal}(n)$), and 3D rigid-body motions ($\mathrm{SE}(3)$ via PGA $\mathcal{C}\ell(3, 0, 1)$) under **one algebraic mechanism**: bivector exponentials $\exp(B)$ and twisted versor sandwiching $\mathrm{Ad}'_V(X)$.
-  * Restores full algebraic duality: every grade-raising product ($\wedge$) has its dual regressive product ($\vee$) and metric contractions ($\rfloor$, $\lfloor$), and every involution ($\widetilde{\cdot}$, $\widehat{\cdot}$, $\overline{\cdot}$) is first-class.
+  * Unifies Euclidean rotations ($\mathrm{SO}(n)$), Elliptic/Hyperbolic geometries, Lorentz/Poincaré transformations ($\mathrm{SO}^+(1, n)$, $\mathrm{ISO}^+(1,3)$), Galilean/Carrollian contractions, and 3D rigid-body motions ($\mathrm{SE}(3)$ via PGA $\mathcal{C}\ell(3, 0, 1)$) under **one algebraic mechanism**: bivector exponentials $\exp(B)$ and twisted versor sandwiching $\mathrm{Ad}'_V(X)$.
+  * Preserves the canonical `algebrax.clifford` namespace (matching `algebrax.lie` and `algebrax.galois` without colliding with `variety`, `topology`, or `metrics`) while promoting `clifford.py` to a structured package `src/algebrax/clifford/`.
   * Honors `EP-0004` (**Unboxed Storage Invariance**): multivectors remain plain `dict[tuple[int, ...], float]` mappings with zero wrapper-object overhead.
 * **⚡ Efficiency (Shannon)**:
-  * Grade projections and involutions execute in $O(\mathrm{nnz})$ directly over sparse blade keys without allocating zero entries.
+  * Internal arbitrary-precision integer bitmask blade reduction with `@lru_cache` pair lookup accelerates geometric product by **8.7× – 10.6×** (3D PGA `motor * motor`: `0.351 ms → 0.033 ms`; 3D CGA `versor * point`: `0.373 ms → 0.039 ms`; 6D Twistor: `1.052 ms → 0.121 ms`) while also turning `outer_product` (`m1 & m2 == 0`), `left_contraction` (`(m1 & m2) == m1`), and `poincare_dual` (`full_mask ^ m`) into $O(1)$ bit operations.
   * Closed-form bivector exponentials and logarithms for simple bivectors (any $n$) and general 4D bivectors (PGA $\mathcal{C}\ell(3, 0, 1)$ and STA $\mathcal{C}\ell(1, 3, 0)$) compute in constant blade operations without series truncation error or dense $2^n \times 2^n$ matrices.
   * For high-dimensional non-simple bivectors ($n > 4$), scaling-and-squaring in the sparse Clifford algebra preserves sparsity without dense matrix conversion.
 * **🛡️ Safety (The Golem)**:
@@ -67,15 +69,39 @@ This design follows the Grand Council pillars (`PRINCIPLES.md`):
   * Introduces `verify_clifford_versor_laws` in `algebrax.verification` to falsify involution anti-automorphisms, grade preservation, quadratic-form invariance, Cartan–Dieudonné composition, $\mathrm{Spin} \to \mathrm{SO}$ double-cover ($-R \equiv R$), and $\exp(\log(R)) = R$.
   * Pairs every algebraic law with independent `SciPy`/`NumPy` differential oracles: `scipy.linalg.expm` on $\mathfrak{so}(p, q, r)$ generators, $4 \times 4$ $\mathrm{SE}(3)$ rigid-body matrices for PGA motors, $4 \times 4$ $\mathrm{SO}^+(1, 3)$ Lorentz matrices for STA Thomas precession, and explicit Householder reflection matrices.
 * **💡 Clarity (Feynman)**:
-  * Preserves the existing 1-based basis ordering of `CliffordAlgebra(p, q, r)` ($1 \dots p$ positive, $p+1 \dots p+q$ negative, $p+q+1 \dots p+q+r$ degenerate) and provides clear named constructors (`CliffordAlgebra.euclidean`, `.spacetime`, `.pga`, `.galilean`) so users never miscount $(p, q, r)$ tuples.
+  * Preserves the existing 1-based basis ordering of `CliffordAlgebra(p, q, r)` ($1 \dots p$ positive, $p+1 \dots p+q$ negative, $p+q+1 \dots p+q+r$ degenerate) and provides clear named Cayley–Klein constructors so users never miscount $(p, q, r)$ tuples.
 
 ---
 
 ## Specification
 
-All new methods live on `CliffordAlgebra` in `src/algebrax/clifford.py`, with pure sparse `dict[tuple[int, ...], float]` carriers (`MV = SparseVector[tuple[int, ...], float]`) and matching module-level convenience functions where ergonomic.
+### 0. Package Promotion & Cached Bitmask Kernel (`src/algebrax/clifford/`)
 
-### 1. Named Signature Factories on `CliffordAlgebra`
+Promote `src/algebrax/clifford.py` into a 100% backwards-compatible package (mirroring `algebrax/harmonic/` and `algebrax/lattice/`):
+
+```text
+src/algebrax/clifford/
+├── __init__.py       # Re-exports all public symbols (100% backwards-compatible)
+├── _core.py          # CliffordAlgebra, cached bitmask kernel, Cayley-Klein factories
+├── _versors.py       # Grades, involutions, wedge/contractions/Poincare dual/join,
+│                     # versor_inverse, exp_bivector, log_rotor, sandwich, reflect,
+│                     # rotor_from_vectors, rotor_rotation, lorentz_boost
+├── _exterior.py      # Characteristic-free exterior_wedge & interior_contraction (EP-0267)
+└── _generalized.py   # GeneralizedCliffordAlgebra, QuantumCliffordAlgebra, gca/quantum products
+```
+
+#### Bitmask Blade Kernel Contract (`_core.py`)
+
+* Public inputs and outputs remain plain `dict[tuple[int, ...], float]` with 1-based strictly increasing blade tuples (`1 <= idx <= p + q + r`).
+* Internally, each blade `b` maps to an arbitrary-precision Python integer bitmask `mask = sum(1 << (i - 1) for i in b)` with signature masks:
+  * `neg_mask = ((1 << q) - 1) << p`
+  * `zero_mask = ((1 << r) - 1) << (p + q)`
+* Basis-pair geometric multiplication uses a bounded `@lru_cache(maxsize=65536)` helper `_bitmask_blade_mul(m1, m2, neg_mask, zero_mask) -> tuple[int, int] | None` returning `None` if `(m1 & m2) & zero_mask` else `(m1 ^ m2, sign)` where `sign` combines swap parity and `(m1 & m2 & neg_mask).bit_count() & 1`.
+* Input validation still rejects any out-of-range (`< 1` or `> p + q + r`), unsorted/duplicate, or non-integer generator index before bitmask conversion.
+
+---
+
+### 1. Named Cayley–Klein Signature Factories on `CliffordAlgebra`
 
 Add classmethod constructors to `CliffordAlgebra` (preserving the canonical 1-based index layout: $e_1, \dots, e_p$ with $e_i^2 = +1$; $e_{p+1}, \dots, e_{p+q}$ with $e_i^2 = -1$; $e_{p+q+1}, \dots, e_{p+q+r}$ with $e_i^2 = 0$):
 
@@ -86,16 +112,37 @@ class CliffordAlgebra(QuotientMonoidAlgebra[tuple[int, ...], float]):
         """Return Euclidean Geometric Algebra Cl(dim, 0, 0)."""
 
     @classmethod
-    def spacetime(cls, spatial_dim: int = 3, *, signature: Literal['mostly-minus', 'mostly-plus'] = 'mostly-minus') -> CliffordAlgebra:
+    def elliptic(cls, dim: int = 3) -> CliffordAlgebra:
+        """Return Elliptic / Spherical Projective GA Cl(dim + 1, 0, 0)."""
+
+    @classmethod
+    def hyperbolic(cls, dim: int = 3) -> CliffordAlgebra:
+        """Return Hyperbolic (Lobachevsky) Projective GA Cl(dim, 1, 0)."""
+
+    @classmethod
+    def spacetime(
+        cls,
+        spatial_dim: int = 3,
+        *,
+        signature: Literal['mostly-minus', 'mostly-plus'] = 'mostly-minus',
+    ) -> CliffordAlgebra:
         """Return Minkowski Spacetime Algebra Cl(1, spatial_dim, 0) or Cl(spatial_dim, 1, 0)."""
 
     @classmethod
     def pga(cls, dim: int = 3) -> CliffordAlgebra:
-        """Return Projective Geometric Algebra Cl(dim, 0, 1) with ideal generator e_{dim+1}^2 = 0."""
+        """Return Euclidean Projective Geometric Algebra Cl(dim, 0, 1) with ideal generator e_{dim+1}^2 = 0."""
 
     @classmethod
-    def galilean(cls, spatial_dim: int = 3) -> CliffordAlgebra:
-        """Return Galilean Geometric Algebra Cl(spatial_dim, 0, 1) with degenerate time-dual e_{spatial_dim+1}^2 = 0."""
+    def poincare_pga(cls, spatial_dim: int = 3) -> CliffordAlgebra:
+        """Return Poincaré Spacetime PGA Cl(1, spatial_dim, 1) (Lorentz + spacetime translations)."""
+
+    @classmethod
+    def galilean(cls, spatial_dim: int = 3, *, projective: bool = False) -> CliffordAlgebra:
+        """Return Galilean GA Cl(spatial_dim, 0, 1) or Bargmann/projective Cl(spatial_dim, 0, 2)."""
+
+    @classmethod
+    def carrollian(cls, spatial_dim: int = 3) -> CliffordAlgebra:
+        """Return Carrollian (c -> 0) Spacetime GA Cl(1, 0, spatial_dim)."""
 ```
 
 > **Convention Note (PGA Ideal Generator)**: In `CliffordAlgebra.pga(3)` ($\mathcal{C}\ell(3, 0, 1)$), the three Euclidean generators are `e_1, e_2, e_3` ($e_i^2 = +1$) and the single degenerate ideal generator is `e_4` ($e_4^2 = 0$), consistent with AlgebraX's universal 1-based `(p, q, r)` ordering across all Clifford algebras.
@@ -300,12 +347,13 @@ def rotor_from_vectors(self, u: MV, v: MV, *, tol: float = 1e-12) -> MV: ...
 
 ## Reference Implementation
 
-The foundational single-plane Cayley–Klein dispatch is already implemented and verified against `scipy.linalg.expm` in the repository:
+The foundational single-plane Cayley–Klein dispatch and the cached bitmask blade kernel prototype are already implemented and verified in the repository:
 
-* [`src/algebrax/clifford.py`](../../src/algebrax/clifford.py) — `_basis_square` and signature-aware `rotor_rotation` handling $B^2 \in \{-1, +1, 0\}$.
-* [`tests/verifications/differential/test_lie_galois_and_clifford.py`](../../tests/verifications/differential/test_lie_galois_and_clifford.py) — `test_differential_clifford_signature_rotors_vs_scipy_expm` verifying `rotor_rotation` against `scipy.linalg.expm(phi * K)` with $K^T \eta + \eta K = 0$ across 10 $(p, q, r)$ signature cases.
+* [`src/algebrax/clifford.py`](https://github.com/erivlis/algebrax/blob/main/src/algebrax/clifford.py) — `_basis_square` and signature-aware `rotor_rotation` handling $B^2 \in \{-1, +1, 0\}$.
+* [`tests/verifications/differential/test_lie_galois_and_clifford.py`](https://github.com/erivlis/algebrax/blob/main/tests/verifications/differential/test_lie_galois_and_clifford.py) — `test_differential_clifford_signature_rotors_vs_scipy_expm` verifying `rotor_rotation` against `scipy.linalg.expm(phi * K)` with $K^T \eta + \eta K = 0$ across 10 $(p, q, r)$ signature cases.
+* [`references/explorations/EXP-0019-geometric-algebra-continent/prototypes/ga_architecture_probe.py`](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0019-geometric-algebra-continent/prototypes/ga_architecture_probe.py) — `CachedBitmaskCliffordKernel` demonstrating **8.7× – 10.6×** speedup over `QuotientMonoidAlgebra.mul` with bit-for-bit parity (`1e-12`) across 3D PGA, 3D CGA, and 6D Twistor workloads.
 
-Illustrative core implementation pattern for `exp_bivector` (simple case) and twisted `sandwich`:
+Illustrative core implementation pattern for twisted `sandwich`:
 
 ```python
 def _sandwich_versor(cl: CliffordAlgebra, versor: MV, target: MV, *, twisted: bool = True, tol: float = 1e-12) -> MV:
@@ -320,7 +368,7 @@ def _sandwich_versor(cl: CliffordAlgebra, versor: MV, target: MV, *, twisted: bo
     return cl.mul(cl.mul(versor, inner_target), v_inv)
 ```
 
-Once this EP transitions to `Accepted`, the full implementation will reside in `src/algebrax/clifford.py` and `src/algebrax/verification/_clifford.py` (or, if `clifford.py` exceeds ~1,000 LOC, promoted cleanly into a backwards-compatible `src/algebrax/clifford/` package mirroring `algebrax/harmonic/` and `algebrax/lattice/`).
+Once this EP transitions to `Accepted`, the full Wave 1 implementation will reside in the promoted `src/algebrax/clifford/` package (`_core.py`, `_versors.py`, `_exterior.py`, `_generalized.py`, `__init__.py`) and `src/algebrax/verification/_clifford.py`, establishing the foundation for **Wave 2** ([EP-0272](EP-0272-conformal-geometric-algebra-and-witt-mother-algebras.md)) and **Wave 3** ([EP-0273](EP-0273-clifford-spinors-bott-periodicity-and-exact-predicates.md)).
 
 ---
 
@@ -332,8 +380,8 @@ Once this EP transitions to `Accepted`, the full implementation will reside in `
    Rejected. `lorentz_boost` uses a 0-based flat vector convention `{0: t, 1: x, ...}` with physical velocity parameter $\beta = v/c \in (-1, 1)$ that has no meaningful definition for Euclidean rotations (where $|\beta|$ is unbounded via $\tan\theta$) or degenerate/parabolic metrics. Keeping `lorentz_boost` focused on Minkowski velocity boosts while unifying arbitrary $(p, q, r)$ transformations in `CliffordAlgebra` (`exp_bivector`, `sandwich`, `rotor_rotation`) avoids breaking contracts or inventing awkward parameters.
 3. **Using Metric Hodge Dual $M I^{-1}$ for PGA Regressive Products**:
    Rejected. In degenerate Clifford algebras ($r > 0$, including PGA $\mathcal{C}\ell(3, 0, 1)$), the pseudoscalar satisfies $I^2 = 0$ and has no inverse. Poincaré duality $J(e_A) = \operatorname{sgn}(A, A^c) e_{A^c}$ works uniformly for all $(p, q, r)$ without singularity.
-4. **Adding a Separate `algebrax.pga` Top-Level Module**:
-   Rejected. PGA is not an independent algebraic structure — it is literally $\mathcal{C}\ell(3, 0, 1)$ (or $\mathcal{C}\ell(d, 0, 1)$). Splitting it into a separate top-level continent would fragment Clifford Algebra and obscure the Cayley–Klein unity across Euclidean, Minkowski, Galilean, and Projective geometries.
+4. **Adding a Separate `algebrax.pga` Top-Level Module or Renaming to `algebrax.geometry`**:
+   Rejected ([EXP-0019](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0019-geometric-algebra-continent/README.md)). PGA is literally $\mathcal{C}\ell(3, 0, 1)$ (or $\mathcal{C}\ell(d, 0, 1)$), and renaming `algebrax.clifford` to `algebrax.geometry` would collide with algebraic/tropical geometry (`variety`), discrete differential geometry (`topology`), and metric geometry (`metrics`) while misplacing qudit/quantum Clifford algebras.
 5. **Re-indexing Degenerate Generators to `0` (`e_0^2 = 0`) Inside `CliffordAlgebra.pga()`**:
    Rejected. Mixing 0-based `(0,)` for PGA with 1-based `(1,).. (n,)` for all other `CliffordAlgebra(p, q, r)` instances violates **Symmetry (Noether)** and **Safety (The Golem)**, since `_clifford_blade_mul` enforces `1 <= idx <= p + q + r` everywhere. Keeping `e_{dim+1}` as the degenerate generator preserves one invariant across the entire module.
 
@@ -341,14 +389,17 @@ Once this EP transitions to `Accepted`, the full implementation will reside in `
 
 ## Open Questions
 
-- [ ] **Package Promotion Threshold**: `src/algebrax/clifford.py` is currently 726 LOC. Should EP-0271 promote `src/algebrax/clifford.py` into a backwards-compatible `src/algebrax/clifford/` package (`_algebras.py`, `_versors.py`, `_pga.py`, `__init__.py`) during implementation, or keep it as a single module? *(Recommend promoting into `src/algebrax/clifford/` if total LOC exceeds ~950, preserving 100% of `algebrax.clifford` imports.)*
+- [x] **Package Promotion Threshold** *(Resolved by `EXP-0019`)*: Promote `src/algebrax/clifford.py` immediately in Wave 1 into a 100% backwards-compatible `src/algebrax/clifford/` package (`_core.py`, `_versors.py`, `_exterior.py`, `_generalized.py`, `__init__.py`), establishing clean module boundaries for Wave 2 (`_cga.py`, [EP-0272](EP-0272-conformal-geometric-algebra-and-witt-mother-algebras.md)) and Wave 3 (`_spinors.py`, [EP-0273](EP-0273-clifford-spinors-bott-periodicity-and-exact-predicates.md)).
+- [x] **Exact Field / `Fraction` Carrier Polymorphism** *(Resolved by `EXP-0019`)*: Scoped cleanly into Wave 3 ([EP-0273](EP-0273-clifford-spinors-bott-periodicity-and-exact-predicates.md)) so Wave 1 ships the fast native `float` bitmask kernel and Cayley–Klein versor engine without scope creep, while Wave 3 layers optional `ring: Ring[V] | None = None` exact arithmetic over the same bitmask sign logic.
 - [ ] **PGA Point/Plane/Line Encoding Helpers**: Should `EP-0271` include lightweight, unboxed PGA geometry constructors (e.g., `pga_point(x, y, z)`, `pga_plane(a, b, c, d)`, `pga_translator(dx, dy, dz)`, `pga_rotor(axis, angle)`) returning plain blade dicts, or keep the initial release purely signature-generic (`exp_bivector`, `sandwich`, `outer_product`, `regressive_product`) and let recipes demonstrate the embeddings?
 - [ ] **Antipodal Rotor Branch Cut in `log_rotor(R)`**: When $R = -1$ ($\theta = 2\pi$ in an elliptic plane), the principal logarithm is non-unique (any unit bivector $\pi \hat{B}$ satisfies $\exp(\pi \hat{B}) = -1$). Should `log_rotor({(): -1.0})` raise `ValueError` (strict explicitness) or return `{}` after canonicalizing the double-cover sign $R \sim -R$ (ensuring `R[()] >= 0` for shortest-arc ScLERP)?
-- [ ] **Exact Field / `Fraction` Carrier Polymorphism**: Should `CliffordAlgebra` optionally accept a `ring: Ring[V] | None` (e.g., `StandardField(Fraction)` for exact drift-free reflections, duals, and joins), matching `exterior_wedge` / `interior_contraction` (`EP-0267`), while restricting transcendental `exp_bivector` / `log_rotor` to `float`?
 
 ---
 
 ## Change Log
 
-* **2026-12-09:**
+* **2026-12-09 (Rev 2 — `EXP-0019` Wave 1 Alignment):**
+    * Incorporated the architectural verdicts of [EXP-0019](https://github.com/erivlis/algebrax/blob/main/references/explorations/EXP-0019-geometric-algebra-continent/README.md): immediate promotion to `src/algebrax/clifford/`, internal cached bitmask blade kernel (8.7×–10.6× benchmarked speedup), and full Cayley–Klein factories (`.elliptic`, `.hyperbolic`, `.poincare_pga`, `.galilean`, `.carrollian`).
+    * Closed package-promotion and `Ring[V]` open questions and cross-linked Phase 13 Wave 2 ([EP-0272](EP-0272-conformal-geometric-algebra-and-witt-mother-algebras.md)) and Wave 3 ([EP-0273](EP-0273-clifford-spinors-bott-periodicity-and-exact-predicates.md)).
+* **2026-12-09 (Rev 1):**
     * Initial Draft authored following signature-aware `rotor_rotation` hardening ($B^2 \in \{-1, +1, 0\}$) and `scipy.linalg.expm` differential verification.
