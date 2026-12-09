@@ -448,6 +448,20 @@ def geometric_product(
     return cs.mul(a, b)
 
 
+def _basis_square(idx: int, p: int, q: int, r: int) -> float:
+    dim = p + q + r
+    if idx < 1 or idx > dim:
+        raise ValueError(
+            f'Generator index {idx} out of range for Clifford algebra Cl({p}, {q}, {r}) '
+            f'with 1-based indices 1..{dim}.'
+        )
+    if idx <= p:
+        return 1.0
+    if idx <= p + q:
+        return -1.0
+    return 0.0
+
+
 def rotor_rotation(
     v: SparseVector[tuple[int, ...], float],
     bivector: tuple[int, int],
@@ -456,20 +470,35 @@ def rotor_rotation(
     q: int = 0,
     r: int = 0,
 ) -> SparseVector[tuple[int, ...], float]:
-    """
-    Rotate a vector/multivector v using Rotor R = exp(-theta/2 * B) = cos(theta/2) - sin(theta/2) * B.
-    v' = R * v * R^dag.
+    r"""Apply a signature-aware $\mathrm{Spin}(p, q, r)$ rotor transformation $v' = R v \tilde{R}$.
+
+    Computes the exact bivector exponential $R = \exp(-\frac{\phi}{2} B)$ with $B = e_a \wedge e_b$
+    and $\tilde{R} = \exp(+\frac{\phi}{2} B)$ according to the plane's signature $B^2 = -e_a^2 e_b^2$:
+
+    - **Elliptic ($B^2 = -1$, same-sign axes)**:
+      $R = \cos(\frac{\phi}{2}) - \sin(\frac{\phi}{2})\,B$ (Euclidean rotation).
+    - **Hyperbolic ($B^2 = +1$, opposite-sign axes)**:
+      $R = \cosh(\frac{\phi}{2}) - \sinh(\frac{\phi}{2})\,B$ (Lorentz / split-signature boost
+      with rapidity $\phi$).
+    - **Parabolic ($B^2 = 0$, at least one degenerate axis $e_k^2 = 0$)**:
+      $R = 1 - \frac{\phi}{2}\,B$ (Galilean boost / PGA translation).
 
     Args:
-        v: Vector or multivector to rotate (using 1-based blade indices 1..p+q+r).
-        bivector: Plane of rotation tuple, e.g. (1, 2) for the xy-plane.
-        angle_rad: Rotation angle in radians.
-        p: Number of positive basis vectors.
-        q: Number of negative basis vectors.
-        r: Number of zero basis vectors.
+        v: Vector or multivector to transform (using 1-based blade indices ``1..p+q+r``).
+        bivector: Ordered pair ``(a, b)`` of distinct 1-based generator indices spanning the plane,
+            e.g. ``(1, 2)`` for the $e_1 e_2$ plane. Reversing ``(b, a)`` flips orientation.
+        angle_rad: Transformation parameter $\phi$ (angle in radians for elliptic planes, rapidity
+            for hyperbolic planes, shear/translation parameter for parabolic planes).
+        p: Number of positive-signature basis vectors ($e_i^2 = +1$).
+        q: Number of negative-signature basis vectors ($e_i^2 = -1$).
+        r: Number of degenerate basis vectors ($e_i^2 = 0$).
 
     Returns:
-        Rotated vector/multivector.
+        Transformed vector/multivector $R v \tilde{R}$ preserving the quadratic form of $\mathcal{C}\ell(p, q, r)$.
+
+    Raises:
+        ValueError: If ``p``, ``q``, or ``r`` is negative/non-int, ``bivector`` is not a pair of
+            distinct in-range 1-based generator indices, or ``angle_rad`` is non-finite/``bool``.
 
     Example:
         >>> import math
@@ -478,16 +507,46 @@ def rotor_rotation(
         >>> math.isclose(v_rot.get((2,), 0.0), 1.0, abs_tol=1e-6)
         True
     """
+    for name, count in (('p', p), ('q', q), ('r', r)):
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise ValueError(f'Signature component {name} must be a non-negative integer, got {count!r}.')
+    if (
+        not isinstance(bivector, tuple)
+        or len(bivector) != 2
+        or any(isinstance(idx, bool) or not isinstance(idx, int) for idx in bivector)
+    ):
+        raise ValueError(f'bivector must be a 2-tuple of distinct 1-based generator indices, got {bivector!r}.')
+    a, b = bivector
+    if a == b:
+        raise ValueError(f'bivector indices must be distinct to span a plane, got {bivector!r}.')
+    if isinstance(angle_rad, bool) or not isinstance(angle_rad, (int, float)) or not math.isfinite(angle_rad):
+        raise ValueError(f'angle_rad must be a finite real number, got {angle_rad!r}.')
+
+    eta_a = _basis_square(a, p, q, r)
+    eta_b = _basis_square(b, p, q, r)
+    b_sq = -(eta_a * eta_b)
+
+    sign = 1.0 if a < b else -1.0
+    blade = (a, b) if a < b else (b, a)
+    half_a = float(angle_rad) / 2.0
+
+    if b_sq < 0.0:
+        c = math.cos(half_a)
+        s = math.sin(half_a) * sign
+    elif b_sq > 0.0:
+        c = math.cosh(half_a)
+        s = math.sinh(half_a) * sign
+    else:
+        c = 1.0
+        s = half_a * sign
+
+    rotor_r: dict[tuple[int, ...], float] = {(): c}
+    rotor_r_dag: dict[tuple[int, ...], float] = {(): c}
+    if s != 0.0:
+        rotor_r[blade] = -s
+        rotor_r_dag[blade] = s
+
     cs = CliffordAlgebra(p=p, q=q, r=r)
-    half_a = angle_rad / 2.0
-    c = math.cos(half_a)
-    s = math.sin(half_a)
-
-    # Rotor R = cos(half_a) - sin(half_a) * bivector
-    rotor_r = {(): c, bivector: -s}
-    rotor_r_dag = {(): c, bivector: s}
-
-    # v' = R * v * R^dag
     r_v = cs.mul(rotor_r, v)
     return cs.mul(r_v, rotor_r_dag)
 

@@ -34,6 +34,8 @@ assert math.isclose(v_rot[(1,)], -4.0, abs_tol=1e-9)
 assert math.isclose(v_rot[(2,)], 3.0, abs_tol=1e-9)
 ```
 
+`rotor_rotation` dispatches automatically on the bivector square $B^2 = -e_a^2 e_b^2$ inside $\mathcal{C}\ell(p, q, r)$: elliptic rotations ($B^2 = -1$, $\cos/\sin$), hyperbolic Lorentz/split-signature boosts ($B^2 = +1$, $\cosh/\sinh$), and parabolic Galilean/PGA translations ($B^2 = 0$, $1 - \frac{\phi}{2} B$).
+
 ---
 
 ## 3. Atomic Mixins & Protocol Contract
