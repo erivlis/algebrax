@@ -8,6 +8,7 @@ Provides property-based axiom and invariant verifiers across the full AlgebraX h
 - Affine algebraic varieties, Stickelberger companion matrices, polynomial morphisms, and coordinate Hopf algebras
 - Categories, functors, sheaves, fiber bundles, Chern classes, CCCs, groupoids, Langlands & p-adics
 - Finite group, induced, Lie, invariant, quantum group, braid, and quiver representations
+- Harmonic analysis, representation unitarity, and non-Abelian Peter-Weyl / Plancherel duality laws
 """
 
 from algebrax.verification._common import (
@@ -15,6 +16,10 @@ from algebrax.verification._common import (
 )
 from algebrax.verification._groebner import (
     verify_groebner_basis_laws,
+)
+from algebrax.verification._harmonic import (
+    verify_peter_weyl_laws,
+    verify_representation_unitarity,
 )
 from algebrax.verification._hopf_normed import (
     verify_antipode_axiom,
@@ -287,6 +292,7 @@ __all__ = [
     'verify_padic_ultrametric_inequality',
     'verify_parallelogram_law',
     'verify_path_groupoid_laws',
+    'verify_peter_weyl_laws',
     'verify_poisson_laws',
     'verify_polynomial_invariance',
     'verify_polynomial_map_laws',
@@ -298,6 +304,7 @@ __all__ = [
     'verify_quotient_ring_laws',
     'verify_ramanujan_spectral_gap',
     'verify_representation_homomorphism',
+    'verify_representation_unitarity',
     'verify_residuated_lattice_laws',
     'verify_residuation_laws',
     'verify_reynolds_idempotency',

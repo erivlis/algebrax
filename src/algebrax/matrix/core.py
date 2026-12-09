@@ -14,6 +14,7 @@ __all__ = [
     'block_diag',
     'cg_solve',
     'commutator',
+    'conjugate_transpose',
     'dot',
     'element_wise_binary_op',
     'frobenius_inner',
@@ -672,6 +673,26 @@ def transpose(matrix: Mapping[K, Mapping[K, V]]) -> dict[K, dict[K, V]]:
                 result[c] = {r: val}
             else:
                 result[c][r] = val
+    return result
+
+
+def conjugate_transpose(matrix: Mapping[K, Mapping[K, V]]) -> dict[K, dict[K, V]]:
+    r"""Return the Hermitian adjoint (conjugate transpose) $A^\dagger = \overline{A^T}$ in a single pass.
+
+    Args:
+        matrix: The input sparse matrix (nested mapping).
+
+    Returns:
+        A new nested dictionary with rows and columns swapped and complex entries conjugated.
+    """
+    result: dict[K, dict[K, V]] = {}
+    for r, row in matrix.items():
+        for c, val in row.items():
+            conj_val: Any = val.conjugate() if isinstance(val, complex) else val
+            if c not in result:
+                result[c] = {r: conj_val}
+            else:
+                result[c][r] = conj_val
     return result
 
 

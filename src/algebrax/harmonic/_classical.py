@@ -1,24 +1,14 @@
 """
-Mathematical and signal-processing utilities, including transformations and convolutions.
+Classical harmonic, spectral, convex-conjugate, and abelian signal transforms.
 
-This module provides a variety of mathematical functions and transformations
-for discrete signal processing and geometry analysis, such as Fourier
-transforms, Lorentz boosts, and discrete convolutions.
-
-### Algebraic Properties Summary
-
-```markdown
-| Transform / Operation | Morphism / Type                                    | What it Preserves                      | Operations Mapped                         |
-|:----------------------|:---------------------------------------------------|:---------------------------------------|:------------------------------------------|
-| `dft` / `idft`        | Linear Isomorphism                                 | Vector addition, scalar multiplication | Linear combinations                       |
-| `hilbert`             | Linear Operator / Filter                           | Inner product projection / geometry    | Frequency phase shift                     |
-| `walsh_hadamard`      | Unitary / Symmetric Isomorphism                    | Inner products, norms, vector addition | Orthogonal parity mappings                |
-| `z_transform`         | Discrete Algebraic Isomorphism / Ring Homomorphism | Polynomial structure, sequence scaling | Discrete convolution $\to$ multiplication |
-| `legendre_fenchel`    | Legendre-Fenchel / Convex Conjugate                | Convexity, tropical semiring geometry  | Infimal convolution $\to$ addition        |
-| `gelfand_transform`   | Character Evaluation / Isomorphism                 | Abstract algebra / spectrum            | Generalized homomorphism                  |
-| `convolve`            | Bilinear Mapping                                   | Vector space linearity                 | Direct tensor / group product keys        |
-```
-"""  # noqa: E501
+Provides sparse-dictionary discrete transforms and convolutions:
+- Discrete Fourier Transform (`dft`, `idft`) & Hilbert analytic signal (`hilbert`)
+- Walsh-Hadamard Transform (`walsh_hadamard`, `iwalsh_hadamard`)
+- Z-Transform (`z_transform`, `iz_transform`)
+- Semiring Convolution (`convolve`) & Spectral Deconvolution (`deconvolve`)
+- Legendre-Fenchel Convex Conjugate (`legendre_fenchel`)
+- Scalar Abelian Gelfand Character Transform (`gelfand_transform`)
+"""
 
 import cmath
 import math
@@ -48,7 +38,6 @@ __all__ = [
     'iwalsh_hadamard',
     'iz_transform',
     'legendre_fenchel',
-    'lorentz_boost',
     'walsh_hadamard',
     'z_transform',
 ]
@@ -174,11 +163,6 @@ def dft(
         n = max(signal.keys()) + 1
 
     result = {}
-    # We only need to compute output coefficients k where the result is non-zero.
-    # However, DFT usually produces dense output from sparse input.
-    # We will compute all k from 0 to N-1.
-    # Optimization: Iterate only over present input samples.
-
     coef = -2j * cmath.pi / n
     items = list(signal.items())
 
@@ -267,34 +251,16 @@ def hilbert(
     if n is None:
         n = max(signal.keys()) + 1
 
-    # 1. DFT
     spectrum = dft(signal, n)
-
-    # 2. Filter frequencies
-    # H(w) = 1 for w=0, 2 for w>0, 0 for w<0 (relative to Nyquist)
-    # In discrete domain 0..N-1:
-    # k=0: DC component (keep as is, or 0? Standard is keep 1x or 0x depending on def. SciPy keeps 1x)
-    # 1..N/2-1: Positive freq (multiply by 2)
-    # N/2: Nyquist (keep 1x)
-    # N/2+1..N-1: Negative freq (multiply by 0)
-
     new_spectrum = {}
-
-    # Correct logic for both even and odd N
-    # Positive frequencies are 1 ... ceil(N/2) - 1
-    # Nyquist is N/2 (only if N is even)
-
     limit = (n + 1) // 2
 
     for k, val in spectrum.items():
         if k == 0 or (n % 2 == 0 and k == n // 2):
             new_spectrum[k] = val
         elif 0 < k < limit:
-            # Positive frequencies
             new_spectrum[k] = val * 2
-        # else: Negative frequencies (dropped)
 
-    # 3. IDFT
     return idft(new_spectrum, n)
 
 
@@ -420,7 +386,6 @@ def walsh_hadamard(
         while n <= max_key:
             n *= 2
 
-    # Verify n is a power of 2
     if n & (n - 1) != 0 or n <= 0:
         raise ValueError('WHT size n must be a power of 2.')
 
@@ -561,7 +526,6 @@ def z_transform(
         return result
 
     if isinstance(semiring, (TropicalSemiring, ArcticSemiring, LogSemiring)):
-        # Multiplication is addition (+), so the multiplicative inverse is negation (-z).
         z_inv = -z
     else:
         try:
@@ -622,60 +586,6 @@ def iz_transform(
         val /= n
         if not math.isclose(abs(val), 0, abs_tol=1e-9):
             result[m] = val
-
-    return result
-
-
-# endregion
-
-
-# region Physical & Space Transformations
-
-
-def lorentz_boost(
-    vector: SparseVector[int, float],
-    beta: float,
-    axis: int = 1,
-) -> SparseVector[int, float]:
-    """
-    Apply a Lorentz boost to a 4-vector (or D-vector).
-    Assumes index 0 is time (t), and indices 1, 2, 3... are spatial.
-
-    Args:
-        vector: The input vector {0: t, 1: x, 2: y, ...}.
-        beta: Velocity as a fraction of c (v/c), with |beta| < 1.
-        axis: The spatial axis to boost along (integer >= 1, default 1 for x).
-
-    Returns:
-        The transformed vector.
-
-    Raises:
-        ValueError: If `axis < 1`, `axis` is not an integer, or `|beta| >= 1` / NaN.
-    """
-    if isinstance(axis, bool) or not isinstance(axis, int) or axis < 1:
-        raise ValueError(f'Spatial boost axis must be an integer >= 1, got {axis!r}.')
-    if isinstance(beta, bool) or not isinstance(beta, (int, float)) or math.isnan(beta) or abs(beta) >= 1:
-        raise ValueError('Beta must be less than 1 (speed of light).')
-
-    gamma = 1.0 / (1.0 - beta**2) ** 0.5
-
-    t = vector.get(0, 0.0)
-    x = vector.get(axis, 0.0)
-
-    t_prime = gamma * (t - beta * x)
-    x_prime = gamma * (x - beta * t)
-
-    result = dict(vector)
-
-    if not math.isclose(t_prime, 0, abs_tol=1e-9):
-        result[0] = t_prime
-    elif 0 in result:
-        del result[0]
-
-    if not math.isclose(x_prime, 0, abs_tol=1e-9):
-        result[axis] = x_prime
-    elif axis in result:
-        del result[axis]
 
     return result
 

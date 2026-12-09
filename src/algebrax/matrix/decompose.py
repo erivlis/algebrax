@@ -6,7 +6,7 @@ symmetry of matrix construction/deconstruction:
   - LU Decomposition with Partial Pivoting: P @ A = L @ U
   - QR Decomposition via Modified Gram-Schmidt: A = Q @ R
   - Singular Value Decomposition (SVD): A ≈ U @ diag(S) @ V^T
-  - Cholesky Decomposition for SPD matrices: A = L @ L^T
+  - Cholesky Decomposition for real SPD / complex Hermitian PD matrices: A = L @ L^dagger
 """
 
 import math
@@ -27,52 +27,119 @@ class SingularMatrixError(ArithmeticError, ValueError):
     """Raised when a matrix is singular or has no unique inverse/decomposition."""
 
 
+def _validate_cholesky_entry(val: Any, r: Any, c: Any) -> None:
+    if isinstance(val, bool) or not isinstance(val, (int, float, complex)):
+        raise TypeError(f'Cholesky matrix requires numeric scalars, got {val!r} at ({r!r}, {c!r}).')
+    if isinstance(val, complex):
+        if not (math.isfinite(val.real) and math.isfinite(val.imag)):
+            raise ValueError(f'Matrix contains non-finite entry at ({r!r}, {c!r}): {val!r}.')
+    elif not math.isfinite(val):
+        raise ValueError(f'Matrix contains non-finite entry at ({r!r}, {c!r}): {val!r}.')
+
+
+def _validate_cholesky_matrix(matrix: SparseMatrix, tol: float) -> float:
+    max_diag = 0.0
+    for r, row in matrix.items():
+        for c, val in row.items():
+            _validate_cholesky_entry(val, r, c)
+            sym_val = matrix.get(c, {}).get(r, 0.0)
+            if sym_val != 0.0:
+                _validate_cholesky_entry(sym_val, c, r)
+            sym_conj = sym_val.conjugate() if isinstance(sym_val, complex) else sym_val
+            if abs(val - sym_conj) > tol:
+                raise ValueError(
+                    f'Matrix must be Hermitian/symmetric for Cholesky decomposition: '
+                    f'A[{r!r}][{c!r}]={val!r} != conj(A[{c!r}][{r!r}])={sym_conj!r}.'
+                )
+            if r == c:
+                diag_real = val.real if isinstance(val, complex) else float(val)
+                if diag_real > max_diag:
+                    max_diag = diag_real
+    return max_diag
+
+
+def _cholesky_sparse_dot(row_i: dict[Any, Any], row_j: dict[Any, Any]) -> Any:
+    """Compute sum_{k < j} L[i, k] * conj(L[j, k]) over present sparse entries only."""
+    inner_sum: Any = 0.0
+    if len(row_i) <= len(row_j):
+        for kk, lik in row_i.items():
+            ljk = row_j.get(kk)
+            if ljk is not None:
+                ljk_conj = ljk.conjugate() if isinstance(ljk, complex) else ljk
+                inner_sum = inner_sum + lik * ljk_conj
+    else:
+        for kk, ljk in row_j.items():
+            lik = row_i.get(kk)
+            if lik is not None:
+                ljk_conj = ljk.conjugate() if isinstance(ljk, complex) else ljk
+                inner_sum = inner_sum + lik * ljk_conj
+    return inner_sum
+
+
 def cholesky(matrix: SparseMatrix, *, tol: float = 1e-12) -> SparseMatrix:
-    """
-    Compute the Cholesky decomposition of a symmetric positive-definite sparse matrix A:
-        A = L @ L^T
-    where L is a lower-triangular sparse matrix.
+    r"""
+    Compute the Cholesky decomposition of a real symmetric or complex Hermitian
+    positive-definite sparse matrix A:
+        $A = L L^\dagger$ (or $A = L L^T$ for real matrices)
+    where L is a lower-triangular sparse matrix with strictly positive real diagonal.
 
     Args:
-        matrix: A symmetric positive-definite sparse matrix dict[i, dict[j, float]].
-        tol: Absolute tolerance for symmetry validation and pruning.
+        matrix: A symmetric/Hermitian positive-definite sparse matrix.
+        tol: Non-negative finite tolerance for symmetry/Hermitian validation and off-diagonal pruning.
 
     Returns:
         The lower-triangular sparse matrix L.
 
     Raises:
-        ValueError: If matrix is not symmetric or not positive-definite.
+        TypeError: If ``tol`` is not a real number (or is a ``bool``), or matrix entries are non-numeric/``bool``.
+        ValueError: If ``tol`` is negative or non-finite, or the matrix is not symmetric/Hermitian,
+            contains non-finite entries, or is not positive-definite.
     """
-    keys = canonical_sort_keys(set(matrix.keys()) | {c for row in matrix.values() for c in row})
-    for r, row in matrix.items():
-        for c, val in row.items():
-            sym_val = matrix.get(c, {}).get(r, 0.0)
-            if abs(val - sym_val) > tol:
-                raise ValueError(
-                    f'Matrix must be symmetric for Cholesky decomposition: '
-                    f'A[{r!r}][{c!r}]={val!r} != A[{c!r}][{r!r}]={sym_val!r}.'
-                )
+    if isinstance(tol, bool) or not isinstance(tol, (int, float)):
+        raise TypeError(f'tol must be a real float, got {tol!r}.')
+    if not math.isfinite(tol) or tol < 0.0:
+        raise ValueError(f'tol must be finite and non-negative, got {tol!r}.')
 
-    l_dict: dict[Any, dict[Any, float]] = {r: {} for r in keys}
+    max_diag = _validate_cholesky_matrix(matrix, tol)
+    keys = canonical_sort_keys(set(matrix.keys()) | {c for row in matrix.values() for c in row})
+    if not keys:
+        return {}
+
+    pivot_floor = tol * max_diag if tol > 0.0 else 0.0
+    l_dict: dict[Any, dict[Any, Any]] = {r: {} for r in keys}
 
     for i_idx, i in enumerate(keys):
-        for j_idx in range(i_idx + 1):
+        a_i = matrix.get(i, {})
+        l_i = l_dict[i]
+        for j_idx in range(i_idx):
             j = keys[j_idx]
-            s = matrix.get(i, {}).get(j, 0.0) - sum(
-                l_dict[i].get(keys[k], 0.0) * l_dict[j].get(keys[k], 0.0) for k in range(j_idx)
-            )
-            if i == j:
-                if s <= 0:
-                    raise ValueError('Matrix is not positive-definite for Cholesky decomposition.')
-                l_dict[i][j] = math.sqrt(s)
-            else:
-                pivot = l_dict[j].get(j, 0.0)
-                if pivot != 0:  # NOSONAR - exact zero denominator singularity check
-                    val = s / pivot
-                    if abs(val) > tol:
-                        l_dict[i][j] = val
+            l_j = l_dict[j]
+            inner_sum = _cholesky_sparse_dot(l_i, l_j) if (l_i and l_j) else 0.0
+            s: Any = a_i.get(j, 0.0) - inner_sum
+            pivot = l_j[j]
+            val = s / pivot
+            if abs(val) > tol:
+                l_i[j] = val
 
-    return prune_sparse(l_dict, tol=tol)
+        # Diagonal entry i == j: l_i currently holds strictly lower entries k < i
+        diag_sq_sum = 0.0
+        for v in l_i.values():
+            diag_sq_sum += (v.real * v.real + v.imag * v.imag) if isinstance(v, complex) else (v * v)
+        s_diag: Any = a_i.get(i, 0.0) - diag_sq_sum
+        if isinstance(s_diag, complex):
+            if (
+                not (math.isfinite(s_diag.real) and math.isfinite(s_diag.imag))
+                or abs(s_diag.imag) > tol
+                or s_diag.real <= pivot_floor
+            ):
+                raise ValueError('Matrix is not positive-definite for Cholesky decomposition.')
+            l_i[i] = math.sqrt(s_diag.real)
+        else:
+            if not math.isfinite(s_diag) or s_diag <= pivot_floor:
+                raise ValueError('Matrix is not positive-definite for Cholesky decomposition.')
+            l_i[i] = math.sqrt(s_diag)
+
+    return {r: row for r, row in l_dict.items() if row}
 
 
 def _lu_decompose_float(
@@ -508,9 +575,10 @@ def recompose_svd(u: SparseMatrix, s: SparseVector[int, float], v_t: SparseMatri
 
 
 def recompose_cholesky(l_mat: SparseMatrix) -> SparseMatrix:
-    """
-    Reconstruct the original symmetric positive-definite sparse matrix A from its Cholesky factor L:
-        A = L @ L^T
+    r"""
+    Reconstruct the original symmetric/Hermitian positive-definite sparse matrix A
+    from its Cholesky factor L:
+        $A = L L^\dagger$ (or $A = L L^T$ for real matrices)
 
     Args:
         l_mat: Lower-triangular sparse matrix factor.
@@ -518,9 +586,9 @@ def recompose_cholesky(l_mat: SparseMatrix) -> SparseMatrix:
     Returns:
         The reconstructed sparse matrix A.
     """
-    from algebrax.matrix.core import dot, transpose
+    from algebrax.matrix.core import conjugate_transpose, dot
 
-    return dot(l_mat, transpose(l_mat))
+    return dot(l_mat, conjugate_transpose(l_mat))
 
 
 def solve_triangular(

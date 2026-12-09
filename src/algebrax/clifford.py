@@ -6,8 +6,8 @@ Summary:
     without matrix conversions or gimbal lock.
 
 This module provides multivector geometric product AB = A . B + A ^ B over Clifford blade keys,
-generalized clock-and-shift algebras, braided quantum Clifford algebras, and spatial/spacetime
-rotor transformations without matrix conversions or gimbal lock.
+generalized clock-and-shift algebras, braided quantum Clifford algebras, spatial/spacetime
+rotor transformations (`rotor_rotation`), and relativistic Minkowski boosts (`lorentz_boost`).
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ __all__ = [
     'gca_product',
     'geometric_product',
     'interior_contraction',
+    'lorentz_boost',
     'quantum_clifford_product',
     'rotor_rotation',
 ]
@@ -615,3 +616,51 @@ def interior_contraction(
         term = _signed_ring_term(coeff, sign, ring)
         _accumulate_ring_blade(out, new_blade, term, ring, tol)
     return out
+
+
+def lorentz_boost(
+    vector: SparseVector[int, float],
+    beta: float,
+    axis: int = 1,
+) -> SparseVector[int, float]:
+    """
+    Apply a Lorentz boost to a Minkowski 4-vector (or D-vector).
+    Assumes index 0 is time (t), and indices 1, 2, 3... are spatial.
+
+    Args:
+        vector: The input vector {0: t, 1: x, 2: y, ...}.
+        beta: Velocity as a fraction of c (v/c), with |beta| < 1.
+        axis: The spatial axis to boost along (integer >= 1, default 1 for x).
+
+    Returns:
+        The transformed vector.
+
+    Raises:
+        ValueError: If `axis < 1`, `axis` is not an integer, or `|beta| >= 1` / NaN.
+    """
+    if isinstance(axis, bool) or not isinstance(axis, int) or axis < 1:
+        raise ValueError(f'Spatial boost axis must be an integer >= 1, got {axis!r}.')
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)) or math.isnan(beta) or abs(beta) >= 1:
+        raise ValueError('Beta must be less than 1 (speed of light).')
+
+    gamma = 1.0 / (1.0 - beta**2) ** 0.5
+
+    t = vector.get(0, 0.0)
+    x = vector.get(axis, 0.0)
+
+    t_prime = gamma * (t - beta * x)
+    x_prime = gamma * (x - beta * t)
+
+    result = dict(vector)
+
+    if not math.isclose(t_prime, 0, abs_tol=1e-9):
+        result[0] = t_prime
+    elif 0 in result:
+        del result[0]
+
+    if not math.isclose(x_prime, 0, abs_tol=1e-9):
+        result[axis] = x_prime
+    elif axis in result:
+        del result[axis]
+
+    return result

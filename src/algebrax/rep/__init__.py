@@ -56,9 +56,11 @@ from algebrax.rep.group import (
     RepOperator,
     direct_sum_rep,
     is_intertwiner,
+    is_unitary_representation,
     isotypic_projector,
     reynolds_average,
     tensor_product_rep,
+    unitarize_representation,
 )
 from algebrax.rep.induction import (
     character_inner_product,
@@ -196,6 +198,7 @@ __all__ = [
     'invariant_basis_at_degree',
     'is_intertwiner',
     'is_lie_intertwiner',
+    'is_unitary_representation',
     'isotypic_projector',
     'jones_polynomial_eval',
     'kronecker_quiver',
@@ -233,6 +236,7 @@ __all__ = [
     'to_cellular_sheaf',
     'trivial_lie_rep',
     'trivial_rep',
+    'unitarize_representation',
     'universal_r_matrix_sl2_fundamental',
     'weight_space_decomposition',
 ]

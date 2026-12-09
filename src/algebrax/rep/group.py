@@ -11,6 +11,7 @@ Algebraic Signatures:
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -18,11 +19,12 @@ from typing import Any, Generic, Protocol, TypeAlias, TypeVar, runtime_checkable
 
 from algebrax.converters import prune_sparse
 from algebrax.group.finite import FiniteGroup
-from algebrax.matrix.core import add, dot, trace, transpose
-from algebrax.matrix.decompose import inv
+from algebrax.matrix.core import add, conjugate_transpose, dot, trace, transpose
+from algebrax.matrix.decompose import cholesky, inv
 from algebrax.typing import SparseMatrix
 
 K = TypeVar('K')
+K_co = TypeVar('K_co', covariant=True)
 G = TypeVar('G', bound=Hashable)
 
 RepOperator: TypeAlias = Callable[[G], SparseMatrix[int, K]]
@@ -63,17 +65,17 @@ def _scale_matrix(mat: SparseMatrix[int, Any], scalar: Any, tol: float = 1e-13) 
 
 
 @runtime_checkable
-class GroupRepresentation(Protocol[K, G]):
+class GroupRepresentation(Protocol[K_co, G]):
     r"""Protocol for a linear representation $\rho : G \to \mathrm{GL}(V)$ over sparse matrices.
 
-    Structurally conforms to `GroupHom[G, SparseMatrix[int, K]]` with representation space dimension.
+    Structurally conforms to `GroupHom[G, SparseMatrix[int, K_co]]` with representation space dimension.
 
     Algebraic Signature:
         $\rho : G \longrightarrow \mathrm{GL}_d(\mathbb{K}), \quad
         \rho(gh) = \rho(g)\rho(h), \quad \rho(e) = \mathbf{I}_d$
 
     Carrier:
-        Group elements `G` mapped to sparse matrices `SparseMatrix[int, K]` acting on `K^d`.
+        Group elements `G` mapped to sparse matrices `SparseMatrix[int, K_co]` acting on `K^d`.
     """
 
     @property
@@ -81,8 +83,8 @@ class GroupRepresentation(Protocol[K, G]):
         """Dimension of the representation vector space $V$."""
         ...
 
-    def __call__(self, g: G) -> SparseMatrix[int, K]:
-        """Evaluate representation operator $\rho(g)$ as a sparse matrix."""
+    def __call__(self, g: G) -> SparseMatrix[int, K_co]:
+        r"""Evaluate representation operator $\rho(g)$ as a sparse matrix."""
         ...
 
 
@@ -370,13 +372,258 @@ def reynolds_average(
     return _prune_matrix(_scale_matrix(acc, 1.0 / order))
 
 
+def _validate_tol(tol: float) -> None:
+    if isinstance(tol, bool) or not isinstance(tol, (int, float)):
+        raise TypeError(f'tol must be a real float, got {type(tol).__name__}.')
+    if not math.isfinite(tol) or tol < 0.0:
+        raise ValueError(f'tol must be a finite non-negative float, got {tol!r}.')
+
+
+def _validate_scalar(val: Any) -> complex:
+    if isinstance(val, bool) or not isinstance(val, (int, float, complex)):
+        raise TypeError(f'Expected a numeric scalar, got {type(val).__name__}.')
+    vc = complex(val)
+    if not (math.isfinite(vc.real) and math.isfinite(vc.imag)):
+        raise ValueError(f'Non-finite scalar value encountered: {val!r}.')
+    return vc
+
+
+def _validate_rep_dimension(rep: GroupRepresentation[Any, Any]) -> int:
+    dim = rep.dimension
+    if isinstance(dim, bool) or not isinstance(dim, int):
+        raise TypeError(f'Representation dimension must be an int, got {dim!r}.')
+    if dim < 0:
+        raise ValueError(f'Representation dimension must be non-negative, got {dim!r}.')
+    return dim
+
+
+def _is_unitary_matrix(mat: SparseMatrix[int, Any], dim: int, tol: float) -> bool:
+    for r, row in mat.items():
+        if isinstance(r, bool) or not isinstance(r, int):
+            return False
+        for c, val in row.items():
+            if isinstance(c, bool) or not isinstance(c, int):
+                return False
+            if isinstance(val, bool) or not isinstance(val, (int, float, complex)):
+                return False
+            vc = complex(val)
+            if not (math.isfinite(vc.real) and math.isfinite(vc.imag)):
+                return False
+            if (r < 0 or r >= dim or c < 0 or c >= dim) and abs(vc) > tol:
+                return False
+
+    prod = dot(conjugate_transpose(mat), mat)
+    for i in range(dim):
+        diag = complex(prod.get(i, {}).get(i, 0.0))
+        if not (math.isfinite(diag.real) and math.isfinite(diag.imag)) or abs(diag - 1.0) > tol:
+            return False
+    for r, row in prod.items():
+        for c, val in row.items():
+            if r != c or r < 0 or r >= dim:
+                off = complex(val)
+                if not (math.isfinite(off.real) and math.isfinite(off.imag)) or abs(off) > tol:
+                    return False
+    return True
+
+
+def is_unitary_representation(
+    rep: GroupRepresentation[Any, G],
+    group: FiniteGroup[G],
+    *,
+    tol: float = 1e-9,
+) -> bool:
+    r"""Return True iff $\rho(g)^\dagger \rho(g) = I_d$ for all $g \in G$ within ``tol``.
+
+    Args:
+        rep: Group representation $\rho : G \to \mathrm{GL}_d(\mathbb{C})$.
+        group: Finite group $G$ over which unitarity is verified.
+        tol: Non-negative absolute tolerance for entry-wise comparison against $I_d$.
+
+    Returns:
+        ``True`` if every matrix $\rho(g)$ is finite and unitary within ``tol``, else ``False``.
+
+    Raises:
+        TypeError: If ``tol`` is not a real number or ``rep.dimension`` is not an ``int``.
+        ValueError: If ``tol < 0`` or non-finite, ``group`` is empty, or ``rep.dimension < 0``.
+    """
+    _validate_tol(tol)
+    elems = list(group.elements)
+    if not elems:
+        raise ValueError('group must be non-empty.')
+    dim = _validate_rep_dimension(rep)
+
+    return all(_is_unitary_matrix(rep(g), dim, tol) for g in elems)
+
+
+def _validate_rep_matrix_strict(mat: SparseMatrix[int, Any], dim: int, g: Any) -> None:
+    for r, row in mat.items():
+        if isinstance(r, bool) or not isinstance(r, int):
+            raise TypeError(f'Representation matrix at {g!r} has non-int row key {r!r}.')
+        if r < 0 or r >= dim:
+            raise ValueError(f'Representation matrix at {g!r} has row index {r} out of bounds for dimension {dim}.')
+        for c, val in row.items():
+            if isinstance(c, bool) or not isinstance(c, int):
+                raise TypeError(f'Representation matrix at {g!r} has non-int column key {c!r}.')
+            if c < 0 or c >= dim:
+                raise ValueError(
+                    f'Representation matrix at {g!r} has column index {c} out of bounds for dimension {dim}.'
+                )
+            _validate_scalar(val)
+
+
+def _hermitian_gram_matrix(
+    cached_mats: list[tuple[G, SparseMatrix[int, Any]]],
+    dim: int,
+) -> dict[int, dict[int, complex]]:
+    gram_acc: dict[int, dict[int, complex]] = {}
+    for _, mat in cached_mats:
+        term = dot(conjugate_transpose(mat), mat)
+        for r, row in term.items():
+            acc_row = gram_acc.setdefault(r, {})
+            for c, val in row.items():
+                acc_row[c] = acc_row.get(c, 0.0 + 0.0j) + complex(val)
+
+    inv_order = 1.0 / len(cached_mats)
+    cols_by_row: dict[int, set[int]] = {i: {i} for i in range(dim)}
+    for r, row in gram_acc.items():
+        for c in row:
+            cols_by_row[r].add(c)
+            cols_by_row[c].add(r)
+
+    h_mat: dict[int, dict[int, complex]] = {}
+    for i in range(dim):
+        row_h: dict[int, complex] = {}
+        row_i_acc = gram_acc.get(i, {})
+        for j in cols_by_row[i]:
+            hij = row_i_acc.get(j, 0.0 + 0.0j) * inv_order
+            hji = gram_acc.get(j, {}).get(i, 0.0 + 0.0j) * inv_order
+            sym_val = 0.5 * (hij + hji.conjugate())
+            if not (math.isfinite(sym_val.real) and math.isfinite(sym_val.imag)):
+                raise ValueError(f'Gram matrix entry at ({i}, {j}) overflowed to non-finite value {sym_val!r}.')
+            if i == j:
+                row_h[j] = complex(sym_val.real, 0.0)
+            elif sym_val != 0.0:
+                row_h[j] = sym_val
+        if row_h:
+            h_mat[i] = row_h
+    return h_mat
+
+
+def _invert_upper_triangular(
+    r_mat: dict[int, dict[int, complex]],
+    dim: int,
+) -> dict[int, dict[int, complex]]:
+    r_inv: dict[int, dict[int, complex]] = {}
+    for j in range(dim):
+        col: dict[int, complex] = {}
+        for i in range(j, -1, -1):
+            row_i = r_mat.get(i, {})
+            diag = row_i.get(i, 0.0 + 0.0j)
+            if not (math.isfinite(diag.real) and math.isfinite(diag.imag)) or diag == 0.0:
+                raise ValueError(f'Upper-triangular factor is singular at pivot {i}.')
+            rhs = (1.0 + 0.0j) if i == j else (0.0 + 0.0j)
+            acc = 0.0 + 0.0j
+            for k, r_ik in row_i.items():
+                if i < k <= j and k in col:
+                    acc += r_ik * col[k]
+            val = (rhs - acc) / diag
+            if not (math.isfinite(val.real) and math.isfinite(val.imag)):
+                raise ValueError(f'Triangular inversion overflowed at ({i}, {j}).')
+            if val != 0.0:
+                col[i] = val
+        for i, val in col.items():
+            r_inv.setdefault(i, {})[j] = val
+    return r_inv
+
+
+def _prune_complex_matrix(mat: SparseMatrix[int, Any], tol: float) -> dict[int, dict[int, complex]]:
+    pruned: dict[int, dict[int, complex]] = {}
+    for r, row in mat.items():
+        new_row: dict[int, complex] = {}
+        for c, val in row.items():
+            vc = _validate_scalar(val)
+            if abs(vc) > tol:
+                if abs(vc.imag) <= tol:
+                    vc = complex(vc.real, 0.0)
+                new_row[c] = vc
+        if new_row:
+            pruned[r] = new_row
+    return pruned
+
+
+def unitarize_representation(
+    rep: GroupRepresentation[Any, G],
+    group: FiniteGroup[G],
+    *,
+    tol: float = 1e-12,
+) -> ExplicitGroupRep[complex, G]:
+    r"""Apply Weyl's unitarian trick to construct a unitarily equivalent representation.
+
+    Computes the positive-definite Hermitian Gram matrix
+    $H = \frac{1}{|G|} \sum_{g \in G} \rho(g)^\dagger \rho(g) = L L^\dagger$
+    (via Hermitian Cholesky factorization) and returns
+    $\tilde{\rho}(g) = L^\dagger \rho(g) (L^\dagger)^{-1}$,
+    which is equivalent to $\rho$ (identical character) and satisfies
+    $\tilde{\rho}(g)^\dagger \tilde{\rho}(g) = I_d$ for all $g \in G$.
+
+    Args:
+        rep: Invertible finite-group representation $\rho : G \to \mathrm{GL}_d(\mathbb{C})$.
+        group: Finite group $G$.
+        tol: Non-negative tolerance for Cholesky validation and sparsity pruning.
+
+    Returns:
+        An ``ExplicitGroupRep[complex, G]`` unitarily equivalent to ``rep``.
+
+    Raises:
+        TypeError: If ``tol`` is not a real number, ``rep.dimension`` is not an ``int``,
+            or a representation matrix has non-``int`` keys or non-numeric entries.
+        ValueError: If ``tol < 0`` or non-finite, ``group`` is empty, ``rep.dimension < 0``,
+            ``rep`` contains out-of-bounds or non-finite entries, the averaged Gram matrix
+            $H$ is not Hermitian positive-definite, or the resulting matrices are not unitary
+            (e.g., ``rep`` is not a valid group homomorphism).
+    """
+    _validate_tol(tol)
+    elems = list(group.elements)
+    if not elems:
+        raise ValueError('group must be non-empty.')
+    dim = _validate_rep_dimension(rep)
+
+    cached_mats: list[tuple[G, SparseMatrix[int, Any]]] = [(g, rep(g)) for g in elems]
+    for g, mat in cached_mats:
+        _validate_rep_matrix_strict(mat, dim, g)
+
+    if dim == 0:
+        return ExplicitGroupRep(matrices={g: {} for g in elems}, dimension=0)
+
+    h_mat = _hermitian_gram_matrix(cached_mats, dim)
+    l_mat = cholesky(h_mat, tol=tol)
+    r_mat = conjugate_transpose(l_mat)
+    r_inv = _invert_upper_triangular(r_mat, dim)
+
+    unitary_mats: dict[G, dict[int, dict[int, complex]]] = {
+        g: _prune_complex_matrix(dot(r_mat, dot(mat, r_inv)), tol) for g, mat in cached_mats
+    }
+    result = ExplicitGroupRep(matrices=unitary_mats, dimension=dim)
+
+    check_tol = max(tol * 10.0, 1e-7)
+    if not is_unitary_representation(result, group, tol=check_tol):
+        raise ValueError(
+            'Unitarized matrices failed unitarity verification; ensure rep is a valid group homomorphism.'
+        )
+
+    return result
+
+
+
 __all__ = [
     'ExplicitGroupRep',
     'GroupRepresentation',
     'RepOperator',
     'direct_sum_rep',
     'is_intertwiner',
+    'is_unitary_representation',
     'isotypic_projector',
     'reynolds_average',
     'tensor_product_rep',
+    'unitarize_representation',
 ]

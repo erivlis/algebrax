@@ -25,7 +25,8 @@ Submodules & Domain Taxonomy
 
 2. Discrete Geometry, Topology & Fields
    - `topology`: Unified algebraic topology (`homology`, `cohomology`, `persistence`, `dec`, `sheaf`).
-   - `clifford`: Clifford Geometric Algebra Cl(p,q,r) multivectors & 3D rotors (`rotor_rotation`).
+   - `clifford`: Clifford Geometric Algebra Cl(p,q,r) multivectors, 3D rotors & Minkowski boosts
+     (`rotor_rotation`, `lorentz_boost`).
    - `lie`: Continuous symmetry Lie algebras, structure constants, Killing forms & BCH
      dynamics (`so_n`, `sl_n`, `se_n`).
    - `galois`: Finite field matrix arithmetic GF(p^m) (`GaloisField`, `gf_matrix_mul`).
@@ -34,7 +35,8 @@ Submodules & Domain Taxonomy
    - `category`: Category theory & monadic Kleisli composition (`kleisli_compose`).
 
 3. Signal Processing, Dynamics & Logic
-   - `transforms`: Signal processing (`dft`, `idft`, `convolve`, `walsh_hadamard`, `z_transform`).
+   - `harmonic`: Generalized harmonic analysis & transforms (`dft`, `idft`, `convolve`, `walsh_hadamard`,
+     `z_transform`, `group_fourier_transform`, `inverse_group_fourier_transform`, `spectral_markov_walk`).
    - `analysis`: Graph calculus & spectral theory (`gradient`, `divergence`, `fiedler_vector`, `pagerank`).
    - `probability`: Information theory & Markov chains (`entropy`, `kl_divergence`, `bayes_update`).
    - `automata`: Finite state machines (`simulate_dfa`, `simulate_nfa`).
@@ -67,6 +69,7 @@ from algebrax import (
     display,
     galois,
     group,
+    harmonic,
     lattice,
     lie,
     matrix,
@@ -77,7 +80,6 @@ from algebrax import (
     semiring,
     tensor,
     topology,
-    transforms,
     trie,
     typing,
     variety,
@@ -129,6 +131,7 @@ __all__ = [
     'display',
     'galois',
     'group',
+    'harmonic',
     'lattice',
     'lie',
     'matrix',
@@ -139,7 +142,6 @@ __all__ = [
     'semiring',
     'tensor',
     'topology',
-    'transforms',
     'trie',
     'typing',
     'variety',
