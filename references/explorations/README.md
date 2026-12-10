@@ -27,5 +27,6 @@ formal Enhancement Proposals (EPs).
 | **EXP-0017** | Core Scope — Pro-Contraction and Pro-Atlas Plans | **Draft** | 2026-12-05 | *Two competing plans; no migration approved* | [EXP-0017](./EXP-0017-core-contraction-recipe-demotion/README.md) |
 | **EXP-0018** | NetworkX Synergy & the `networkx-algebraic` Companion Library | **Active** | 2026-12-09 | EP-0270 | [EXP-0018](./EXP-0018-networkx-synergy-and-algebraic-companion/README.md) |
 | **EXP-0019** | The Geometric Algebra Continent (`algebrax.clifford/`) — Cayley–Klein, PGA, CGA, Mother Algebras & Spinors | **Concluded** | 2026-12-09 | EP-0271, EP-0272, EP-0273 | [EXP-0019](./EXP-0019-geometric-algebra-continent/README.md) |
+| **EXP-0020** | Algebraic Hierarchy Rigor, Structural Completeness & Foundational Guard Heuristics | **Active** | 2026-12-10 | EP-0001 through EP-0006 | [EXP-0020](./EXP-0020-algebraic-hierarchy-rigor-and-structural-completeness/README.md) |
 
 
