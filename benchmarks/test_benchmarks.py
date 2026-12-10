@@ -263,6 +263,29 @@ def test_benchmark_harmonic_diaconis_bound(benchmark):
     assert 0.0 <= result < 0.02
 
 
+@pytest.mark.benchmark(group='harmonic-ntt-convolve')
+@pytest.mark.parametrize('negacyclic', [False, True])
+def test_benchmark_harmonic_ntt_convolve(benchmark, negacyclic: bool):
+    n = 256
+    prime = 998244353
+    a = {i: (i * 1234567 + 17) % prime for i in range(0, n, 2)}
+    b = {i: (i * 7654321 + 29) % prime for i in range(1, n, 2)}
+
+    result = benchmark(ax.harmonic.ntt_convolve, a, b, n, prime, negacyclic=negacyclic)
+    assert result
+
+
+@pytest.mark.benchmark(group='harmonic-fast-mobius')
+@pytest.mark.parametrize('n_bits', [10, 12])
+def test_benchmark_harmonic_fast_mobius(benchmark, n_bits: int):
+    size = 1 << n_bits
+    f = {m: (m % 7) - 3 for m in range(0, size, 4) if (m % 7) != 3}
+    g = {m: (m % 5) - 2 for m in range(1, size, 4) if (m % 5) != 2}
+
+    result = benchmark(ax.harmonic.lattice_join_convolve, f, g, n_bits)
+    assert result
+
+
 # endregion
 
 
