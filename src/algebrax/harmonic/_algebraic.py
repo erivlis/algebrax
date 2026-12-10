@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from fractions import Fraction
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, cast
 
 from algebrax.algebra._field import Field
 from algebrax.algebra._ideals import PolynomialModulusIdeal
@@ -91,12 +91,16 @@ class AlgebraicSignalModel(Generic[V]):
     """
 
     def __init__(self, ring: CommPolynomialAlgebra[V], modulus: Mapping[int, V]) -> None:
-        ideal = PolynomialModulusIdeal(ring, modulus)
+        if not isinstance(ring, CommPolynomialAlgebra):
+            raise TypeError(
+                f'AlgebraicSignalModel requires a CommPolynomialAlgebra, got {type(ring).__name__}.'
+            )
+        ideal = PolynomialModulusIdeal(ring.coeff_ring, modulus)
         if ideal.degree < 1:
             raise ValueError(f'AlgebraicSignalModel requires a modulus of degree >= 1, got degree {ideal.degree}.')
         self.ring: CommPolynomialAlgebra[V] = ring
         self.ideal: PolynomialModulusIdeal[V] = ideal
-        self.filter_algebra: CommQuotientRing[dict[int, V]] = CommQuotientRing(ring, ideal)
+        self.filter_algebra: CommQuotientRing[Mapping[int, V]] = CommQuotientRing(ring, ideal)
 
     @property
     def dimension(self) -> int:
@@ -106,7 +110,7 @@ class AlgebraicSignalModel(Generic[V]):
     def shift_matrix(self) -> SparseMatrix[int, V]:
         r"""Return the Stickelberger shift companion matrix $M_x$ on basis $\{1, x, \dots, x^{N-1}\}$."""
         n = self.ideal.degree
-        one = self.ring.coeff_semiring.one
+        one = self.ring.coeff_ring.one
         mat: dict[int, dict[int, V]] = {}
         for j in range(n - 1):
             mat.setdefault(j + 1, {})[j] = one
@@ -131,14 +135,14 @@ class AlgebraicSignalModel(Generic[V]):
             raise TypeError(f'signal must be a Mapping[int, V], got {type(signal).__name__}.')
         red_h = self.ideal.reduce(dict(filter_poly))
         red_s = self.ideal.reduce(dict(signal))
-        return self.filter_algebra.mul(red_h, red_s)
+        return cast(dict[int, V], self.filter_algebra.mul(red_h, red_s))
 
     def to_affine_variety(self) -> Any:
         r"""Bridge this 1D signal model into `algebrax.variety.AffineVariety`.
 
         Requires an exact `Field` coefficient carrier (excluding `float`/`complex` fields).
         """
-        coeff_ring = self.ring.coeff_semiring
+        coeff_ring = self.ring.coeff_ring
         if not isinstance(coeff_ring, Field):
             raise TypeError(
                 f'to_affine_variety requires a Field coefficient carrier, got {type(coeff_ring).__name__}.'
@@ -150,7 +154,7 @@ class AlgebraicSignalModel(Generic[V]):
             n_vars=1,
             order='lex',
         )
-        lifted = {(deg,): coeff for deg, coeff in self.ideal.modulus.items()}
+        lifted: dict[tuple[int, ...], V] = {(deg,): coeff for deg, coeff in self.ideal.modulus.items()}
         return AffineVariety(mpoly_ring, [lifted])
 
     def _repr_latex_(self) -> str:

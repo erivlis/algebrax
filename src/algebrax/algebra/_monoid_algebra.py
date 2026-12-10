@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from algebrax.algebra._mixins import LawCommutative
 from algebrax.algebra._module import Algebra, Semimodule
@@ -48,9 +48,14 @@ class MonoidAlgebraSemiring(Semiring[SparseVector[K, T]], Semimodule[T, SparseVe
         key_op: Callable[[K, K], K] = operator.add,
         zero_key: K = 0,  # type: ignore[assignment]
     ):
-        self.coeff_semiring = coeff_semiring
+        self._coeff_semiring: Semiring[T] = coeff_semiring
         self.key_op = key_op
         self.zero_key = zero_key
+
+    @property
+    def coeff_semiring(self) -> Semiring[T]:
+        """Return the underlying coefficient semiring (read-only)."""
+        return self._coeff_semiring
 
     @property
     def zero(self) -> SparseVector[K, T]:
@@ -180,10 +185,10 @@ class CommMonoidAlgebra(MonoidAlgebra[K, T], CommRing[SparseVector[K, T]]):
     def __init__(
         self,
         coeff_ring: CommRing[T],
-        key_op: Callable[[K, K], K] = operator.add,
-        zero_key: K = 0,  # type: ignore[assignment]
+        key_op: Callable[[K, K], K] = cast(Any, operator.add),
+        zero_key: K = cast(Any, 0),
         *,
-        monoid: object | None = None,
+        monoid: Any = None,
         commutative_monoid: bool = True,
     ) -> None:
         if not isinstance(coeff_ring, CommRing):
@@ -199,24 +204,25 @@ class CommMonoidAlgebra(MonoidAlgebra[K, T], CommRing[SparseVector[K, T]]):
                     f'got {type(monoid).__name__}.'
                 )
             if hasattr(monoid, 'mul') and hasattr(monoid, 'one'):
-                key_op = monoid.mul  # type: ignore[assignment]
-                zero_key = monoid.one  # type: ignore[assignment]
+                key_op = monoid.mul
+                zero_key = monoid.one
             elif hasattr(monoid, 'add') and hasattr(monoid, 'zero'):
-                key_op = monoid.add  # type: ignore[assignment]
-                zero_key = monoid.zero  # type: ignore[assignment]
+                key_op = monoid.add
+                zero_key = monoid.zero
             elif hasattr(monoid, 'op') and hasattr(monoid, 'identity'):
-                key_op = monoid.op  # type: ignore[assignment]
-                zero_key = monoid.identity  # type: ignore[assignment]
+                key_op = monoid.op
+                zero_key = monoid.identity
             else:
                 raise TypeError(
                     f'Monoid {type(monoid).__name__} must expose (mul, one), (add, zero), or (op, identity).'
                 )
-        super().__init__(coeff_ring, key_op=key_op, zero_key=zero_key)  # type: ignore[arg-type]
+        self._coeff_ring: CommRing[T] = coeff_ring
+        super().__init__(cast(Semiring[T], coeff_ring), key_op=key_op, zero_key=zero_key)
 
     @property
     def coeff_ring(self) -> CommRing[T]:
-        """Return the underlying commutative coefficient ring."""
-        return self.coeff_semiring  # type: ignore[return-value]
+        """Return the underlying commutative coefficient ring (read-only)."""
+        return self._coeff_ring
 
 
 class QuotientMonoidAlgebraSemiring(MonoidAlgebraSemiring[K, T]):

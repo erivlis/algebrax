@@ -19,7 +19,8 @@ from algebrax.algebra._field import Field
 from algebrax.algebra._groebner import GroebnerMethod, groebner_basis
 from algebrax.algebra._homomorphisms import Homomorphism
 from algebrax.algebra._mixins import HasBasis, HasContains, HasGenerator, HasReduce, HasZero
-from algebrax.algebra._polynomial import CommPolynomialAlgebra, MultivariatePolynomialAlgebra, SparseMPoly
+from algebrax.algebra._polynomial import MultivariatePolynomialAlgebra, SparseMPoly
+from algebrax.algebra._ring import CommRing
 from algebrax.converters import make_zero_predicate
 
 V = TypeVar('V')
@@ -248,7 +249,7 @@ def _validate_poly_degree_map(
     return cleaned
 
 
-class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
+class PolynomialModulusIdeal(PrincipalIdeal[Mapping[int, V]], Generic[V]):
     r"""Principal polynomial ideal $\langle P(x) \rangle \triangleleft R[x]$ reducing modulo a non-zero $P(x)$.
 
     Algebraic Signature:
@@ -257,19 +258,19 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
     Generalizes `PolynomialTruncationIdeal` from monomials $x^d$ to arbitrary shift polynomials
     ($x^N - 1$, $x^N + 1$, Chebyshev $T_N(x)$, cyclotomic $\Phi_n(x)$).
 
-    Requires `ring.coeff_semiring` to be a `Field` when $P(x)$ has a general leading coefficient, or
-    a `CommRing` when the leading coefficient of $P(x)$ is $\pm 1_R$. Rejects empty/zero moduli,
-    non-`Mapping` inputs, `bool`/non-finite coefficients, and negative/bool degree keys. Canonicalizes
-    every coefficient in `ring.coeff_semiring` and uses `make_zero_predicate(ring.coeff_semiring)` for
-    exact/tolerant pruning.
+    Takes the minimal mathematical data `(coeff_ring, modulus)` since $R[x]$ is uniquely
+    determined by its coefficient ring $R$. Requires `coeff_ring` to be a `Field` when $P(x)$
+    has a general leading coefficient, or a `CommRing` when the leading coefficient of $P(x)$ is
+    $\pm 1_R$. Rejects empty/zero moduli, non-`Mapping` inputs, `bool`/non-finite coefficients,
+    and negative/bool degree keys. Canonicalizes every coefficient in `coeff_ring` and uses
+    `make_zero_predicate(coeff_ring)` for exact/tolerant pruning.
     """
 
-    def __init__(self, ring: CommPolynomialAlgebra[V], modulus: Mapping[int, V]) -> None:
-        if not isinstance(ring, CommPolynomialAlgebra):
+    def __init__(self, coeff_ring: CommRing[V], modulus: Mapping[int, V]) -> None:
+        if not isinstance(coeff_ring, CommRing):
             raise TypeError(
-                f'PolynomialModulusIdeal requires a CommPolynomialAlgebra, got {type(ring).__name__}.'
+                f'PolynomialModulusIdeal requires a CommRing coefficient ring, got {type(coeff_ring).__name__}.'
             )
-        coeff_ring = ring.coeff_semiring
         is_zero = make_zero_predicate(coeff_ring)
         cleaned = _validate_poly_degree_map(modulus, coeff_ring, is_zero)
         if not cleaned:
@@ -282,12 +283,12 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
         if is_field:
             inv_lc = coeff_ring.inv(lc)
         else:
-            diff_from_one = coeff_ring.sub(lc, coeff_ring.one)  # type: ignore[attr-defined]
+            diff_from_one = coeff_ring.sub(lc, coeff_ring.one)
             if is_zero(diff_from_one):
                 inv_lc = None
             else:
-                neg_one = coeff_ring.neg(coeff_ring.one)  # type: ignore[attr-defined]
-                diff_from_neg_one = coeff_ring.sub(lc, neg_one)  # type: ignore[attr-defined]
+                neg_one = coeff_ring.neg(coeff_ring.one)
+                diff_from_neg_one = coeff_ring.sub(lc, neg_one)
                 if is_zero(diff_from_neg_one):
                     inv_lc = neg_one
                 else:
@@ -296,8 +297,7 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
                         f'got {type(coeff_ring).__name__} with leading coefficient {lc!r}.'
                     )
 
-        self.ring: CommPolynomialAlgebra[V] = ring
-        self._coeff_ring: Any = coeff_ring
+        self._coeff_ring: CommRing[V] = coeff_ring
         self._is_zero: Callable[[V], bool] = is_zero
         self._modulus: dict[int, V] = cleaned
         self._degree: int = deg
@@ -305,6 +305,11 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
         self._tail_items: tuple[tuple[int, V], ...] = tuple(
             (d, c) for d, c in cleaned.items() if d != deg
         )
+
+    @property
+    def coeff_ring(self) -> CommRing[V]:
+        """Return the underlying commutative coefficient ring $R$ (read-only)."""
+        return self._coeff_ring
 
     @property
     def generator(self) -> dict[int, V]:
@@ -321,7 +326,7 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
         r"""Return $\deg P(x) \ge 0$."""
         return self._degree
 
-    def reduce(self, element: dict[int, V]) -> dict[int, V]:
+    def reduce(self, element: Mapping[int, V]) -> dict[int, V]:
         r"""Compute canonical remainder $f(x) \bmod P(x)$ with $\deg(\text{rem}) < \deg(P)$."""
         cring = self._coeff_ring
         is_zero = self._is_zero
@@ -354,11 +359,11 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
                     rem[target] = updated
         return rem
 
-    def contains(self, element: dict[int, V]) -> bool:
+    def contains(self, element: Mapping[int, V]) -> bool:
         r"""Test ideal membership $f \in \langle P(x) \rangle \iff f \bmod P = 0$."""
         return len(self.reduce(element)) == 0
 
-    def __contains__(self, element: dict[int, V]) -> bool:
+    def __contains__(self, element: Mapping[int, V]) -> bool:
         return self.contains(element)
 
     def _repr_latex_(self) -> str:

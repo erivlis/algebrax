@@ -324,7 +324,7 @@ def verify_ntt_laws(
         ntt_conv = ntt_convolve(a, b, n, prime, negacyclic=negacyclic)
         poly_ring = CommPolynomialAlgebra(field)
         modulus = {n: 1, 0: 1} if negacyclic else {n: 1, 0: prime - 1}
-        quotient = CommQuotientRing(poly_ring, PolynomialModulusIdeal(poly_ring, modulus))
+        quotient = CommQuotientRing(poly_ring, PolynomialModulusIdeal(field, modulus))
         direct_conv = quotient.mul(a_mod, b_mod)
         convolution_ok = ntt_conv == direct_conv
     except (TypeError, ValueError, ArithmeticError, NotImplementedError):
@@ -395,7 +395,7 @@ def verify_algebraic_signal_laws(
     _require_samples(fb_canon.keys(), min_count=1)
     _require_samples(s_canon.keys(), min_count=1)
 
-    coeff_ring = model.ring.coeff_semiring
+    coeff_ring = model.ring.coeff_ring
     zero = coeff_ring.zero
     is_zero = make_zero_predicate(coeff_ring)
 
@@ -454,9 +454,10 @@ def _direct_boolean_zeta(
         for s in range(size):
             acc: Any = 0
             has_term = False
-            for a, fa in f.items():
+            for a, fa_raw in f.items():
                 if (a & s) == a if direction == 'down' else (a & s) == s:
-                    acc = acc + fa if has_term else fa
+                    fa_val: Any = fa_raw
+                    acc = acc + fa_val if has_term else fa_val
                     has_term = True
             if has_term and acc != 0:
                 out[s] = acc
@@ -487,10 +488,12 @@ def _direct_boolean_convolve(
 ) -> dict[int, V]:
     if ring is None:
         acc: dict[int, Any] = {}
-        for a, fa in f.items():
-            for b, gb in g.items():
+        for a, fa_raw in f.items():
+            fa_val: Any = fa_raw
+            for b, gb_raw in g.items():
+                gb_val: Any = gb_raw
                 target = (a | b) if op == 'join' else (a & b)
-                prod = fa * gb  # type: ignore[operator]
+                prod = fa_val * gb_val
                 acc[target] = acc[target] + prod if target in acc else prod
         return {k: v for k, v in acc.items() if v != 0}
 

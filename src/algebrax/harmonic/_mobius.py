@@ -128,7 +128,7 @@ def _load_plain_buffer(signal: SparseVector[int, Any], size: int, name: str) -> 
 def _load_semiring_buffer(
     signal: SparseVector[int, V],
     size: int,
-    semiring: Semiring[V],
+    semiring: Semiring[V] | Ring[V],
     name: str,
 ) -> tuple[list[V], bool]:
     is_zero = make_zero_predicate(semiring)
@@ -150,7 +150,7 @@ def fast_zeta_transform(
     n_bits: int,
     *,
     direction: Literal['down', 'up'] = 'down',
-    semiring: Semiring[V] | None = None,
+    semiring: Semiring[V] | Ring[V] | None = None,
     max_bits: int = 20,
 ) -> dict[int, V]:
     r"""Compute the $O(n 2^n)$ Fast Zeta Transform on Boolean lattice $2^{[n]}$.
@@ -161,8 +161,8 @@ def fast_zeta_transform(
     Supports subtraction-free ``Semiring`` carriers (e.g., Tropical, Boolean) as well as rings.
     """
     size = _validate_bitmask_params(n_bits, max_bits, direction)
-    if semiring is not None and not isinstance(semiring, Semiring):
-        raise TypeError(f'semiring must satisfy Semiring protocol, got {type(semiring).__name__}.')
+    if semiring is not None and not isinstance(semiring, (Semiring, Ring)):
+        raise TypeError(f'semiring must satisfy Semiring or Ring protocol, got {type(semiring).__name__}.')
 
     if semiring is None:
         buf, has_nonzero = _load_plain_buffer(signal, size, 'signal')
