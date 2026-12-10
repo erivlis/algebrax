@@ -319,11 +319,12 @@ def _verify_law_lie(
     tol: float,
     eq: Any,
 ) -> bool:
-    if scalars is not None and tuple(scalar_samples):
+    scalar_tuple = tuple(scalar_samples)
+    if scalars is not None and scalar_tuple:
         lie_res = verify_lie_algebra_laws(
             instance,
             scalars,
-            tuple(scalar_samples),
+            scalar_tuple,
             elems,
             tol=tol,
             min_count=min(3, len(elems)),
@@ -494,12 +495,14 @@ def verify_law_witnesses(
     """Empirically verify every declared `Law*` witness protocol on `instance` over `samples`.
 
     Returns a dictionary mapping each law witness name to its boolean verification outcome.
-    Raises `ValueError` if non-empty `laws` are requested over empty `samples`.
+    Raises `ValueError` if non-empty `laws` are requested over empty `samples`, or if any
+    requested `Law*` protocol has no registered witness verifier.
     """
     law_list = tuple(laws)
     if not law_list:
         return {}
     elems = tuple(_require_samples(samples, min_count=1))
+    scalar_tuple = tuple(scalar_samples)
 
     eq = lambda x, y: _eq_with_structure(instance, x, y, tol)  # noqa: E731
     results: dict[str, bool] = {}
@@ -510,13 +513,14 @@ def verify_law_witnesses(
             law,
             elems,
             scalars=scalars,
-            scalar_samples=scalar_samples,
+            scalar_samples=scalar_tuple,
             tol=tol,
             eq=eq,
         )
-        if outcome is not None:
-            name, passed = outcome
-            results[name] = passed
+        if outcome is None:
+            raise ValueError(f'Unrecognized or unsupported Law* witness protocol: {law!r}')
+        name, passed = outcome
+        results[name] = passed
 
     return results
 

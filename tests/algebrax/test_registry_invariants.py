@@ -20,8 +20,9 @@ import inspect
 import pathlib
 import subprocess
 import sys
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Literal, Protocol
 
 import pytest
 
@@ -605,47 +606,182 @@ _AUDITED_PROTOCOLS_WITHOUT_DIRECT_VERIFIER: frozenset[str] = frozenset(
     }
 )
 
+_WAVE_C_SAMPLE_FIXTURE_STATE_DRIFT: frozenset[str] = frozenset(
+    {
+        'BinomialConvolution',
+        'CellPosetCategory',
+        'CommGrothendieckRing',
+        'GrothendieckGroup',
+        'GrothendieckRing',
+        'KCollapsed',
+        'LawvereMetricCategory',
+        'Modular',
+        'MonoidAlgebraSemiring',
+        'MultivariateBinomialConvolution',
+        'MultivariateMoment',
+        'OppositeCategory',
+        'Polynomial',
+        'QuantumClifford',
+        'QuotientMonoidAlgebraSemiring',
+        'RelationActionAlgebra',
+        'Standard',
+        'StandardField',
+        'StatisticalMoment',
+    }
+)
+
 _WAVE_CD_UNGUARDED_CONSTRUCTOR_CALLS: frozenset[str] = frozenset(
     {
-        'StandardField(int)',
-        'StandardField(bool)',
-        'PolynomialAlgebra(TropicalSemiring())',
+        'CliffordAlgebra(-1, 0, 0)',
         'MonoidAlgebra(CliffordAlgebra(2,0,0))',
         'PAdicField(2.0, 2.5)',
+        'PolynomialAlgebra(TropicalSemiring())',
+        'QuotientRing(StandardField(float), object())',
         'QuotientRing(TropicalSemiring(), IntegerModuloIdeal(5))',
+        'StandardField(bool)',
+        'StandardField(int)',
     }
 )
 
 
-def test_algebra_fixtures_have_commutative_scalar_rings() -> None:
-    """Meta-test 5 (EP-0003 / EP-0005): Registered Algebra/NonAssocAlgebra fixtures must use CommRing scalars."""
-    from algebrax.algebra import Algebra, CommRing, NonAssocAlgebra
-    from algebrax.verification import verify_comm_ring_laws
+def _state_signature(obj: Any, *, depth: int = 0) -> Any:
+    """Deterministic structural snapshot of an algebraic instance's defining constructor state."""
+    if depth >= 4:
+        return type(obj).__name__
+    if obj is None or isinstance(obj, (bool, int, float, complex, str, bytes, type)):
+        return (type(obj).__name__, obj)
+    if isinstance(obj, (tuple, list)):
+        return (type(obj).__name__, tuple(_state_signature(e, depth=depth + 1) for e in obj))
+    if isinstance(obj, (set, frozenset)):
+        return (
+            type(obj).__name__,
+            tuple(sorted(repr(_state_signature(e, depth=depth + 1)) for e in obj)),
+        )
+    if isinstance(obj, Mapping):
+        return (
+            'Mapping',
+            tuple(sorted((repr(k), _state_signature(v, depth=depth + 1)) for k, v in obj.items())),
+        )
+    if callable(obj) and not hasattr(obj, '__dict__'):
+        return ('callable', getattr(obj, '__name__', type(obj).__name__))
+    if hasattr(obj, '__dict__'):
+        ignored = {'_zero_pred', '_cache', '_is_zero'}
+        fields = tuple(
+            (k, _state_signature(v, depth=depth + 1))
+            for k, v in sorted(obj.__dict__.items())
+            if k not in ignored
+        )
+        return (type(obj).__name__, fields)
+    return type(obj).__name__
 
-    missing_or_invalid: set[str] = set()
-    for key, entry in reg.catalog().items():
-        if Algebra in entry.protocols or NonAssocAlgebra in entry.protocols:
-            fix = get_structure_fixture(key)
-            if fix.scalars is None or not isinstance(fix.scalars, CommRing):
-                missing_or_invalid.add(key)
-                continue
-            res = verify_comm_ring_laws(
-                fix.scalars,
-                fix.scalar_samples,
-                min_count=min(3, len(fix.scalar_samples)),
-            )
-            if not all(res.values()):
-                missing_or_invalid.add(key)
 
-    assert missing_or_invalid == _WAVE_C_ALGEBRA_FIXTURES_WITHOUT_SCALARS, (
-        'Algebra/NonAssocAlgebra fixtures with missing or non-CommRing scalars drifted.\n'
-        f'  New regressions: {sorted(missing_or_invalid - _WAVE_C_ALGEBRA_FIXTURES_WITHOUT_SCALARS)}\n'
-        f'  Fixed (remove from allowlist): {sorted(_WAVE_C_ALGEBRA_FIXTURES_WITHOUT_SCALARS - missing_or_invalid)}'
-    )
+class _SubAddDummy:
+    zero = 0
+
+    def add(self, a: int, b: int) -> int:
+        return a - b
+
+    def neg(self, a: int) -> int:
+        return -a
+
+    def mul(self, a: int, b: int) -> int:
+        return 2 * a + b
 
 
-def test_law_witness_completeness_and_negative_controls() -> None:
-    """Meta-test 6 (EP-0003): 100% of reg.laws() have verifiers & Popper falsifiers; 100% of protocols audited."""
+class _NonAltDummy:
+    zero = 0
+
+    def add(self, a: int, b: int) -> int:
+        return a + b
+
+    def neg(self, a: int) -> int:
+        return -a
+
+    def mul(self, a: int, b: int) -> int:
+        return a - b
+
+
+class _CommNonJordanDummy:
+    """Commutative magma failing ONLY the Jordan identity: (a o b) o a^2 != a o (b o a^2)."""
+
+    zero = 0
+
+    def add(self, a: int, b: int) -> int:
+        return a + b
+
+    def neg(self, a: int) -> int:
+        return -a
+
+    def mul(self, a: int, b: int) -> int:
+        return (a + b) ** 2
+
+
+class _AnticommNonMalcevDummy:
+    """Anticommutative 3D skew-bracket ([e1,e2]=e2, [e1,e3]=e1, [e2,e3]=e2) failing ONLY the Malcev identity."""
+
+    zero = (0.0, 0.0, 0.0)
+
+    def add(self, a: tuple[float, float, float], b: tuple[float, float, float]) -> tuple[float, float, float]:
+        return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+    def neg(self, a: tuple[float, float, float]) -> tuple[float, float, float]:
+        return (-a[0], -a[1], -a[2])
+
+    def mul(self, a: tuple[float, float, float], b: tuple[float, float, float]) -> tuple[float, float, float]:
+        c0 = a[0] * b[2] - a[2] * b[0]
+        c1 = (a[0] * b[1] - a[1] * b[0]) + (a[1] * b[2] - a[2] * b[1])
+        return (c0, c1, 0.0)
+
+
+class _NonCocommDummy:
+    def coproduct(self, x: float) -> dict[tuple[int, int], float]:
+        return {(0, 1): x}
+
+
+class _BrokenLieDummy:
+    zero = 0.0
+
+    def add(self, a: float, b: float) -> float:
+        return a + b
+
+    def neg(self, a: float) -> float:
+        return -a
+
+    def sub(self, a: float, b: float) -> float:
+        return a - b
+
+    def smul(self, r: float, a: float) -> float:
+        return r * a
+
+    def mul(self, a: float, b: float) -> float:
+        return a + b
+
+    def bracket(self, a: float, b: float) -> float:
+        return a + b
+
+
+class _BrokenCompleteDummy:
+    bot = 0
+    top = 2
+
+    def join(self, a: int, b: int) -> int:
+        return max(a, b)
+
+    def meet(self, a: int, b: int) -> int:
+        return min(a, b)
+
+    def complement(self, a: int) -> int:
+        return a
+
+    def join_all(self, xs: Any) -> int:
+        return 0
+
+    def meet_all(self, xs: Any) -> int:
+        return 2
+
+
+def _build_law_negative_controls() -> dict[type[Any], tuple[Any, tuple[Any, ...]]]:
+    """Build isolated Popper negative-control counterexamples for all 19 registered Law* mixins."""
     from algebrax.algebra import (
         LawAddAssociative,
         LawAddCommutative,
@@ -666,7 +802,73 @@ def test_law_witness_completeness_and_negative_controls() -> None:
         LawOrthomodular,
         OctonionAlgebra,
     )
-    from algebrax.verification._registry_bridge import _verify_single_law_witness
+    from algebrax.lattice import benzene_o6, diamond_m3, f5_flexible_non_moufang, pentagon_n5
+
+    cl2 = CliffordAlgebra(2, 0, 0)
+    octo = OctonionAlgebra()
+    r_field = StandardField(float)
+    sub_dummy = _SubAddDummy()
+    n5 = pentagon_n5()
+    m3 = diamond_m3()
+    o6 = benzene_o6()
+    f5 = f5_flexible_non_moufang()
+    broken_complete = _BrokenCompleteDummy()
+    malcev_samples = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+
+    return {
+        LawCommutative: (cl2, ({(1,): 1.0}, {(2,): 1.0})),
+        LawAssociative: (octo, ({1: 1.0}, {2: 1.0}, {4: 1.0})),
+        LawAddAssociative: (sub_dummy, (1, 2, 3)),
+        LawAddCommutative: (sub_dummy, (1, 2)),
+        LawIdempotent: (r_field, (1.0, 2.0)),
+        LawAnticommutative: (r_field, (1.0, 2.0)),
+        LawJordan: (_CommNonJordanDummy(), (0, 1)),
+        LawAlternative: (_NonAltDummy(), (1, 2)),
+        LawFlexible: (sub_dummy, (1, 2)),
+        LawMoufang: (f5, tuple(f5.elements)),
+        LawCocommutative: (_NonCocommDummy(), (1.0,)),
+        LawMalcev: (_AnticommNonMalcevDummy(), malcev_samples),
+        LawLie: (_BrokenLieDummy(), (1.0, 2.0, 3.0)),
+        LawModular: (n5, tuple(n5.elements)),
+        LawDistributive: (m3, tuple(m3.elements)),
+        LawOrthomodular: (o6, tuple(o6.elements)),
+        LawComplete: (broken_complete, (0, 1, 2)),
+        LawComplemented: (broken_complete, (0, 1, 2)),
+        LawTotalInv: (r_field, (0.0, 1.0, 2.0)),
+    }
+
+
+def test_algebra_fixtures_have_commutative_scalar_rings() -> None:
+    """Meta-test 5 (EP-0003 / EP-0005): Registered Algebra/NonAssocAlgebra fixtures must use CommRing scalars."""
+    from algebrax.algebra import Algebra, CommRing, NonAssocAlgebra
+    from algebrax.verification import verify_comm_ring_laws
+
+    missing_or_invalid: set[str] = set()
+    for key, entry in reg.catalog().items():
+        if Algebra in entry.protocols or NonAssocAlgebra in entry.protocols:
+            fix = get_structure_fixture(key)
+            if fix.scalars is None or not isinstance(fix.scalars, CommRing) or len(fix.scalar_samples) < 2:
+                missing_or_invalid.add(key)
+                continue
+            res = verify_comm_ring_laws(
+                fix.scalars,
+                fix.scalar_samples,
+                min_count=2,
+            )
+            if not all(res.values()):
+                missing_or_invalid.add(key)
+
+    assert missing_or_invalid == _WAVE_C_ALGEBRA_FIXTURES_WITHOUT_SCALARS, (
+        'Algebra/NonAssocAlgebra fixtures with missing or non-CommRing scalars drifted.\n'
+        f'  New regressions: {sorted(missing_or_invalid - _WAVE_C_ALGEBRA_FIXTURES_WITHOUT_SCALARS)}\n'
+        f'  Fixed (remove from allowlist): {sorted(_WAVE_C_ALGEBRA_FIXTURES_WITHOUT_SCALARS - missing_or_invalid)}'
+    )
+
+
+def test_law_witness_completeness_and_negative_controls() -> None:
+    """Meta-test 6 (EP-0003): 100% of reg.laws() have verifiers & isolated Popper falsifiers."""
+    from algebrax.algebra import LawJordan, LawLie, LawMalcev
+    from algebrax.verification import verify_jordan_laws, verify_malcev_laws
 
     # 1. Every registered protocol is either in PROTOCOL_VERIFIERS or explicitly audited
     unmapped = frozenset(name for name, proto in reg.protocols().items() if proto not in PROTOCOL_VERIFIERS)
@@ -676,133 +878,24 @@ def test_law_witness_completeness_and_negative_controls() -> None:
         f'  Now verified (remove from ledger): {sorted(_AUDITED_PROTOCOLS_WITHOUT_DIRECT_VERIFIER - unmapped)}'
     )
 
-    # 2. Every registered Law* mixin is dispatched in _verify_single_law_witness
-    bridge_src = inspect.getsource(_verify_single_law_witness)
-    missing_handlers = [name for name in sorted(reg.laws().keys()) if f'law is {name}' not in bridge_src]
-    assert not missing_handlers, f'Law* mixins missing from _verify_single_law_witness: {missing_handlers}'
-
-    # 3. Popper negative-control counterexamples for 100% of all 19 Law* mixins
-    class _SubAddDummy:
-        zero = 0
-
-        def add(self, a: int, b: int) -> int:
-            return a - b
-
-        def neg(self, a: int) -> int:
-            return -a
-
-        def mul(self, a: int, b: int) -> int:
-            return 2 * a + b
-
-    class _NonAltDummy:
-        zero = 0
-
-        def add(self, a: int, b: int) -> int:
-            return a + b
-
-        def neg(self, a: int) -> int:
-            return -a
-
-        def mul(self, a: int, b: int) -> int:
-            return a - b
-
-    class _NonCocommDummy:
-        def coproduct(self, x: float) -> dict[tuple[int, int], float]:
-            return {(0, 1): x}
-
-    class _BrokenLieDummy:
-        zero = 0
-
-        def add(self, a: int, b: int) -> int:
-            return a + b
-
-        def bracket(self, a: int, b: int) -> int:
-            return a + b
-
-    class _PentagonN5Lattice:
-        """Non-modular, non-distributive 5-element pentagon lattice N_5: 0 < a < c < 1, b incomparable."""
-
-        bot = 0
-        top = 4
-        _join_table = MappingProxyType(
-            {
-                (0, 0): 0, (0, 1): 1, (0, 2): 2, (0, 3): 3, (0, 4): 4,
-                (1, 0): 1, (1, 1): 1, (1, 2): 4, (1, 3): 3, (1, 4): 4,
-                (2, 0): 2, (2, 1): 4, (2, 2): 2, (2, 3): 4, (2, 4): 4,
-                (3, 0): 3, (3, 1): 3, (3, 2): 4, (3, 3): 3, (3, 4): 4,
-                (4, 0): 4, (4, 1): 4, (4, 2): 4, (4, 3): 4, (4, 4): 4,
-            }
-        )
-        _meet_table = MappingProxyType(
-            {
-                (0, 0): 0, (0, 1): 0, (0, 2): 0, (0, 3): 0, (0, 4): 0,
-                (1, 0): 0, (1, 1): 1, (1, 2): 0, (1, 3): 1, (1, 4): 1,
-                (2, 0): 0, (2, 1): 0, (2, 2): 2, (2, 3): 0, (2, 4): 2,
-                (3, 0): 0, (3, 1): 1, (3, 2): 0, (3, 3): 3, (3, 4): 3,
-                (4, 0): 0, (4, 1): 1, (4, 2): 2, (4, 3): 3, (4, 4): 4,
-            }
-        )
-
-        def join(self, a: int, b: int) -> int:
-            return self._join_table[(a, b)]
-
-        def meet(self, a: int, b: int) -> int:
-            return self._meet_table[(a, b)]
-
-    class _BrokenOrderDummy:
-        bot = 0
-        top = 2
-
-        def join(self, a: int, b: int) -> int:
-            return max(a, b)
-
-        def meet(self, a: int, b: int) -> int:
-            return min(a, b)
-
-        def ortho(self, a: int) -> int:
-            return a
-
-        def complement(self, a: int) -> int:
-            return a
-
-        def join_all(self, xs: Any) -> int:
-            return 0
-
-        def meet_all(self, xs: Any) -> int:
-            return 2
-
-    cl2 = CliffordAlgebra(2, 0, 0)
-    octo = OctonionAlgebra()
-    r_field = StandardField(float)
-    sub_dummy = _SubAddDummy()
-    n5 = _PentagonN5Lattice()
-    broken_order = _BrokenOrderDummy()
-
-    negative_controls: dict[type[Any], tuple[Any, tuple[Any, ...]]] = {
-        LawCommutative: (cl2, ({(1,): 1.0}, {(2,): 1.0})),
-        LawAssociative: (octo, ({1: 1.0}, {2: 1.0}, {4: 1.0})),
-        LawAddAssociative: (sub_dummy, (1, 2, 3)),
-        LawAddCommutative: (sub_dummy, (1, 2)),
-        LawIdempotent: (r_field, (1.0, 2.0)),
-        LawAnticommutative: (r_field, (1.0, 2.0)),
-        LawJordan: (cl2, ({(1,): 1.0}, {(2,): 1.0}, {(1, 2): 1.0})),
-        LawAlternative: (_NonAltDummy(), (1, 2)),
-        LawFlexible: (sub_dummy, (1, 2)),
-        LawMoufang: (sub_dummy, (1, 2, 3)),
-        LawCocommutative: (_NonCocommDummy(), (1.0,)),
-        LawMalcev: (r_field, (0.0, 1.0, 2.0)),
-        LawLie: (_BrokenLieDummy(), (1, 2, 3)),
-        LawModular: (n5, (0, 1, 2, 3, 4)),
-        LawDistributive: (n5, (0, 1, 2, 3, 4)),
-        LawOrthomodular: (broken_order, (0, 1, 2)),
-        LawComplete: (broken_order, (0, 1, 2)),
-        LawComplemented: (broken_order, (0, 1, 2)),
-        LawTotalInv: (r_field, (0.0, 1.0, 2.0)),
-    }
-
+    # 2. Popper negative-control counterexamples for 100% of all 19 Law* mixins
+    negative_controls = _build_law_negative_controls()
     assert set(negative_controls.keys()) == set(reg.laws().values()), (
         'Every Law* mixin in reg.laws() must have a Popper negative-control counterexample.'
     )
+
+    # Explicitly assert isolated identity falsification for composite Jordan & Malcev verifiers
+    jordan_dummy, jordan_samples = negative_controls[LawJordan]
+    assert verify_jordan_laws(jordan_dummy, jordan_samples, min_count=2) == {
+        'commutativity': True,
+        'jordan_identity': False,
+    }
+    malcev_dummy, malcev_samples = negative_controls[LawMalcev]
+    assert verify_malcev_laws(malcev_dummy, malcev_samples, min_count=3) == {
+        'anticommutativity': True,
+        'malcev_identity': False,
+    }
+
     for law, (counterexample, samples) in negative_controls.items():
         verdict = verify_law_witnesses(counterexample, (law,), samples)
         assert verdict == {law.__name__: False}, (
@@ -810,9 +903,29 @@ def test_law_witness_completeness_and_negative_controls() -> None:
             f'{type(counterexample).__name__}: {verdict}'
         )
 
+    # 3. Also exercise LawLie with scalar_samples passed as a single-use generator (EP-0003 §1.2)
+    r_field = StandardField(float)
+    lie_scalar_verdict = verify_law_witnesses(
+        _BrokenLieDummy(),
+        (LawLie,),
+        (1.0, 2.0, 3.0),
+        scalars=r_field,
+        scalar_samples=(s for s in (0.0, 1.0, 2.0)),
+    )
+    assert lie_scalar_verdict == {'LawLie': False}
+
+    # 4. Unrecognized Law* protocols must raise ValueError rather than silently returning {}
+    class _UnrecognizedLaw(Protocol):
+        @property
+        def is_unrecognized(self) -> Literal[True]:
+            return True
+
+    with pytest.raises(ValueError, match='Unrecognized or unsupported Law\\* witness'):
+        verify_law_witnesses(r_field, (_UnrecognizedLaw,), (0.0, 1.0))
+
 
 def test_registry_sample_fixture_parity_and_negative_constructor_guards() -> None:
-    """Meta-test 7 (EP-0001 / EP-0003): Sample-fixture type parity and negative constructor-guard matrix."""
+    """Meta-test 7 (EP-0001 / EP-0003): Sample-fixture parity and negative constructor-guard matrix."""
     from algebrax.algebra import (
         CommGrothendieckRing,
         CommMonoidAlgebra,
@@ -829,7 +942,8 @@ def test_registry_sample_fixture_parity_and_negative_constructor_guards() -> Non
     )
     from algebrax.semiring import KCollapsedSemiring
 
-    # 1. Sample-fixture type parity across 100% of registered entries
+    # 1. Sample-fixture type & constructor-state parity across 100% of registered entries
+    state_drift: set[str] = set()
     for key, entry in reg.catalog().items():
         sample = entry.sample_instance()
         fixture = get_structure_fixture(key)
@@ -838,11 +952,20 @@ def test_registry_sample_fixture_parity_and_negative_constructor_guards() -> Non
         )
         for proto in entry.protocols:
             assert isinstance(sample, proto), f'{key}: sample_instance() failed isinstance(..., {proto.__name__})'
+        if _state_signature(sample) != _state_signature(fixture.instance):
+            state_drift.add(key)
+
+    assert state_drift == _WAVE_C_SAMPLE_FIXTURE_STATE_DRIFT, (
+        'Sample-vs-fixture constructor-state parity drifted from Wave C allowlist.\n'
+        f'  New parity divergences: {sorted(state_drift - _WAVE_C_SAMPLE_FIXTURE_STATE_DRIFT)}\n'
+        f'  Aligned (remove from allowlist): {sorted(_WAVE_C_SAMPLE_FIXTURE_STATE_DRIFT - state_drift)}'
+    )
 
     # 2. Hardened constructor negative-guard matrix (must raise TypeError or ValueError)
     cl2 = CliffordAlgebra(2, 0, 0)
     trop = TropicalSemiring()
     mod5 = ModularField(5)
+    r_field = StandardField(float)
     guarded_bad_calls: list[tuple[str, Any, tuple[type[Exception], ...]]] = [
         ('CommPolynomialAlgebra(Tropical)', lambda: CommPolynomialAlgebra(trop), (TypeError,)),
         ('CommPolynomialAlgebra(Clifford)', lambda: CommPolynomialAlgebra(cl2), (TypeError,)),
@@ -855,22 +978,27 @@ def test_registry_sample_fixture_parity_and_negative_constructor_guards() -> Non
         ('PolynomialModulusIdeal(zero)', lambda: PolynomialModulusIdeal(mod5, {}), (ValueError,)),
         ('CommQuotientRing(Clifford)', lambda: CommQuotientRing(cl2, IntegerModuloIdeal(6)), (TypeError,)),
         ('CommMonoidAlgebra(Clifford)', lambda: CommMonoidAlgebra(cl2), (TypeError,)),
-        ('CommGrothendieckRing(bool-like non-comm)', lambda: CommGrothendieckRing(cl2), (TypeError,)),
+        ('CommGrothendieckRing(Clifford)', lambda: CommGrothendieckRing(cl2), (TypeError,)),
         ('ModularField(4)', lambda: ModularField(4), (ValueError,)),
         ('GaloisField(2, reducible)', lambda: GaloisField(2, [1, 0, 1]), (ValueError,)),
         ('KCollapsedSemiring(-1)', lambda: KCollapsedSemiring(-1), (ValueError,)),
     ]
     for label, factory, exc_types in guarded_bad_calls:
-        with pytest.raises(exc_types), pytest.MonkeyPatch.context():
+        try:
             factory()
+        except exc_types:
+            continue
+        pytest.fail(f'Constructor guard failed: {label} did not raise {exc_types}')
 
     # 3. Explicitly tracked Wave C/D unguarded constructor debt (must shrink as Waves C & D harden constructors)
     tracked_debt_calls: list[tuple[str, Any]] = [
+        ('CliffordAlgebra(-1, 0, 0)', lambda: CliffordAlgebra(-1, 0, 0)),
         ('StandardField(int)', lambda: StandardField(int)),
         ('StandardField(bool)', lambda: StandardField(bool)),
         ('PolynomialAlgebra(TropicalSemiring())', lambda: PolynomialAlgebra(trop)),
         ('MonoidAlgebra(CliffordAlgebra(2,0,0))', lambda: MonoidAlgebra(cl2)),
         ('PAdicField(2.0, 2.5)', lambda: PAdicField(2.0, 2.5)),  # type: ignore[arg-type]
+        ('QuotientRing(StandardField(float), object())', lambda: QuotientRing(r_field, object())),  # type: ignore[arg-type]
         ('QuotientRing(TropicalSemiring(), IntegerModuloIdeal(5))', lambda: QuotientRing(trop, IntegerModuloIdeal(5))),
     ]
     still_unguarded: set[str] = set()
@@ -883,8 +1011,10 @@ def test_registry_sample_fixture_parity_and_negative_constructor_guards() -> Non
 
     assert still_unguarded == _WAVE_CD_UNGUARDED_CONSTRUCTOR_CALLS, (
         'Wave C/D unguarded constructor debt changed.\n'
+        f'  New unguarded regressions: {sorted(still_unguarded - _WAVE_CD_UNGUARDED_CONSTRUCTOR_CALLS)}\n'
         f'  Hardened (promote to guarded_bad_calls & remove from debt): '
         f'{sorted(_WAVE_CD_UNGUARDED_CONSTRUCTOR_CALLS - still_unguarded)}'
     )
+
 
 

@@ -568,6 +568,7 @@ _WAVE_B_NON_POSONLY_PROTOCOL_METHODS: frozenset[str] = frozenset(
         'HasOp.op',
         'HasOrthocomplement.ortho',
         'HasPlus.plus',
+        'HasPointLocus.contains_point',
         'HasProducts.pair',
         'HasProducts.product',
         'HasProducts.proj1',
@@ -579,6 +580,8 @@ _WAVE_B_NON_POSONLY_PROTOCOL_METHODS: frozenset[str] = frozenset(
         'HasResiduals.rdiv',
         'HasScale.smul',
         'HasStar.star',
+        'HasTangentLocus.is_smooth_at',
+        'HasTangentLocus.jacobian_at',
         'HasZeroPred.is_zero',
         'Homomorphism.__call__',
         'LieAlgebraHom.__call__',
@@ -600,7 +603,18 @@ _WAVE_B_LAZY_UPWARD_IMPORTS: frozenset[tuple[str, str]] = frozenset(
 _WAVE_B_MANUAL_PROTOCOL_ATTRS_FILES: frozenset[str] = frozenset({'_semiring.py'})
 
 _WAVE_B_POLLUTED_PROTOCOL_ATTRS: dict[str, frozenset[str]] = {
-    'Semiring': frozenset({'_repr_html_', '_repr_latex_', 'catalog', 'normalize', 'registry'}),
+    'Semiring': frozenset(
+        {
+            '__subclasshook__',
+            '_repr_html_',
+            '_repr_latex_',
+            'catalog',
+            'create',
+            'default',
+            'normalize',
+            'registry',
+        }
+    ),
 }
 
 _WAVE_D_MUTABLE_STRUCTURE_INVARIANTS: frozenset[tuple[str, str]] = frozenset(
@@ -626,12 +640,47 @@ _WAVE_D_MUTABLE_STRUCTURE_INVARIANTS: frozenset[tuple[str, str]] = frozenset(
     }
 )
 
+_WAVE_D_MUTABLE_CONTAINER_INVARIANTS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ('PolynomialModulusIdeal', 'modulus'),
+    }
+)
+
+
+def _iter_ast_target_attrs(target: ast.AST) -> list[str]:
+    """Extract assigned variable/attribute names recursively, including tuple/list unpacking."""
+    if isinstance(target, ast.Attribute):
+        return [target.attr]
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, (ast.Tuple, ast.List)):
+        names: list[str] = []
+        for elt in target.elts:
+            names.extend(_iter_ast_target_attrs(elt))
+        return names
+    return []
+
+
+def _resolve_relative_module(py_file: Path, algebra_dir: Path, level: int, module: str | None) -> str:
+    """Resolve a relative ImportFrom target against the file's package under algebrax.algebra."""
+    rel_parts = py_file.relative_to(algebra_dir).parts
+    pkg_parts = ['algebrax', 'algebra', *rel_parts[:-1]]
+    if level > len(pkg_parts):
+        base_parts: list[str] = []
+    else:
+        base_parts = pkg_parts[: len(pkg_parts) - (level - 1)]
+    if module:
+        return '.'.join([*base_parts, module])
+    return '.'.join(base_parts)
+
 
 def test_all_layer2_protocols_flat_composition() -> None:
     """Meta-test 1 (EP-0005): 100% of reg.protocols() compose strictly from Has*/Law*/Protocol/Generic."""
     import algebrax.registry as reg
 
+    all_layer2 = set(reg.protocols().values())
     non_flat: dict[str, list[str]] = {}
+    transitive_layer2: dict[str, list[str]] = {}
     for name, proto in reg.protocols().items():
         bad_bases = [
             base.__name__
@@ -640,24 +689,43 @@ def test_all_layer2_protocols_flat_composition() -> None:
         ]
         if bad_bases:
             non_flat[name] = bad_bases
+        mro_layer2 = sorted(base.__name__ for base in proto.__mro__[1:] if base in all_layer2)
+        if mro_layer2:
+            transitive_layer2[name] = mro_layer2
 
     assert not non_flat, f'Layer-2 protocols violating flat composition: {non_flat}'
+    assert not transitive_layer2, (
+        f'Layer-2 protocols inheriting transitively from Layer-2 protocols: {transitive_layer2}'
+    )
 
 
 def test_all_multisorted_protocols_parameter_ordering() -> None:
-    """Meta-test 2 (EP-0005): Every 2-sorted protocol using HasScale places HasScale first with R as first param."""
+    """Meta-test 2 (EP-0005): Every 2-sorted protocol using HasScale places HasScale[R, ...] first with R first."""
+    import types
+    import typing
+
     import algebrax.registry as reg
     from algebrax.algebra import HasScale
 
-    bad_multisorted: dict[str, tuple[bool, tuple[str, ...]]] = {}
+    bad_multisorted: dict[str, tuple[bool, bool, tuple[str, ...]]] = {}
     for name, proto in reg.protocols().items():
         if HasScale in proto.__mro__:
             first_is_scale = bool(proto.__bases__) and proto.__bases__[0] is HasScale
-            params = tuple(tp.__name__ for tp in getattr(proto, '__parameters__', ()))
-            if not first_is_scale or len(params) < 2 or params[0] != 'R':
-                bad_multisorted[name] = (first_is_scale, params)
+            raw_params = getattr(proto, '__parameters__', ())
+            params = tuple(tp.__name__ for tp in raw_params)
+            orig_bases = types.get_original_bases(proto)
+            scale_first_arg_matches = False
+            if orig_bases:
+                first_orig = orig_bases[0]
+                if typing.get_origin(first_orig) is HasScale:
+                    scale_args = typing.get_args(first_orig)
+                    scale_first_arg_matches = bool(scale_args and raw_params and scale_args[0] is raw_params[0])
+            if not first_is_scale or not scale_first_arg_matches or len(params) < 2 or params[0] != 'R':
+                bad_multisorted[name] = (first_is_scale, scale_first_arg_matches, params)
 
-    assert not bad_multisorted, f'Multi-sorted protocols violating HasScale/(R, ...) ordering: {bad_multisorted}'
+    assert not bad_multisorted, (
+        f'Multi-sorted protocols violating HasScale[R, ...]/(R, ...) ordering: {bad_multisorted}'
+    )
 
 
 def test_protocol_method_signature_assignability_and_positional_only() -> None:
@@ -667,14 +735,14 @@ def test_protocol_method_signature_assignability_and_positional_only() -> None:
     import algebrax.registry as reg
     from algebrax.algebra import _homomorphisms, _mixins
     from algebrax.category import _mixins as cat_mixins
+    from algebrax.variety import _mixins as var_mixins
 
     non_posonly: set[str] = set()
-    for mod in (_mixins, cat_mixins, _homomorphisms):
+    for mod in (_mixins, cat_mixins, var_mixins, _homomorphisms):
         for name, obj in inspect.getmembers(mod, inspect.isclass):
-            if not getattr(obj, '_is_protocol', False):
+            if obj.__module__ != mod.__name__ or not getattr(obj, '_is_protocol', False):
                 continue
-            hom_protos = ('Homomorphism', 'GroupHom', 'RingHom', 'LinearMap', 'LieAlgebraHom')
-            if not (name.startswith('Has') or name in hom_protos):
+            if mod is not _homomorphisms and not name.startswith('Has'):
                 continue
             for mname, fn in obj.__dict__.items():
                 if mname.startswith('_') and mname != '__call__':
@@ -691,7 +759,8 @@ def test_protocol_method_signature_assignability_and_positional_only() -> None:
         f'  Fixed (remove from allowlist): {sorted(_WAVE_B_NON_POSONLY_PROTOCOL_METHODS - non_posonly)}'
     )
 
-    arity_violations: list[tuple[str, str, str, int, int]] = []
+    arity_violations: list[tuple[str, str, str, str]] = []
+    pos_kinds = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
     for key, entry in reg.catalog().items():
         cls = entry.product_type
         for proto in entry.protocols:
@@ -704,22 +773,78 @@ def test_protocol_method_signature_assignability_and_positional_only() -> None:
                         csig = inspect.signature(c_attr)
                     except (TypeError, ValueError):
                         continue
-                    pos_kinds = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
-                    p_req = sum(
-                        1
+                    p_pos = [p for n, p in psig.parameters.items() if n != 'self' and p.kind in pos_kinds]
+                    c_pos = [p for n, p in csig.parameters.items() if n != 'self' and p.kind in pos_kinds]
+                    p_req = sum(1 for p in p_pos if p.default is inspect.Parameter.empty)
+                    c_req = sum(1 for p in c_pos if p.default is inspect.Parameter.empty)
+                    p_max = len(p_pos)
+                    c_max = len(c_pos)
+                    c_has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in csig.parameters.values())
+                    p_req_kw = {
+                        n
                         for n, p in psig.parameters.items()
-                        if n != 'self' and p.default is inspect.Parameter.empty and p.kind in pos_kinds
-                    )
-                    c_req = sum(
-                        1
+                        if p.kind == inspect.Parameter.KEYWORD_ONLY and p.default is inspect.Parameter.empty
+                    }
+                    c_req_kw = {
+                        n
                         for n, p in csig.parameters.items()
-                        if n != 'self' and p.default is inspect.Parameter.empty and p.kind in pos_kinds
-                    )
-                    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in csig.parameters.values())
-                    if not has_varargs and c_req > p_req:
-                        arity_violations.append((key, proto.__name__, mname, p_req, c_req))
+                        if p.kind == inspect.Parameter.KEYWORD_ONLY and p.default is inspect.Parameter.empty
+                    }
+                    if c_req > p_req:
+                        arity_violations.append((key, proto.__name__, mname, f'min_req {c_req} > {p_req}'))
+                    if not c_has_varargs and c_max < p_max:
+                        arity_violations.append((key, proto.__name__, mname, f'max_pos {c_max} < {p_max}'))
+                    extra_kw = sorted(c_req_kw - p_req_kw)
+                    if extra_kw:
+                        arity_violations.append((key, proto.__name__, mname, f'extra required kw-only {extra_kw}'))
 
-    assert not arity_violations, f'Registered structures requiring more args than their protocol: {arity_violations}'
+    assert not arity_violations, f'Registered structures violating protocol method arity: {arity_violations}'
+
+
+def _scan_algebra_ast(
+    algebra_dir: Path,
+    forbidden_prefixes: tuple[str, ...],
+) -> tuple[set[tuple[str, str]], set[str]]:
+    """Scan all Python files under algebra_dir for upward imports and manual __protocol_attrs__ patches."""
+    ast_upward: set[tuple[str, str]] = set()
+    manual_protocol_attrs: set[str] = set()
+    for py_file in sorted(algebra_dir.rglob('*.py')):
+        rel_name = py_file.relative_to(algebra_dir).as_posix()
+        tree = ast.parse(py_file.read_text(encoding='utf-8'), filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.startswith(forbidden_prefixes):
+                        ast_upward.add((rel_name, alias.name))
+            elif isinstance(node, ast.ImportFrom):
+                resolved = (
+                    _resolve_relative_module(py_file, algebra_dir, node.level, node.module)
+                    if node.level > 0
+                    else (node.module or '')
+                )
+                if resolved.startswith(forbidden_prefixes):
+                    ast_upward.add((rel_name, resolved))
+                else:
+                    for alias in node.names:
+                        candidate = f'{resolved}.{alias.name}' if resolved else alias.name
+                        if candidate.startswith(forbidden_prefixes):
+                            ast_upward.add((rel_name, candidate))
+            elif isinstance(node, ast.Assign):
+                if any('__protocol_attrs__' in _iter_ast_target_attrs(t) for t in node.targets):
+                    manual_protocol_attrs.add(rel_name)
+            elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+                if '__protocol_attrs__' in _iter_ast_target_attrs(node.target):
+                    manual_protocol_attrs.add(rel_name)
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == 'setattr'
+                and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)
+                and node.args[1].value == '__protocol_attrs__'
+            ):
+                manual_protocol_attrs.add(rel_name)
+    return ast_upward, manual_protocol_attrs
 
 
 def test_layer2_protocol_purity_and_full_ast_import_dag() -> None:
@@ -728,32 +853,30 @@ def test_layer2_protocol_purity_and_full_ast_import_dag() -> None:
 
     algebra_dir = Path(__file__).resolve().parents[2] / 'src' / 'algebrax' / 'algebra'
     forbidden_prefixes = (
-        'algebrax.semiring',
-        'algebrax.matrix',
-        'algebrax.rep',
+        'algebrax.analysis',
+        'algebrax.automata',
+        'algebrax.category',
         'algebrax.clifford',
         'algebrax.display',
+        'algebrax.galois',
+        'algebrax.group',
+        'algebrax.harmonic',
+        'algebrax.lattice',
+        'algebrax.lie',
+        'algebrax.matrix',
+        'algebrax.metrics',
+        'algebrax.probability',
         'algebrax.registry',
+        'algebrax.rep',
+        'algebrax.semiring',
+        'algebrax.tensor',
+        'algebrax.topology',
+        'algebrax.trie',
+        'algebrax.variety',
         'algebrax.verification',
     )
 
-    ast_upward: set[tuple[str, str]] = set()
-    manual_protocol_attrs: set[str] = set()
-    for py_file in sorted(algebra_dir.glob('*.py')):
-        tree = ast.parse(py_file.read_text(encoding='utf-8'), filename=str(py_file))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    if alias.name.startswith(forbidden_prefixes):
-                        ast_upward.add((py_file.name, alias.name))
-            elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(forbidden_prefixes):
-                ast_upward.add((py_file.name, node.module))
-            elif isinstance(node, ast.Assign):
-                for target in node.targets:
-                    if (isinstance(target, ast.Attribute) and target.attr == '__protocol_attrs__') or (
-                        isinstance(target, ast.Name) and target.id == '__protocol_attrs__'
-                    ):
-                        manual_protocol_attrs.add(py_file.name)
+    ast_upward, manual_protocol_attrs = _scan_algebra_ast(algebra_dir, forbidden_prefixes)
 
     assert ast_upward == _WAVE_B_LAZY_UPWARD_IMPORTS, (
         'Full-AST upward imports from src/algebrax/algebra/ drifted from Wave B allowlist.\n'
@@ -765,12 +888,24 @@ def test_layer2_protocol_purity_and_full_ast_import_dag() -> None:
         f'  Actual: {sorted(manual_protocol_attrs)}'
     )
 
-    non_algebraic_attrs = ('_repr_html_', '_repr_latex_', 'catalog', 'normalize', 'registry', 'get')
+    forbidden_utility_names = frozenset({'catalog', 'create', 'default', 'get', 'normalize', 'registry'})
     polluted: dict[str, frozenset[str]] = {}
     for name, proto in reg.protocols().items():
-        found = frozenset(attr for attr in non_algebraic_attrs if attr in proto.__dict__)
-        if found:
-            polluted[name] = found
+        found_attrs: set[str] = set()
+        for attr, val in proto.__dict__.items():
+            if attr == '__subclasshook__':
+                fn = val.__func__ if isinstance(val, classmethod) else val
+                if getattr(fn, '__module__', None) != 'typing':
+                    found_attrs.add(attr)
+                continue
+            if (
+                attr in forbidden_utility_names
+                or attr.startswith('_repr_')
+                or isinstance(val, (classmethod, staticmethod))
+            ):
+                found_attrs.add(attr)
+        if found_attrs:
+            polluted[name] = frozenset(found_attrs)
 
     assert polluted == _WAVE_B_POLLUTED_PROTOCOL_ATTRS, (
         'Non-algebraic attributes on @runtime_checkable protocols drifted from Wave B allowlist.\n'
@@ -779,7 +914,7 @@ def test_layer2_protocol_purity_and_full_ast_import_dag() -> None:
 
 
 def test_structure_invariant_attributes_are_read_only() -> None:
-    """Meta-test 8 (EP-0004): Constructor-validated structure invariants must be read-only properties."""
+    """Meta-test 8 (EP-0004): Constructor-validated structure invariants must be read-only & non-mutable."""
     from algebrax.algebra import (
         CommPolynomialAlgebra,
         MonoidAlgebraSemiring,
@@ -817,19 +952,38 @@ def test_structure_invariant_attributes_are_read_only() -> None:
     )
 
     mutable_found: set[tuple[str, str]] = set()
+    mutable_containers: set[tuple[str, str]] = set()
     for struct_name, inst, attrs in audited_structures:
         for attr in attrs:
             assert hasattr(inst, attr), f'{struct_name} is missing expected invariant attribute {attr!r}'
             current_val = getattr(inst, attr)
+            if isinstance(current_val, (list, dict, set)):
+                mutable_containers.add((struct_name, attr))
+            attr_mutable = False
             try:
                 setattr(inst, attr, current_val)
+                attr_mutable = True
             except AttributeError:
-                continue
-            mutable_found.add((struct_name, attr))
+                pass
+            if not attr_mutable:
+                try:
+                    delattr(inst, attr)
+                    setattr(inst, attr, current_val)
+                    attr_mutable = True
+                except AttributeError:
+                    pass
+            if attr_mutable:
+                mutable_found.add((struct_name, attr))
 
     assert mutable_found == _WAVE_D_MUTABLE_STRUCTURE_INVARIANTS, (
         'Mutable structure invariant attributes drifted from Wave D allowlist.\n'
         f'  New mutable regressions: {sorted(mutable_found - _WAVE_D_MUTABLE_STRUCTURE_INVARIANTS)}\n'
         f'  Hardened (remove from allowlist): {sorted(_WAVE_D_MUTABLE_STRUCTURE_INVARIANTS - mutable_found)}'
     )
+    assert mutable_containers == _WAVE_D_MUTABLE_CONTAINER_INVARIANTS, (
+        'Mutable container invariant views drifted from Wave D allowlist.\n'
+        f'  New mutable container leaks: {sorted(mutable_containers - _WAVE_D_MUTABLE_CONTAINER_INVARIANTS)}\n'
+        f'  Hardened (remove from allowlist): {sorted(_WAVE_D_MUTABLE_CONTAINER_INVARIANTS - mutable_containers)}'
+    )
+
 
