@@ -467,6 +467,14 @@ Jupyter Notebooks (`.ipynb`), and an interactive graphical laboratory demonstrat
 
 ---
 
+### Exact NTT, Ring-LWE & Algebraic Signal Models
+* **Files**: [`exact_ntt_and_algebraic_signal_models.py`](https://github.com/erivlis/algebrax/blob/main/recipes/exact_ntt_and_algebraic_signal_models.py) | [`exact_ntt_and_algebraic_signal_models.ipynb`](https://github.com/erivlis/algebrax/blob/main/recipes/exact_ntt_and_algebraic_signal_models.ipynb)
+* **Run**: `uv run recipes/exact_ntt_and_algebraic_signal_models.py`
+* **Components**: `harmonic.ntt`, `harmonic.intt`, `harmonic.ntt_convolve`, `harmonic.AlgebraicSignalModel`, `harmonic.dct`, `harmonic.idct`, `harmonic.fast_zeta_transform`, `harmonic.fast_mobius_transform`, `harmonic.lattice_join_convolve`, `harmonic.lattice_meet_convolve`, `lattice.divisor_lattice`, `verification.verify_ntt_laws`, `verification.verify_algebraic_signal_laws`, `verification.verify_boolean_mobius_laws`
+* **Summary**: Contrasts floating-point `float64` FFT corruption on 9-digit modular convolution against bit-exact $O(n \log n)$ radix-2 `ntt_convolve` over $p = 998244353$ and the 64-bit Goldilocks prime $2^{64} - 2^{32} + 1$; executes a full **Ring-LWE** post-quantum key-agreement / encryption polynomial multiplication walkthrough in $\mathbb{F}_{7681}[x]/\langle x^{16} + 1 \rangle$ using negacyclic NTT (`negacyclic=True`); builds exact rational Chebyshev $T_4(x)$ Püschel–Moura signal models bridged into `algebrax.variety.AffineVariety` alongside orthonormal `dct`/`idct`; and demonstrates $O(n 2^n)$ Boolean-lattice subset union/intersection convolutions, subtraction-free Tropical FZT, and exact LCM/GCD convolutions on `divisor_lattice(12)`.
+
+---
+
 ## Graphical Laboratory
 
 ### DearPyGui Interactive Lab
