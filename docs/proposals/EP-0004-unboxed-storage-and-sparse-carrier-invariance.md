@@ -17,7 +17,7 @@ status: active
 | **Status**        | Active                                                                            |
 | **Type**          | Standards Track                                                                   |
 | **Created**       | 2026-11-12                                                                        |
-| **Updated**       | 2026-11-26                                                                        |
+| **Updated**       | 2026-12-10                                                                        |
 | **Replaces**      | [EP-0153](EP-0153-semiring-matrix-symmetry-and-vector-primitives.md) (Carrier Spec)|
 | **Superseded-By** | —                                                                                 |
 
@@ -120,6 +120,16 @@ y: dict[int, float] = {2: 1.5}
 z = octo_algebra.mul(x, y)  # Returns unboxed dict[int, float]!
 ```
 
+#### 2.1 Strict Carrier Closure & Contravariant Inputs / Concrete Outputs
+1. **Strict Carrier Closure**: Every algebraic operation declared over carrier $V$ **must** return a value of type $V$. Silent type widening across carriers (such as `StandardField(int).inv(2) -> 0.5` widening `int` to `float`) is prohibited; if a carrier is not closed under inversion, the structure is a `CommRing`, not a `Field`.
+2. **Contravariant Input / Concrete Output Typing**: Operations on sparse carriers must accept read-only abstract mappings (`Mapping[K, V]` / `SparseVector[K, V]`, `SparseMatrix[K, V]`) on input parameters and return concrete newly-allocated `dict[K, V]` (or nested `dict`) on outputs. Requiring mutable `dict` on protocol-implementing inputs causes Liskov Substitution Principle (LSP) conflicts against `Mapping`-typed protocols and ideals.
+
+#### 2.2 Read-Only Structure Invariant Encapsulation
+Extending pure-carrier safety from element values to algebraic structure instances themselves:
+- Every constructor-validated mathematical invariant on a Layer-3 structure (`p`, `irreduc_poly`, `n_vars`, `order`, `precision`, `coeff_semiring`, `coeff_ring`, `base_ring`, `ideal`, `group`, `key_op`, `zero_key`, `quiver`, `basis_names`) **must** be stored in a private attribute (e.g., `_p`, `_coeff_ring`) and exposed via a read-only `@property` accessor.
+- Collection-valued invariants must be exposed as immutable views (`tuple`, `frozenset`, `MappingProxyType`), never as raw mutable lists, sets, or dicts.
+- Post-initialization attribute mutation must never be able to silently desynchronize cached closures, zero predicates, irreducibility guarantees, or `Law*` witnesses.
+
 ---
 
 ### 3. Canonical Vector & Matrix Micro-Kernels
@@ -187,3 +197,4 @@ None. The unboxed sparse dictionary architecture has been the performance bedroc
 - **2026-10-16**: Vector primitives and carrier symmetries specified in EP-0153.
 - **2026-11-12**: Codified as the permanent Shannon Carrier Invariant in EP-0004.
 - **2026-11-26**: Promoted to `Active` status as living foundational canon.
+- **2026-12-10**: Added §2.1 Strict Carrier Closure & Contravariant Inputs / Concrete Outputs and §2.2 Read-Only Structure Invariant Encapsulation (originating from `EXP-0020`).

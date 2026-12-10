@@ -17,7 +17,7 @@ status: active
 | **Status**        | Active                                                                                                                    |
 | **Type**          | Standards Track                                                                                                           |
 | **Created**       | 2026-11-12                                                                                                                |
-| **Updated**       | 2026-12-07                                                                                                                |
+| **Updated**       | 2026-12-10                                                                                                                |
 | **Replaces**      | [EP-0194](EP-0194-atomic-algebraic-mixins-and-protocol-composition.md)                                                    |
 | **Superseded-By** | —                                                                                                                         |
 
@@ -118,86 +118,52 @@ And the orthogonal single-principle **categorical capabilities** (`algebrax.cate
 
 These compose into flat Layer-2 categorical protocols (`Quiver`, `Category`, `Groupoid`, `CartesianCategory`, `CartesianClosedCategory`, `Functor`) with zero Layer-2-to-Layer-2 inheritance.
 
+*PEP 544 Positional-Only Mandate*: All operational parameters on Layer-1 `Has*` methods (e.g., `def add(self, a: V, b: V, /) -> V: ...`, `def smul(self, r: R, m: M, /) -> M: ...`) must be positional-only (`/`) so conforming structures can use domain-natural parameter names (such as `x, y` or `u, v`) without violating static structural assignability.
+
 ---
 
 ### 2. Pillar 2: Layer 1 Law Witness Mixins (`src/algebrax/algebra/_mixins.py`)
 
-Equational laws are modeled as lightweight, runtime-checkable protocols:
+Equational and order axioms are modeled as zero-cost, `@runtime_checkable` marker protocols. Each `Law*` mixin provides its own default `@property def is_...(self) -> Literal[True]: return True` implementation directly, eliminating boilerplate on Layer-2 protocols and Layer-3 classes.
 
-```python
-from typing import Literal, Protocol, runtime_checkable
+The complete live catalog of **19 Layer-1 `Law*` mixins** in `src/algebrax/algebra/_mixins.py`:
 
-@runtime_checkable
-class LawCommutative(Protocol):
-    r"""Equational axiom witness: binary multiplication is commutative ($a \cdot b = b \cdot a$)."""
-    @property
-    def is_commutative(self) -> Literal[True]: ...
-
-@runtime_checkable
-class LawAnticommutative(Protocol):
-    r"""Equational axiom witness: binary operation is skew-symmetric ($[a, b] = -[b, a]$)."""
-    @property
-    def is_anticommutative(self) -> Literal[True]: ...
-
-@runtime_checkable
-class LawAssociative(Protocol):
-    r"""Equational axiom witness: binary multiplication is associative ($(a \cdot b) \cdot c = a \cdot (b \cdot c)$)."""
-    @property
-    def is_associative(self) -> Literal[True]: ...
-
-@runtime_checkable
-class LawJordan(Protocol):
-    r"""Equational axiom witness: satisfies Jordan identity ($(a \circ b) \circ a^2 = a \circ (b \circ a^2)$)."""
-    @property
-    def is_jordan(self) -> Literal[True]: ...
-
-@runtime_checkable
-class LawAlternative(Protocol):
-    r"""Equational axiom witness: satisfies Artin alternativity ($(a \cdot a) \cdot b = a \cdot (a \cdot b)$ and $(b \cdot a) \cdot a = b \cdot (a \cdot a)$)."""
-    @property
-    def is_alternative(self) -> Literal[True]: ...
-
-@runtime_checkable
-class LawMalcev(Protocol):
-    r"""Equational axiom witness: satisfies Malcev identity ($J(x, y, [x, z]) = [J(x, y, z), x]$)."""
-    @property
-    def is_malcev(self) -> Literal[True]: ...
-
-@runtime_checkable
-class LawLie(Protocol):
-    r"""Equational axiom witness: satisfies Jacobi identity ($[[x, y], z] + [[y, z], x] + [[z, x], y] = \mathbf{0}$)."""
-    @property
-    def is_lie(self) -> Literal[True]: ...
-
-@runtime_checkable
-class LawIdempotent(Protocol):
-    r"""Equational axiom witness: binary operation is idempotent ($a \oplus a = a$)."""
-    @property
-    def is_idempotent(self) -> Literal[True]: ...
-```
+| Law Witness Mixin | Property (`Literal[True]`) | Axiom / Equational Identity |
+|:---|:---|:---|
+| `LawCommutative` | `is_commutative` | Multiplicative/binary commutativity ($a \cdot b = b \cdot a$) |
+| `LawAnticommutative` | `is_anticommutative` | Skew-symmetry ($[a, b] = -[b, a]$) |
+| `LawAssociative` | `is_associative` | Multiplicative associativity ($(a \cdot b) \cdot c = a \cdot (b \cdot c)$) |
+| `LawAddAssociative` | `is_add_associative` | Additive associativity ($(a + b) + c = a + (b + c)$) |
+| `LawAddCommutative` | `is_add_commutative` | Additive commutativity ($a + b = b + a$) |
+| `LawJordan` | `is_jordan` | Jordan identity ($(a \circ b) \circ a^2 = a \circ (b \circ a^2)$) |
+| `LawAlternative` | `is_alternative` | Artin alternativity ($(a \cdot a) \cdot b = a \cdot (a \cdot b)$ and $(b \cdot a) \cdot a = b \cdot (a \cdot a)$) |
+| `LawMalcev` | `is_malcev` | Malcev identity ($J(x, y, x \cdot z) = J(x, y, z) \cdot x$) |
+| `LawLie` | `is_lie` | Jacobi identity ($[[x, y], z] + [[y, z], x] + [[z, x], y] = \mathbf{0}$) |
+| `LawIdempotent` | `is_idempotent` | Additive idempotence ($a \oplus a = a$) |
+| `LawModular` | `is_modular_law` | Lattice modularity ($a \le c \implies a \vee (b \wedge c) = (a \vee b) \wedge c$) |
+| `LawDistributive` | `is_distributive_law` | Lattice distributivity ($a \wedge (b \vee c) = (a \wedge b) \vee (a \wedge c)$) |
+| `LawComplemented` | `is_complemented_law` | Lattice complementation ($a \vee \neg a = \top$ and $a \wedge \neg a = \bot$) |
+| `LawOrthomodular` | `is_orthomodular_law` | Orthomodular law ($a \le b \implies b = a \vee (a^\perp \wedge b)$) |
+| `LawComplete` | `is_complete_law` | Completeness (all subsets admit $\bigvee S$ and $\bigwedge S$) |
+| `LawTotalInv` | `is_total_inv` | Total multiplicative inversion ($\forall a \in V,\, a \cdot a^{-1} = a^{-1} \cdot a = \mathbf{1}$) |
+| `LawFlexible` | `is_flexible` | Flexibility identity ($(a \cdot b) \cdot a = a \cdot (b \cdot a)$) |
+| `LawMoufang` | `is_moufang` | Left, right, and middle Moufang identities |
+| `LawCocommutative` | `is_cocommutative` | Coalgebraic cocommutativity ($\tau \circ \Delta = \Delta$) |
 
 ---
 
 ### 3. Pillar 3: Flat Layer 2 Protocol Composition with Canonical Derived Operations
 
-Layer 2 Named Protocols compose Layer 1 Operational Mixins and Layer 1 Law Witness Mixins, providing default property witnesses and canonical derived operators:
+Layer 2 Named Protocols compose Layer 1 Operational Mixins (using bonded bases like `HasNeg` without redundant `HasAdd`) and Layer 1 Law Witness Mixins, adding Pillar-3 canonical mathematical derived operators:
 
 #### 3.1 Non-Associative & Quantum Algebras (`_non_assoc.py`)
 ```python
 @runtime_checkable
 class JordanAlgebra(
-    HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M],
-    LawCommutative, LawJordan,
+    HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M],
+    LawAddAssociative, LawAddCommutative, LawCommutative, LawJordan,
     Protocol[R, M],
 ):
-    @property
-    def is_commutative(self) -> Literal[True]:
-        return True
-
-    @property
-    def is_jordan(self) -> Literal[True]:
-        return True
-
     def jordan_triple(self, x: M, y: M, z: M) -> M:
         r"""Jordan triple product $\{x, y, z\} = (x \circ y) \circ z + x \circ (y \circ z) - y \circ (x \circ z)$."""
         xy_z = self.mul(self.mul(x, y), z)
@@ -215,14 +181,10 @@ class JordanAlgebra(
 
 @runtime_checkable
 class AlternativeAlgebra(
-    HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M],
-    LawAlternative,
+    HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M],
+    LawAddAssociative, LawAddCommutative, LawAlternative,
     Protocol[R, M],
 ):
-    @property
-    def is_alternative(self) -> Literal[True]:
-        return True
-
     def associator(self, x: M, y: M, z: M) -> M:
         r"""Associator $[x, y, z] = (x \cdot y) \cdot z - x \cdot (y \cdot z)$."""
         xy_z = self.mul(self.mul(x, y), z)
@@ -232,18 +194,10 @@ class AlternativeAlgebra(
 
 @runtime_checkable
 class MalcevAlgebra(
-    HasScale[R, M], HasZero[M], HasAdd[M], HasNeg[M], HasMul[M],
-    LawAnticommutative, LawMalcev,
+    HasScale[R, M], HasZero[M], HasNeg[M], HasMul[M],
+    LawAddAssociative, LawAddCommutative, LawAnticommutative, LawMalcev,
     Protocol[R, M],
 ):
-    @property
-    def is_anticommutative(self) -> Literal[True]:
-        return True
-
-    @property
-    def is_malcev(self) -> Literal[True]:
-        return True
-
     def jacobian(self, x: M, y: M, z: M) -> M:
         r"""Jacobian operator $J(x, y, z) = [[x, y], z] + [[y, z], x] + [[z, x], y]$."""
         xy_z = self.mul(self.mul(x, y), z)
@@ -317,6 +271,28 @@ assert JordanAlgebra.__parameters__ == (R, M)
 
 ---
 
+### 6. Constitutional Protocol Governance Rules
+
+1. **Constructive Honesty & Minimal Defining Data**:
+   As mandated in `EP-0001`, every Layer-3 constructor claiming a Layer-2 protocol $P$ must validate $P$'s mathematical preconditions in `__init__` (`isinstance`, non-`bool`, finiteness, domain bounds) and accept only the minimal independent defining data determining the structure.
+2. **Scalar Centrality & Strict Semiring / Ring / Algebra Stratification**:
+   Never conflate subtraction-free semirings, non-commutative rings, and bilinear algebras:
+   - `*Semiring` constructions accept `Semiring`; `*Ring` constructions accept `Ring`.
+   - `Algebra[R, M]`, `NonAssocAlgebra[R, M]`, and `MonoidAlgebra` **must** require commutative scalars (`CommRing[R]`) so scalar centrality $r \cdot (a \cdot b) = (r \cdot a) \cdot b = a \cdot (r \cdot b)$ holds.
+   - Non-unital quotients must never inherit `HasOne`.
+3. **Protocol Purity, Positional-Only Parameters (`/`) & Zero Appeasement Unions**:
+   - Layer-1 and Layer-2 `@runtime_checkable` protocols must contain **only** operational capabilities (`Has*`), `Law*` witnesses, and Pillar-3 pure mathematical derived operations—never `_repr_html_`, `_repr_latex_`, registry/factory classmethods, `__protocol_attrs__` monkey-patches, or upward/lazy imports of `display` or Layer-3 modules.
+   - All operational protocol parameters must be positional-only (`/`) per PEP 544.
+   - Never mask protocol impurity with mathematically redundant union types (e.g., `Semiring[V] | Ring[V]`: every `Ring` is already a `Semiring` when `Semiring` is pure).
+4. **Complete Isomer Disambiguation, Non-Inferable Lawless Isomers & Zero Silent Duck-Fallbacks**:
+   - Every distinct mathematical variety (`CommMonoid`, `Ideal` vs `LieIdeal`, specialized morphisms) must be distinguishable via `Law*` or structural capability mixins. Until remaining lawless isomers (`Semigroup`, `Band`, `CommMonoid`, `AddCommMonoid`, `OpCommMonoid`, `VectorSpace`, `AddSemigroup`, `OpSemigroup`, `Quasigroup`) receive complete witnesses, `algebrax.registry._non_inferable_protocols()` explicitly blocks structural inference outside nominal MRO.
+   - Concrete implementations must never silently fall back to Python unary `-c`, raw `== zero` bypassing `make_zero_predicate`, `type(zero)(1)`, or `getattr(..., None)`.
+   - Standardize constructor parameter names across the codebase: `coeff_semiring` (`Semiring`), `coeff_ring` (`Ring`/`CommRing`), `field` (`Field`), and `ambient_ring`/`base_ring` (quotients and ideals).
+5. **Functorial Views Over Inheritance Bloat**:
+   When a single carrier admits multiple canonical *derived* algebraic structures whose operations or axioms collide under inheritance (e.g., associative `Ring` $\to$ commutator `LieAlgebra` $A^-$, special `JordanAlgebra` $A^+$, opposite ring $A^{\mathrm{op}}$, additive vs. multiplicative monoids; idempotent `Semiring` $\to$ natural-order `Poset`; `BooleanAlgebra` $\to$ Boolean `Ring`), manifest them via **stateless, zero-element-boxing functorial view constructors** (`EP-0006`) and document them under AMDS `Induced Aspects:` (`EP-0002`)—never by polluting Layer-2 protocols with conversion methods or mutating dynamic instance flags (`self.is_lie = True`).
+
+---
+
 ## Backwards Compatibility
 
 1. **Non-Breaking Runtime Behavior**: Existing code calling `.zero`, `.add`, `.mul`, `.smul`, etc., continues to operate with identical semantics and performance.
@@ -350,12 +326,14 @@ assert JordanAlgebra.__parameters__ == (R, M)
    *Rejected*: Introduces exponential MRO diamonds and inter-module coupling. The Law of Flat Protocol Composition is non-negotiable.
 3. **Heavy Runtime Proof Objects**:
    *Rejected*: Storing proof instances or AST objects at runtime violates the Shannon Zero-Overhead Carrier Invariant. Marker properties returning `Literal[True]` resolve in nanoseconds with zero heap allocation.
+4. **Adding Conversion Methods (`as_lie()`, `opposite()`) Directly to Layer-2 Protocols**:
+   *Rejected*: Violates Protocol Purity and introduces circular imports across `_ring.py`, `_non_assoc.py`, `_lattice.py`, and `category/`. Stateless functorial views (`EP-0006`) achieve the same expressiveness with zero protocol pollution.
 
 ---
 
 ## Open Questions
 
-None. The prototype has been verified, benchmarked, and reviewed by the Grand Council in EXP-0008.
+None. The prototype has been verified, benchmarked, and reviewed by the Grand Council.
 
 ---
 
@@ -365,3 +343,4 @@ None. The prototype has been verified, benchmarked, and reviewed by the Grand Co
 - **2026-11-12**: Unified with EXP-0008 findings (Law Witnesses & Canonical Operations) and elevated to foundational canon as EP-0005.
 - **2026-11-26**: Cross-referenced Phase 8.5 protocol-integrity and law-witness enforcement (`EP-0250`) and promoted to `Active` status as living foundational canon.
 - **2026-12-07**: Synced with `EP-0269` — bonded Layer-1 default-method mixins (`HasZeroPred(HasZero)`, `HasNeg(HasAdd)`, `HasInv(HasMul)`) and complete additive/multiplicative `Law*` witnesses across Layer-2 protocols while preserving minimal bare duck-typing on `Semiring`.
+- **2026-12-10**: Synced Pillar 2 with all 19 live `Law*` mixins in `_mixins.py`, cleaned Pillar 3 bonded-mixin examples, and added §6 constitutional protocol governance rules (positional-only `/`, protocol purity, scalar centrality & stratification, zero appeasement unions, non-inferable lawless isomer tracking, and functorial views), originating from `EXP-0020`.

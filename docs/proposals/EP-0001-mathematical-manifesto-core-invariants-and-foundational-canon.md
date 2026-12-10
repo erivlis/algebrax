@@ -17,7 +17,7 @@ status: active
 | **Status**        | Active                                                                            |
 | **Type**          | Process                                                                           |
 | **Created**       | 2026-11-12                                                                        |
-| **Updated**       | 2026-11-28                                                                        |
+| **Updated**       | 2026-12-10                                                                        |
 | **Replaces**      | —                                                                                 |
 | **Superseded-By** | —                                                                                 |
 
@@ -143,6 +143,28 @@ Domain-specific subjects (such as semiring catalogs, homology, differential form
 
 ---
 
+### 4. Constitutional Design Rules, Registry Invariants & Import DAG
+
+Every concrete structure, protocol, and module across AlgebraX is governed by the following cross-cutting constitutional rules (paired with domain-specific standards across `EP-0002`–`EP-0006`):
+
+1. **Constructive Honesty *(No Lying Constructors)***:
+   Every concrete Layer-3 class inheriting a Layer-2 protocol $P$ **must** validate $P$'s mathematical preconditions in `__init__` (runtime `isinstance` protocol checks, `not isinstance(..., bool)` where integer parameters are required, finiteness, and domain bounds). A constructor must never succeed and return an instance that passes `isinstance(x, P)` while violating $P$'s defining domain axioms (e.g., constructing a `Field` over `int` or a `PolynomialAlgebra` over a non-ring semiring).
+2. **Minimal Defining Data**:
+   Every algebraic constructor accepts **only the minimal independent mathematical data** uniquely determining the object. Never accept a redundant outer structure solely to unwrap one sub-component (e.g., `PolynomialModulusIdeal(coeff_ring, modulus)` takes only the coefficient `CommRing` $R$ because $R[x]$ is uniquely determined by $R$, whereas `GroebnerIdeal(mpoly_ring, gens)` takes the multivariate polynomial ring because $(k, n, \prec)$ carries three independent parameters), and never duplicate an already-contained parameter (e.g., passing `dim` alongside `structure_constants.dim`).
+3. **Constitutional Registry Invariants (`algebrax.registry`, I-1 through I-5)**:
+   - **I-1 (Reified Types & Zero Isomer Leakage)**: Every declared protocol and law is a `@runtime_checkable` `Protocol` type; lawless isomer protocols may never be inferred outside a structure's nominal MRO.
+   - **I-2 (Protocol, Law & Sample–Fixture Honesty)**: Every registered structure's `sample_instance()` must pass `isinstance` for all declared protocols/laws and satisfy the same verified axiom contracts as its `algebrax.verification` fixture, guarded by anti-vacuity checks and Popper negative controls.
+   - **I-3 (100% AMDS Coverage)**: Every registered class and factory must expose a valid, parseable `Algebraic Signature:` block (`EP-0002`).
+   - **I-4 (Domain Export Completeness)**: Every concrete 0-cell algebraic class exported in an audited domain package's `__all__` must be registered in `algebrax.registry` or explicitly classified in the non-0-cell exclusion ledger.
+   - **I-5 (Bidirectional `zero_arg` Contract)**: `zero_arg=True` guarantees zero-argument construction succeeds; `zero_arg=False` guarantees zero-argument construction raises `TypeError`, `required_params` is populated, and `sample_instance()` succeeds.
+4. **Unidirectional Import DAG**:
+   Layer dependencies are strictly acyclic at both module import time and inside function bodies (no lazy upward back-edges):
+   - `algebrax.algebra` (Layers 1–2) $\not\to$ Layer-3 domain packages (`semiring`, `matrix`, `rep`, `clifford`, ...), `display`, `registry`, or `verification`.
+   - `algebrax.display` $\not\to$ `algebrax.registry`.
+   - `algebrax.registry` $\not\to$ `algebrax.verification`.
+
+---
+
 ## Backwards Compatibility
 
 This proposal is an overarching process and architectural document; it introduces no breaking code changes to the library runtime. It establishes the governing standards under which all existing and future code is organized.
@@ -193,3 +215,4 @@ None. `EP-0131`, `EP-0150`, `EP-0180`, and `EP-0194` have been formally supersed
 - **2026-11-15**: Registered Phase 11 Differential & Ore Algebras domain track (`EP-0240` – `EP-0249`) from `EXP-0011`.
 - **2026-11-26**: Promoted to `Active` status as living constitutional canon; registered Phase 8.5 hardening track (`EP-0250` – `EP-0259`); closed resolved supersession open question.
 - **2026-11-28**: Registered Phase 12 Order Theory, Lattices, Non-Classical Logics, Matroids & Quantales domain track (`EP-0260` – `EP-0269`) from `EXP-0012` & `EXP-0013` (Wave 1 `EP-0260` scheduled ahead of Phase 10 `EP-0231`).
+- **2026-12-10**: Codified §4 constitutional rules (Constructive Honesty, Minimal Defining Data, Registry Invariants I-1–I-5, and the Unidirectional Import DAG), originating from `EXP-0020`.

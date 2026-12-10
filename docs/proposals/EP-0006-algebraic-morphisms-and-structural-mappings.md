@@ -17,7 +17,7 @@ status: active
 | **Status**        | Active                                                                            |
 | **Type**          | Standards Track                                                                   |
 | **Created**       | 2026-11-12                                                                        |
-| **Updated**       | 2026-11-26                                                                        |
+| **Updated**       | 2026-12-10                                                                        |
 | **Replaces**      | [EP-0201](EP-0201-algebraic-homomorphisms-ideals-quotients.md) (Morphisms Spec)   |
 | **Superseded-By** | —                                                                                 |
 
@@ -89,31 +89,31 @@ K = TypeVar('K')
 @runtime_checkable
 class Homomorphism(Protocol[Dom, Cod]):
     r"""Base protocol for a mathematical mapping $\phi: \mathrm{Dom} \to \mathrm{Cod}$."""
-    def __call__(self, x: Dom) -> Cod: ...
+    def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class GroupHom(Protocol[Dom, Cod]):
     r"""Group homomorphism $\phi: G_1 \to G_2$ preserving group multiplication and identity."""
-    def __call__(self, x: Dom) -> Cod: ...
+    def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class RingHom(Protocol[Dom, Cod]):
     r"""Unital ring homomorphism $\phi: R_1 \to R_2$ preserving addition, multiplication, 0, and 1."""
-    def __call__(self, x: Dom) -> Cod: ...
+    def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class LinearMap(Protocol[R, Dom, Cod]):
     r"""Linear map $\phi: V \to W$ over scalar ring/field $R$ preserving addition and scalar multiplication."""
-    def __call__(self, x: Dom) -> Cod: ...
+    def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class LieAlgebraHom(Protocol[Dom, Cod]):
     r"""Lie algebra homomorphism $\phi: \mathfrak{g}_1 \to \mathfrak{g}_2$ preserving Lie brackets."""
-    def __call__(self, x: Dom) -> Cod: ...
+    def __call__(self, x: Dom, /) -> Cod: ...
 
 
 class CallableHomomorphism(Homomorphism[V, W], Generic[V, W]):
@@ -121,12 +121,17 @@ class CallableHomomorphism(Homomorphism[V, W], Generic[V, W]):
     def __init__(self, fn: Callable[[V], W]) -> None:
         self._fn = fn
 
-    def __call__(self, x: V) -> W:
+    def __call__(self, x: V, /) -> W:
         return self._fn(x)
 
     def compose(self, other: Homomorphism[K, V]) -> CallableHomomorphism[K, W]:
         return CallableHomomorphism(lambda x: self._fn(other(x)))
 ```
+
+#### 1.1 Positional-Only Callability, Variance & Morphism Isomer Disambiguation
+- **Positional-Only `__call__`**: Per PEP 544, `__call__(self, x: Dom, /) -> Cod` uses a positional-only parameter `/` so any plain callable (`lambda val: ...`, `float`, `def phi(a): ...`) conforms structurally under strict static type checkers regardless of parameter name.
+- **Variance Alignment**: `Homomorphism[Dom, Cod]` is contravariant in `Dom` and covariant in `Cod` ($\mathrm{Hom}(A, B)$). `CallableHomomorphism[V, W]` uses invariant `V, W` because `compose` exposes `V` in both contravariant and covariant positions.
+- **Morphism Isomer Disambiguation**: Bare `Homomorphism[Dom, Cod]` intentionally preserves duck-typed compatibility with plain Python callables. Specialized morphism varieties (`GroupHom`, `RingHom`, `LinearMap`, `LieAlgebraHom`) must **not** remain structurally indistinguishable isomers at runtime or in static typing; concrete morphism implementations carry explicit preservation markers / structure contracts distinguishing them from arbitrary callables and from each other.
 
 ---
 
@@ -136,18 +141,32 @@ class CallableHomomorphism(Homomorphism[V, W], Generic[V, W]):
 @runtime_checkable
 class Category(Protocol[Obj, Mor]):
     r"""A small category $\mathbf{C}$ consisting of objects and arrows."""
-    def id(self, x: Obj) -> Mor: ...
-    def compose(self, f: Mor, g: Mor) -> Mor: ...
-    def source(self, f: Mor) -> Obj: ...
-    def target(self, f: Mor) -> Obj: ...
+    def id(self, x: Obj, /) -> Mor: ...
+    def compose(self, f: Mor, g: Mor, /) -> Mor: ...
+    def source(self, f: Mor, /) -> Obj: ...
+    def target(self, f: Mor, /) -> Obj: ...
 
 
 @runtime_checkable
 class Functor(Protocol[C_Obj, C_Mor, D_Obj, D_Mor]):
     r"""A covariant functor $F: \mathbf{C} \to \mathbf{D}$."""
-    def map_obj(self, x: C_Obj) -> D_Obj: ...
-    def map_mor(self, f: C_Mor) -> D_Mor: ...
+    def map_obj(self, x: C_Obj, /) -> D_Obj: ...
+    def map_mor(self, f: C_Mor, /) -> D_Mor: ...
 ```
+
+#### 2.1 Stateless Forgetful & Structural View Functors
+When a single carrier admits multiple canonical *derived* algebraic structures whose operations or axioms would collide under inheritance, AlgebraX manifests them as **stateless, zero-element-boxing functorial views** (matching Mathlib's `Additive`, `Multiplicative`, `MulOpposite`, `LieRing.ofAssociativeRing` and AlgebraX's existing `OppositeCategory` and `FinitePoset.dual()`):
+
+| Functorial View Constructor | Source Category | Target Derived Aspect | Derived Law / Operation |
+|:---|:---|:---|:---|
+| `as_lie_algebra(ring_or_alg)` | Associative `Ring` / `Algebra` | `LieAlgebra` $A^-$ | $[a, b] = ab - ba$ |
+| `as_jordan_algebra(alg)` | Associative `Algebra` ($\operatorname{char} \neq 2$) | `JordanAlgebra` $A^+$ | $a \circ b = \tfrac{1}{2}(ab + ba)$ |
+| `opposite_ring(ring)` | Associative `Ring` | `Ring` $A^{\mathrm{op}}$ | $a \cdot_{\mathrm{op}} b = ba$ |
+| `additive_monoid(sr)` / `multiplicative_monoid(sr)` | `Semiring` / `Ring` | `AddCommMonoid` / `Monoid` | Explicit forgetful monoid selection |
+| `natural_order(idempotent_sr)` | Idempotent `Semiring` | `JoinSemilattice` / `Poset` | $a \le b \iff a \oplus b = b$ |
+| `as_boolean_ring(ba)` | `BooleanAlgebra` | Boolean `CommRing` | $a + b = a \triangle b$, $a \cdot b = a \wedge b$ |
+
+One stateless adapter instance wraps the *structure*—elements remain 100% unboxed native Python carriers (`EP-0004`), and Layer-2 protocols remain free of conversion methods (`EP-0005`).
 
 ---
 
@@ -156,15 +175,17 @@ class Functor(Protocol[C_Obj, C_Mor, D_Obj, D_Mor]):
 Morphisms are verified against their preservation laws:
 
 ```python
+from fractions import Fraction
+
+from algebrax.algebra import StandardField
 from algebrax.verification import verify_ring_homomorphism_laws
 
-# Verify modular reduction phi: Z -> Z/5Z is a valid RingHom
-phi = lambda x: x % 5
+# Verify canonical field embedding phi: Q -> R is a valid RingHom
 res = verify_ring_homomorphism_laws(
-    domain_ring=IntegerField(),
-    codomain_ring=ModularField(5),
-    hom=phi,
-    samples=[0, 1, 2, 7, -3, 14]
+    domain_ring=StandardField(Fraction),
+    codomain_ring=StandardField(float),
+    hom=float,
+    samples=[Fraction(0), Fraction(1), Fraction(-1, 2), Fraction(3, 4)],
 )
 assert all(res.values())
 ```
@@ -211,3 +232,4 @@ None. The morphism and category protocols have been verified across algebra, top
 - **2026-10-27**: Morphisms introduced in EP-0201.
 - **2026-11-12**: Unified and elevated to single-digit foundational canon as EP-0006.
 - **2026-11-26**: Promoted to `Active` status as living foundational canon and updated `src/algebrax/verification/` reference.
+- **2026-12-10**: Codified PEP 544 positional-only `/` on `__call__`, `Category`, and `Functor`, Morphism Isomer Disambiguation & `CallableHomomorphism` variance alignment, and §2.1 Stateless Forgetful & Structural View Functors; replaced nonexistent `IntegerField()` in §3 with `StandardField(Fraction)` $\hookrightarrow$ `StandardField(float)` (originating from `EXP-0020`).

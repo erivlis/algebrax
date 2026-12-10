@@ -235,9 +235,9 @@ Heuristics written only in prose eventually drift. To make **H1–H9** self-enfo
 
 We recommend executing the remediation in **four clean, dependency-ordered waves** so that the Foundational Canon is updated first, zero existing users experience surprise breakage, and `ty check src` drops systematically toward zero:
 
-### Wave A — Foundational Canon Amendments & Governance Harness *(Immediate, Non-Breaking)*
-- Amend `EP-0001`, `EP-0002`, `EP-0003`, `EP-0004`, `EP-0005`, and `EP-0006` with **Heuristics H1–H9** and sync `EP-0005` with all 19 live `Law*` mixins (fixing `EP-0006`'s nonexistent `IntegerField()` reference).
-- Land the **8 automated governance meta-tests** (initially tracking known Wave B–D items via an explicit, shrinking allowlist so no *new* code can introduce any H1–H9 violation!).
+### Wave A — Foundational Canon Amendments & Governance Harness *(Completed 2026-12-10, Non-Breaking)*
+- [x] Amended `EP-0001`, `EP-0002`, `EP-0003`, `EP-0004`, `EP-0005`, and `EP-0006` with **Heuristics H1–H9**, synced `EP-0005` with all 19 live `Law*` mixins, and fixed `EP-0006`'s nonexistent `IntegerField()` reference.
+- [x] Landed all **8 automated governance meta-tests** in `tests/algebrax/test_protocol_integrity.py` and `tests/algebrax/test_registry_invariants.py` with exact, shrinking Wave B–D debt allowlists.
 
 ### Wave B — Protocol Purity, Positional-Only Parameters & Law Completeness *(Standards-Track EP Candidate 1)*
 - Decouple `Semiring` protocol purity from concrete utilities/display/registry (`SemiringMixin` / module helpers), removing `Semiring.__protocol_attrs__` and lazy `display`/`semiring` imports from `_semiring.py`.

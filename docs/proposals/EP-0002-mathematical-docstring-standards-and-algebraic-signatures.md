@@ -17,7 +17,7 @@ status: active
 | **Status**        | Active                                                                            |
 | **Type**          | Standards Track                                                                   |
 | **Created**       | 2026-11-12                                                                        |
-| **Updated**       | 2026-11-26                                                                        |
+| **Updated**       | 2026-12-10                                                                        |
 | **Replaces**      | [EP-0150](EP-0150-standardized-mathematical-docstrings.md)                        |
 | **Superseded-By** | —                                                                                 |
 
@@ -177,6 +177,32 @@ class CellularSheaf:
     """
 ```
 
+#### 2.5 Optional Section: `Induced Aspects:`
+When a mathematical structure naturally supports canonical **derived algebraic aspects** on the same native carrier—such as an associative `Ring`/`Algebra` viewed as its commutator `LieAlgebra` $A^-$, special `JordanAlgebra` $A^+$, or opposite ring $A^{\mathrm{op}}$; an idempotent `Semiring` viewed as its natural-order `Poset`; or a `BooleanAlgebra` viewed as a Boolean `Ring`—classes **may** include an optional `Induced Aspects:` section immediately after `Properties:`.
+
+Each bullet names the derived algebraic variety, its defining operation on the same carrier, and its stateless functorial view constructor (`EP-0005`, `EP-0006`):
+
+```python
+class CliffordAlgebra:
+    r"""Universal Clifford (Geometric) Algebra over real quadratic spaces.
+
+    Algebraic Signature:
+        $C\ell_{p,q,r}(\mathbb{R}) = T(V) / \langle v \otimes v - Q(v)\mathbf{1} \rangle$
+
+    ...
+
+    Properties:
+        $\mathbb{Z}_2$-graded associative unital algebra of dimension $2^{p+q+r}$.
+
+    Induced Aspects:
+        - Commutator `LieAlgebra` ($[a, b] = ab - ba$): via `as_lie_algebra(alg)` (bivector subalgebra $\mathfrak{spin}(p, q)$).
+        - Special `JordanAlgebra` ($a \circ b = \tfrac{1}{2}(ab + ba)$): via `as_jordan_algebra(alg)`.
+        - Opposite `Ring` ($a \cdot_{\mathrm{op}} b = ba$): via `opposite_ring(alg)`.
+    """
+```
+
+*Compatibility*: `extract_algebraic_signature()` continues extracting the primary `Algebraic Signature:` block unchanged; `Induced Aspects:` documents functorial correspondences without polluting Layer-2 protocol inheritance.
+
 ---
 
 ### 3. The Reflection & Introspection Engine (`algebrax.display`)
@@ -243,3 +269,4 @@ None. The AMDS standard has been implemented, validated, and stress-tested acros
 - **2026-09-05**: Authored initial draft as EP-0150.
 - **2026-11-12**: Elevated and codified into the single-digit foundational canon as EP-0002.
 - **2026-11-26**: Promoted to `Active` status as living foundational canon.
+- **2026-12-10**: Added optional §2.5 `Induced Aspects:` AMDS section for documenting canonical derived algebraic views (originating from `EXP-0020`).
