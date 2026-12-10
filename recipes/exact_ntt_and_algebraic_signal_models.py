@@ -83,7 +83,7 @@ b_big = {0: 777777777, 1: 666666666, 2: 333333333, 3: 987654321}
 # Exact reference via quotient ring F_p[x] / <x^8 - 1>
 fp = ModularField(PRIME)
 poly_fp = CommPolynomialAlgebra(fp)
-cyclic_ring = CommQuotientRing(poly_fp, PolynomialModulusIdeal(poly_fp, {N: 1, 0: PRIME - 1}))
+cyclic_ring = CommQuotientRing(poly_fp, PolynomialModulusIdeal(fp, {N: 1, 0: PRIME - 1}))
 exact_conv = cyclic_ring.mul(a_big, b_big)
 
 # 1a. Attempt via float64 complex DFT + rounding
