@@ -74,6 +74,8 @@ assert ft == (4.0, 5.0)
 | `QuotientMonoidAlgebraSemiring[K, T]` | `dict[K, T]` | `Semiring`, `Semimodule`, `AddCommMonoid`, `Monoid` | $S[M] / \mathcal{I}$ with `quotient_fn` & `ideal` |
 | `QuotientMonoidAlgebra[K, T]` | `dict[K, T]` | `Algebra`, `Ring`, `Module`, `Semiring` | $R[M] / \mathcal{I}$ with `quotient_fn`, `ideal`, `neg`, `sub` |
 | `PolynomialAlgebra[T]` | `dict[int, T]` | `Algebra`, `Ring`, `Module`, `Semiring` | $\langle R, R[x], \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$ |
+| `CommPolynomialAlgebra[V]` | `dict[int, V]` | `Algebra`, `CommRing`, `Ring`, `Module`, `Semiring` | $\langle R, R[x], \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$ with commutative $R$ |
+| `PolynomialModulusIdeal[V]` | `dict[int, V]` | `PrincipalIdeal`, `Ideal`, `HasGenerator`, `HasContains`, `HasReduce` | $\langle P(x) \rangle \triangleleft R[x]$ reducing modulo arbitrary non-zero $P(x)$ |
 | `MultivariatePolynomialAlgebra[V]` | `dict[tuple[int, ...], V]` | `Algebra`, `CommRing`, `HasDerivation`, `PoissonAlgebra` (iff even `n_vars`) | $\langle k, k[x_1, \dots, x_n], \cdot_s, \emptyset, +, -, \mathbf{1}, \cdot, \partial_i \rangle$ |
 | `GroebnerIdeal[V]` | `dict[tuple[int, ...], V]` | `FinitelyGeneratedIdeal`, `Ideal`, `HasBasis`, `HasContains`, `HasReduce` | $\langle g_1, \dots, g_t \rangle \triangleleft k[x_1, \dots, x_n]$ |
 | `DualNumberAlgebra` | `tuple[float, float]` | `Algebra`, `CommRing`, `Ring`, `Module`, `Semiring` | $\langle \mathbb{R}, \mathbb{R}[\varepsilon]/(\varepsilon^2), \cdot_s, \mathbf{0}, +, -, \mathbf{1}, \cdot \rangle$ |
@@ -93,7 +95,7 @@ $$\ker \phi = \{x \in R \mid \phi(x) = \mathbf{0}_S\}, \qquad R / \ker \phi \con
 AlgebraX provides zero-overhead, unboxed ideal and quotient primitives in `algebrax.algebra`:
 
 - **Homomorphism Protocols**: `Homomorphism`, `RingHom`, `GroupHom`, `LinearMap`, `LieAlgebraHom`, and `CallableHomomorphism`.
-- **Ideal Protocols & Implementations**: `Ideal`, `PrincipalIdeal`, `LieIdeal`, `IntegerModuloIdeal(n)`, `PolynomialTruncationIdeal(n)`, `NilpotentIdeal(k)` (`reduce(poly_dict)` for sparse polynomials and `reduce_degree(int) -> int | None` for bare exponents), `KernelIdeal(hom, cod_ring, reducer)`, and `SubspaceLieIdeal(keys)`.
+- **Ideal Protocols & Implementations**: `Ideal`, `PrincipalIdeal`, `LieIdeal`, `IntegerModuloIdeal(n)`, `PolynomialTruncationIdeal(n)`, `PolynomialModulusIdeal(ring, modulus)` (exact polynomial division modulo arbitrary $P(x)$ such as $x^N - 1$, $x^N + 1$, or Chebyshev $T_N(x)$), `NilpotentIdeal(k)` (`reduce(poly_dict)` for sparse polynomials and `reduce_degree(int) -> int | None` for bare exponents), `KernelIdeal(hom, cod_ring, reducer)`, and `SubspaceLieIdeal(keys)`.
 - **Canonical Quotients**: `QuotientRing(ring, ideal)`, `CommQuotientRing(comm_ring, ideal)`, `QuotientSemiring(semiring, ideal)`, and `QuotientAlgebra(algebra, ideal)`.
 
 ```python
@@ -260,4 +262,5 @@ assert all(verify_comm_ring_laws(DualNumberAlgebra(), dual_samples).values())
 - **Lie Algebra Quotients ($\mathfrak{se}(3) / \mathbb{R}^3 \cong \mathfrak{so}(3)$)**: Using `SubspaceLieIdeal` and `QuotientAlgebra`, rigid-body twists in $\mathfrak{se}(n)$ project cleanly onto pure rotational angular velocities in $\mathfrak{so}(n)$ by quotienting out the abelian translational ideal $\mathbb{R}^n$.
 - **Clifford & Galois Quotients**: `QuotientMonoidAlgebraSemiring` serves as the engine underneath [Clifford Geometric Algebras](clifford_geometric_algebra.md) and [Galois Finite Fields $\operatorname{GF}(p^m)$](rings_and_fields.md).
 - **Affine & Tropical Varieties**: `GroebnerIdeal` and `QuotientRing` lay the exact algebraic foundation for [Classical & Tropical Varieties, Coordinate Rings & Stickelberger Solvers](varieties_and_geometry.md).
+- **Algebraic Signal Processing & Exact NTT**: `CommPolynomialAlgebra`, `PolynomialModulusIdeal`, and `CommQuotientRing` power Püschel–Moura polynomial shift models ($\mathbb{F}_p[x]/\langle x^N \mp 1 \rangle$, Chebyshev $T_N(x)$) and bit-exact Number-Theoretic Transforms in [Harmonic Analysis & Spectral Transforms](../harmonic/spectral.md).
 

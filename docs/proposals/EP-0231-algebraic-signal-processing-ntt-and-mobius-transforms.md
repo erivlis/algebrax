@@ -2,7 +2,7 @@
 title: "EP-0231: Algebraic Signal Processing, Exact Finite-Field NTT & Fast Boolean-Lattice Möbius Transforms"
 description: "Formalize CommPolynomialAlgebra, PolynomialModulusIdeal, Püschel-Moura signal models (DCT + AffineVariety bridge), exact O(n log n) cyclic and negacyclic NTT over ModularField(p), and O(n 2^n) Boolean-lattice Fast Zeta/Möbius transforms in algebrax.harmonic."
 icon: lucide/cpu
-status: draft
+status: final
 ---
 
 # EP-0231: Algebraic Signal Processing, Exact Finite-Field NTT & Fast Boolean-Lattice Möbius Transforms
@@ -14,10 +14,10 @@ status: draft
 | **Author**        | Eran Rivlis <eran@rivlis.info>, Antigravity                                                     |
 | **Sponsor**       | Core Maintainers                                                                                |
 | **Delegate**      | 🧩 Russell (Signal Algebras), 🔬 Popper (Bit-Exact NTT) & ⚡ Shannon (Fast Zeta/Möbius)         |
-| **Status**        | Draft                                                                                           |
+| **Status**        | Final                                                                                           |
 | **Type**          | Standards Track                                                                                 |
 | **Created**       | 2026-11-14                                                                                      |
-| **Updated**       | 2026-12-08                                                                                      |
+| **Updated**       | 2026-12-09                                                                                      |
 | **Replaces**      | —                                                                                               |
 | **Superseded-By** | —                                                                                               |
 
@@ -108,9 +108,11 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
     Generalizes ``PolynomialTruncationIdeal`` from monomials $x^d$ to arbitrary shift polynomials
     ($x^N - 1$, $x^N + 1$, Chebyshev $T_N(x)$, cyclotomic $\Phi_n(x)$).
 
-    Requires ``ring.coeff_semiring`` to be a ``Field`` when $P(x)$ is non-monic, or a ``Ring``
-    when the leading coefficient of $P(x)$ is $1_R$. Rejects empty/zero moduli and negative/bool
-    degree keys. Uses ``make_zero_predicate(ring.coeff_semiring)`` for exact/tolerant pruning.
+    Requires ``ring.coeff_semiring`` to be a ``Field`` when $P(x)$ has a general leading coefficient,
+    or a ``CommRing`` when the leading coefficient of $P(x)$ is $\pm 1_R$. Rejects empty/zero moduli,
+    non-Mapping inputs, bool/non-finite coefficients, and negative/bool degree keys. Canonicalizes all
+    coefficients in ``ring.coeff_semiring`` and uses ``make_zero_predicate(ring.coeff_semiring)`` for
+    exact/tolerant pruning.
     """
 
     def __init__(self, ring: CommPolynomialAlgebra[V], modulus: dict[int, V]) -> None: ...
@@ -140,6 +142,9 @@ class AlgebraicSignalModel(Generic[V]):
         self.ideal = PolynomialModulusIdeal(ring, modulus)
         self.filter_algebra = CommQuotientRing(ring, self.ideal)
 
+    @property
+    def dimension(self) -> int: ...
+
     def shift_matrix(self) -> SparseMatrix[int, V]:
         """Return the Stickelberger shift companion matrix M_x on basis {1, x, ..., x^{N-1}}."""
         ...
@@ -149,7 +154,7 @@ class AlgebraicSignalModel(Generic[V]):
         return self.filter_algebra.mul(filter_poly, signal)
 
     def to_affine_variety(self) -> Any:
-        """Bridge this 1D signal model into ``algebrax.variety.AffineVariety`` (requires a Field carrier)."""
+        """Bridge this 1D signal model into ``algebrax.variety.AffineVariety`` (requires an exact Field)."""
         ...
 
     def _repr_latex_(self) -> str: ...
@@ -299,18 +304,18 @@ def lattice_meet_convolve(
     ...
 ```
 
-Additionally, on `FiniteLattice[T]` (`src/algebrax/lattice/_finite.py`), add thin `join_convolve(f, g, ring=None)` (via `zeta_transform` → pointwise product → `mobius_transform`) and `meet_convolve(f, g, ring=None)` (via `dual().zeta_transform` → pointwise product → `dual().mobius_transform`), enabling exact LCM/GCD convolution on `divisor_lattice(n)` and join convolution on partition lattices.
+Additionally, on `FiniteLattice[T]` (`src/algebrax/lattice/_finite.py`), add direct $O(|\mathrm{supp}(f)| \cdot |\mathrm{supp}(g)|)$ `join_convolve(f, g, ring=None)` and `meet_convolve(f, g, ring=None)` over the precomputed `_join_idx` / `_meet_idx` tables, enabling exact LCM/GCD convolution on `divisor_lattice(n)` and join/meet convolution on partition lattices without rebuilding $O(|L|^3)$ Möbius tables.
 
 ### 4. Verification Oracles, Differential Tests & Benchmarks
 
 - **Axiomatic Oracles (`src/algebrax/verification/_harmonic.py`, re-exported in `algebrax.verification`)**:
-  All obey [`EP-0003`](EP-0003-axiomatic-verification-and-property-based-testing.md) §1.1–1.4 (`_require_samples`, exact `==` for exact algebraic laws, `NaN`-safe finite checks for float laws, independent axiom reporting):
-  - `verify_ntt_laws(a, b, n, prime, *, negacyclic: bool = False) -> dict[str, bool]`:
+  All obey [`EP-0003`](EP-0003-axiomatic-verification-and-property-based-testing.md) §1.1–1.4 (post-reduction `_require_samples`, exact `==` for exact algebraic laws, strict pruned key equality, `NaN`-safe finite checks for float laws, independent axiom reporting):
+  - `verify_ntt_laws(a, b, n, prime: int = 998244353, *, negacyclic: bool = False) -> dict[str, bool]`:
     Checks exact `intt(ntt(a)) == a`, `intt(ntt(b)) == b`, and exact equality of `ntt_convolve(a, b, n, prime, negacyclic=negacyclic)` against `CommQuotientRing(CommPolynomialAlgebra(ModularField(prime)), PolynomialModulusIdeal(..., x^n ∓ 1)).mul(a, b)`.
   - `verify_algebraic_signal_laws(model, filter_a, filter_b, signal, *, tol: float = 1e-9) -> dict[str, bool]`:
     Checks filter commutativity, associativity, and shift-matrix consistency $M_x \cdot s = \mathrm{filter\_signal}(\{1: 1\}, s)$.
-  - `verify_boolean_mobius_laws(f, g, n_bits, *, ring: Ring[V] | None = None) -> dict[str, bool]`:
-    Distinctly named alongside existing `verify_rota_mobius_inversion` (`src/algebrax/verification/_lattice.py`); verifies downward/upward FZT/FMT inversion and join/meet convolution theorems against direct sums.
+  - `verify_boolean_mobius_laws(f, g, n_bits, *, ring: Ring[V] | None = None, tol: float = 1e-9, max_bits: int = 20) -> dict[str, bool]`:
+    Distinctly named alongside existing `verify_rota_mobius_inversion` (`src/algebrax/verification/_lattice.py`); requires `n_bits >= 1` and verifies direct downward/upward FZT subset/superset sums, FZT/FMT inversion, and join/meet convolution theorems against direct sums.
 - **Differential Oracles (`tests/verifications/differential/test_harmonic.py`)**:
   - `dct`/`idct` vs. `scipy.fft.dct(type=2, norm='ortho')` / `scipy.fft.idct`,
   - `ntt`/`intt`/`ntt_convolve` (cyclic & negacyclic) vs. `sympy.discrete.transforms.ntt` / `sympy.Poly.rem` and naive $O(n^2)$ modular convolution,
@@ -373,3 +378,6 @@ Prototyped and verified in [`references/explorations/EXP-0010-generalized-harmon
   * Aligned with Phase 8.5 (`EP-0250`–`EP-0254`): switched private `algebra._*` imports to public `algebrax.algebra`, aligned `CommQuotientRing` and primality-checked `ModularField`/`GaloisField`, updated verification path to `src/algebrax/verification/`, and fixed user guide path to `docs/guide/transforms/spectral.md`.
 * **2026-12-08:**
   * Incorporated Grand Council v0.20.0 pre-implementation audit revisions: added `CommPolynomialAlgebra` (resolving blocking `CommQuotientRing(PolynomialAlgebra)` `TypeError`), `PolynomialModulusIdeal.__contains__` & `EP-0255` registry/exclusion updates, `AlgebraicSignalModel.to_affine_variety()` bridge (replacing multivariate Variety FT) and narrowed out `dst`/`idst`; added `negacyclic: bool = False` NTT mode, $O(n \log n)$ radix-2 Cooley–Tukey, full `omega` primitivity validation, shared Miller–Rabin/Pollard's rho (`ModularField` 64-bit prime fix + unit-group helpers); deduplicated general poset transforms against `EP-0260` `algebrax.lattice.FinitePoset`, added `direction`/`semiring`/`ring`/`max_bits` + `lattice_meet_convolve` + `FiniteLattice.{join,meet}_convolve`; targeted `algebrax.harmonic` and added `EP-0003`/`EP-0268` verification & differential oracle deliverables.
+* **2026-12-09:**
+  * Implemented full specification (`algebra._number_theory`, `ModularField` 64-bit Miller–Rabin & unit-group helpers, `CommPolynomialAlgebra`, `PolynomialModulusIdeal`, `algebrax.harmonic` `_algebraic`/`_ntt`/`_mobius`, `FiniteLattice.{join,meet}_convolve`, `verification._harmonic` oracles, registry/bridge updates, unit + `scipy.fft`/`sympy.discrete`/`FinitePoset`/`variety.companion_matrix` differential suites, benchmarks, User Guides, and `recipes/exact_ntt_and_algebraic_signal_models.{py,ipynb}`); transitioned status to **Final**.
+

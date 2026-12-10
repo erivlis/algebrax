@@ -15,7 +15,7 @@ status: active
 | **Status**  | Active                                                    |
 | **Type**    | Informational                                             |
 | **Created** | 2026-08-01                                                |
-| **Updated** | 2026-12-01                                                |
+| **Updated** | 2026-12-09                                                |
 
 ## Abstract
 
@@ -35,9 +35,10 @@ the **Phase 8 Representation Theory & Quantum Symmetries** (`EXP-0006`, `EP-0210
 the **Phase 8.5 Second Grand Council Refinement & Hardening Track** (`EP-0250` through `EP-0255`),
 the **Phase 9 Commutative Algebra, Algebraic Varieties & Tropical Geometry** (`EXP-0009`, `EP-0220` through `EP-0222`),
 the **Phase 10 Generalized Harmonic Analysis & Spectral Signal Theory** (`EXP-0010`, `EP-0230` through `EP-0232`),
-the **Phase 11 Algebraic Analysis, Differential Rings & Ore Algebras** (`EXP-0011`, `EP-0240` through `EP-0243`), and
+the **Phase 11 Algebraic Analysis, Differential Rings & Ore Algebras** (`EXP-0011`, `EP-0240` through `EP-0243`),
 the **Phase 12 Order Theory, Lattices, Non-Classical Logics, Matroids & Quantales** (`EXP-0012` & `EXP-0013`,
-`EP-0260` through `EP-0264`, with Wave 1 `EP-0260` scheduled to execute ahead of Phase 10 `EP-0231`).
+`EP-0260` through `EP-0264`), targeted cross-cutting refinements & ecosystem oracles (`EP-0265` through `EP-0270`),
+and the **Phase 13 Geometric Algebra Continent** (`EXP-0019`, `EP-0271` through `EP-0273`).
 
 ---
 
@@ -151,8 +152,8 @@ flowchart TD
     end
 
     subgraph P10["Phase 10 — Generalized Harmonic Analysis (EXP-0010)"]
-        EP0230_N["EP-0230 Non-Abelian Group FT & Peter-Weyl 💡\n⚖️ Noether, 🔬 Popper & ⚡ Shannon"]
-        EP0231_N["EP-0231 Algebraic Signal Models, NTT & Möbius 💡\n🧩 Russell, 🔬 Popper & ⚡ Shannon"]
+        EP0230_N["EP-0230 Harmonic Package & Peter-Weyl ✅\n⚖️ Noether, 🔬 Popper & ⚡ Shannon"]
+        EP0231_N["EP-0231 Algebraic Signal Models, NTT & Möbius ✅\n🧩 Russell, 🔬 Popper & ⚡ Shannon"]
         EP0232_N["EP-0232 Graph, Hodge & Sheaf Wavelets 💡\n⚡ Shannon, ⚖️ Noether & 🔬 Popper"]
     end
 
@@ -167,8 +168,14 @@ flowchart TD
         EP0260_N["EP-0260 Posets, Finite Lattices & Rota Möbius ✅\n🧩 Russell, ⚖️ Noether & ⚡ Shannon"]
         EP0261_N["EP-0261 Galois Connections, Tarski & FCA ✅\n⚡ Shannon, ⚖️ Noether & 🔬 Popper"]
         EP0262_N["EP-0262 Heyting, MV & Quantum Orthomodular ✅\n⚖️ Noether, 🧩 Russell & 🔬 Popper"]
-        EP0263_N["EP-0263 Matroids, Geometric Lattices & Tutte 💡\n⚡ Shannon, ⚖️ Noether & 🧭 Explorer"]
-        EP0264_N["EP-0264 Quantales, Scott Domains & EXP-0012 💡\n🧭 Explorer, ⚖️ Noether & 🔬 Popper"]
+        EP0263_N["EP-0263 Matroids, Geometric Lattices & Tutte ✅\n⚡ Shannon, ⚖️ Noether & 🧭 Explorer"]
+        EP0264_N["EP-0264 Quantales, Scott Domains & EXP-0012 ✅\n🧭 Explorer, ⚖️ Noether & 🔬 Popper"]
+    end
+
+    subgraph P13["Phase 13 — Geometric Algebra Continent (EXP-0019)"]
+        EP0271_N["EP-0271 Cayley-Klein Versors, Bitmask & PGA 💡\n⚖️ Noether, ⚡ Shannon, 🔬 Popper & 🛡️ Golem"]
+        EP0272_N["EP-0272 Conformal GA Cl(d+1,1) & Witt Cl(n,n) 💡\n⚖️ Noether, ⚡ Shannon, 🔬 Popper & 🛡️ Golem"]
+        EP0273_N["EP-0273 Spinors, Bott Periodicity & Exact Ring 💡\n⚖️ Noether, ⚡ Shannon, 🔬 Popper & 🧩 Russell"]
     end
 
     EP0152_N --> EP0160_N
@@ -234,6 +241,9 @@ flowchart TD
     EP0261_N --> EP0264_N
     EP0262_N --> EP0264_N
     EP0204_N --> EP0264_N
+    EP0111 --> EP0271_N
+    EP0271_N --> EP0272_N
+    EP0272_N --> EP0273_N
     style CORE fill: #4a90d9, color: #fff
     style P3 fill: #2d7d46, color: #fff
     style P35 fill: #8b5cf6, color: #fff
@@ -382,9 +392,9 @@ Phase 0: Architecture Roadmap (EP-0099)
   │     ├── EP-0221: Affine Algebraic Varieties, Coordinate Rings & Stickelberger Solvers (Noether/Russell/Shannon) [Final]
   │     └── EP-0222: Tropical Varieties, Newton Polytopes & Balanced Polyhedral Complexes (Explorer/Noether/Shannon) [Final]
   │
-  ├── Phase 10: Generalized Harmonic Analysis & Spectral Signal Theory (EXP-0010)  ⏳ PLANNED
-  │     ├── EP-0230: Non-Abelian Group Fourier Transforms, Peter–Weyl Duality & Equivariant Convolutions (Noether/Popper/Shannon) [Draft]
-  │     ├── EP-0231: Algebraic Signal Processing, Exact Finite-Field NTT & Poset Möbius Transforms (Russell/Popper/Shannon) [Draft]
+  ├── Phase 10: Generalized Harmonic Analysis & Spectral Signal Theory (EXP-0010)  ⏳ IN PROGRESS (2/3 Final)
+  │     ├── EP-0230: Harmonic Package Restructure, Non-Abelian Group FT & Peter–Weyl Duality (Noether/Popper/Shannon) [Final]
+  │     ├── EP-0231: Algebraic Signal Processing, Exact Finite-Field NTT & Fast Boolean-Lattice Möbius Transforms (Russell/Popper/Shannon) [Final]
   │     └── EP-0232: Geometric, Simplicial Hodge & Cellular Sheaf Spectral Wavelets (Shannon/Noether/Popper) [Draft]
   │
   ├── Phase 11: Algebraic Analysis, Differential Rings & Ore Algebras (EXP-0011)  ⏳ PLANNED
@@ -393,12 +403,25 @@ Phase 0: Architecture Roadmap (EP-0099)
   │     ├── EP-0242: Exact Symbolic Integration, Hermite & Gosper Reduction, Creative Telescoping & Multivariate Taylor Jets (Shannon/Popper/Golem) [Draft]
   │     └── EP-0243: Picard–Vessiot Differential Galois Theory, Symmetric Powers & Kovacic Factorization (Noether/Popper/Golem) [Draft]
   │
-  └── Phase 12: Order Theory, Lattices, Non-Classical Logics, Matroids & Quantales (EXP-0012 & EXP-0013)  ⏳ IN PROGRESS (1/5 Final — Wave 1 Complete)
-        ├── EP-0260: Lattice Protocol Soundness, Package Promotion & Finite Posets/Lattices (Russell/Noether/Shannon) [Final]
-        ├── EP-0261: Galois Connections, Tarski Fixed Points & Formal Concept Analysis (Shannon/Noether/Popper) [Draft]
-        ├── EP-0262: Non-Classical & Quantum Logics — Heyting Locales, MV-Algebras & Orthomodular Lattices (Noether/Russell/Popper) [Draft]
-        ├── EP-0263: Matroids, Geometric Lattices, Characteristic & Tutte Polynomials (Shannon/Noether/Explorer) [Draft]
-        └── EP-0264: Quantales, Scott Domains & Subtraction-Free Non-Associative Quantales (Explorer/Noether/Popper) [Draft]
+  ├── Phase 12: Order Theory, Lattices, Non-Classical Logics, Matroids & Quantales (EXP-0012 & EXP-0013)  ✅ COMPLETE (5/5 Final)
+  │     ├── EP-0260: Lattice Protocol Soundness, Package Promotion & Finite Posets/Lattices (Russell/Noether/Shannon) [Final]
+  │     ├── EP-0261: Galois Connections, Tarski Fixed Points & Formal Concept Analysis (Shannon/Noether/Popper) [Final]
+  │     ├── EP-0262: Non-Classical & Quantum Logics — Heyting Locales, MV-Algebras & Orthomodular Lattices (Noether/Russell/Popper) [Final]
+  │     ├── EP-0263: Matroids, Geometric Lattices, Characteristic & Tutte Polynomials (Shannon/Noether/Explorer) [Final]
+  │     └── EP-0264: Quantales, Scott Domains & Subtraction-Free Non-Associative Quantales (Explorer/Noether/Popper) [Final]
+  │
+  ├── Cross-Cutting Protocol Refinements, Tensors & Ecosystem Oracles  ⏳ IN PROGRESS (5/6 Final)
+  │     ├── EP-0265: Total Group Invertibility Witness & GroupWithZero Protocols (Noether/Russell/Popper) [Final]
+  │     ├── EP-0266: Quiver Categorical Alignment, PathAlgebra Relocalization & Symmetric Rep Evaluation (Noether/Russell/Steward) [Final]
+  │     ├── EP-0267: Multipartite Tensor Calculus, Exterior Contractions & CAT(0) Metric Geometry (Noether/Shannon/Popper) [Final]
+  │     ├── EP-0268: GraphBLAS Bridges, Semiring Oracles, Benchmarks & Expanded NetworkX Verification (Popper/Shannon/Bacon) [Final]
+  │     ├── EP-0269: Algebraic Hierarchy Protocol Integrity & Law-Witness Soundness (Noether/Russell) [Final]
+  │     └── EP-0270: Lazy NetworkX Ecosystem Converters & Semiring-Aware Graph Bridges (Noether/Shannon/Golem) [Draft]
+  │
+  └── Phase 13: Geometric Algebra Continent (EXP-0019)  ⏳ PLANNED (0/3 Final)
+        ├── EP-0271: Signature-Aware Clifford Versors, Spin(p, q, r) Rotors & Projective Geometric Algebra (Noether/Shannon/Popper/Golem) [Draft]
+        ├── EP-0272: Conformal Geometric Algebra Cl(d+1, 1), Möbius Versors & Witt Mother Algebras Cl(n, n) (Noether/Shannon/Popper/Golem) [Draft]
+        └── EP-0273: Clifford Spinor Representations, Bott Periodicity & Exact-Field Geometric Predicates (Noether/Shannon/Popper/Golem/Russell) [Draft]
 ```
 
 ---
@@ -475,9 +498,9 @@ Phase 0: Architecture Roadmap (EP-0099)
 | **EP-0220** | Multivariate Polys & Gröbner   | Shannon & Popper  | `algebrax.algebra`                       | Final    | `MultivariatePolynomialAlgebra`, `lex`/`grlex`/`grevlex`, Buchberger & $F_4$ sparse Macaulay RREF, `GroebnerIdeal`                         |
 | **EP-0221** | Affine Varieties & Companion   | Noether & Russell | `algebrax.variety`                       | Final    | `AffineVariety`, coordinate ring $k[V]$, Stickelberger companion matrix solvers, $\mathbb{F}_p$/$\mathbb{F}_2$ varieties, `PolynomialMap`, `CoordinateHopfAlgebra`, $K_0/K_1/K_2^M$ bridges |
 | **EP-0222** | Tropical Varieties & Polyhedra | Explorer & Noether| `algebrax.variety`                       | Final    | `TropicalPolynomialAlgebra`, `TropicalCellComplex`, `TropicalHypersurface`, `newton_subdivision`, `tropical_plucker_relations`, Noether zero-tension balancing, `.to_simplicial_complex()` & `.to_cellular_sheaf()` |
-| **EP-0230** | Non-Abelian Group FT & P–W     | Noether & Popper  | `algebrax.transforms`, `group`, `rep`    | Draft    | `group_fourier_transform`, `inverse_group_fourier_transform`, Plancherel energy, Diaconis random walks                                     |
-| **EP-0231** | Algebraic Signal, NTT & Möbius | Russell & Popper  | `algebrax.transforms`, `algebra`, `lattice` | Draft | `PolynomialModulusIdeal`, `AlgebraicSignalModel` (DCT), exact `ModularField` `ntt`/`intt`, Fast Zeta/Möbius transforms                     |
-| **EP-0232** | Graph, Hodge & Sheaf Wavelets  | Shannon & Noether | `algebrax.transforms`, `topology`        | Draft    | `chebyshev_spectral_filter`, `spectral_wavelet_transform`, `hodge_spectral_filter` over sparse Laplacians                                  |
+| **EP-0230** | Non-Abelian Group FT & P–W     | Noether & Popper  | `algebrax.harmonic/`, `group`, `rep`     | Final    | `harmonic/` package restructure, `group_fourier_transform`, `inverse_group_fourier_transform`, Plancherel energy, Diaconis random walks    |
+| **EP-0231** | Algebraic Signal, NTT & Möbius | Russell & Popper  | `algebrax.harmonic/`, `algebra`, `lattice` | Final    | `CommPolynomialAlgebra`, `PolynomialModulusIdeal`, `AlgebraicSignalModel` (DCT), exact `ModularField` cyclic/negacyclic `ntt`/`intt`, Fast Zeta/Möbius transforms |
+| **EP-0232** | Graph, Hodge & Sheaf Wavelets  | Shannon & Noether | `algebrax.harmonic/`, `topology`         | Draft    | `chebyshev_spectral_filter`, `spectral_wavelet_transform`, `hodge_spectral_filter` over sparse Laplacians                                  |
 | **EP-0240** | Differential Rings & Weyl $A_n$| Noether & Golem   | `algebrax.differential`, `algebra`       | Draft    | `HasSkewDerivation`, `LawRotaBaxter`, `DifferentialPolynomialRing` (`euler_lagrange`), `CanonicalPoissonAlgebra` (`legendre_transform`), `WeylAlgebra`, `characteristic_variety`, `AlgebraicDeRhamComplex` (`exterior_derivative`, `poincare_homotopy`), `KahlerDifferentialModule` |
 | **EP-0241** | Ore Algebras, D-Finite & Frob  | Noether & Popper  | `algebrax.differential`                  | Draft    | Mode-parameterized `OreAlgebra`, `right_divmod`, `gcrd`, `lclm`, `symmetric_product`, `indicial_polynomial`, `differential_newton_polygon`, `guess_ore_operator`, `differential_companion_matrix` |
 | **EP-0242** | Hermite, Gosper, CT & Jets     | Shannon & Popper  | `algebrax.differential`                  | Draft    | `hermite_reduce`, `rothstein_trager_resultant`, `gosper_sum`, `creative_telescope`, `TaylorJetAlgebra`, `solve_ode_jet`, `solve_hamiltonian_jet` |
@@ -493,6 +516,15 @@ Phase 0: Architecture Roadmap (EP-0099)
 | **EP-0262** | Non-Classical & Quantum Logics   | Noether, Russell & Popper  | `lattice/`, `algebra` | Final | *(Phase 12)* `HeytingAlgebra`/`Ortholattice`/`OrthomodularLattice`/`ResiduatedLattice`/`MVAlgebra`, `FiniteHeytingAlgebra` ($H_3$, Alexandroff Locale, Glivenko skeleton), `LukasiewiczMVAlgebra` (`LukasiewiczSemiring` bridge, exact `Fraction` & $\text{Ł}_n$), `FiniteOrtholattice`/`FiniteOrthomodularLattice` ($O_6$ witness, $MO_k$, Sasaki hook & projection), `FiniteResiduatedLattice` ($RL_6 = N_5 \oplus 1$) |
 | **EP-0263** | Matroids & Geometric Lattices    | Shannon, Noether & Explorer | `lattice/`           | Final | *(Phase 12)* `FiniteMatroid` (graphic, linear over `ModularField`/`GaloisField`, uniform), geometric flat lattice cryptomorphism, Rota Möbius characteristic polynomial $\chi_M(t)$ & Tutte polynomial $T_M(x, y)$ |
 | **EP-0264** | Quantales, Domains & EXP-0012    | Explorer, Noether & Popper | `lattice/`, `verification/` | Final | *(Phase 12)* `FiniteUnitalQuantale`, `ActionAlgebra` & Scott domain unification, `EXP-0012` subtraction-free non-associative quantale & $J_4$/$E_5$/$A_5$/$F_5$/$M_7$ falsification suite |
+| **EP-0265** | Group Invertibility & WithZero   | Noether, Russell & Popper  | `algebra`, `verification/`  | Final | `LawTotalInv`, `GroupWithZero`, `CommGroupWithZero`, protocol witness alignment & verification laws |
+| **EP-0266** | Quiver & PathAlgebra Alignment   | Noether, Russell & Steward | `rep`, `algebra`            | Final | Quiver categorical alignment, `PathAlgebra` relocalization & symmetric representation evaluation |
+| **EP-0267** | Multipartite Tensors & CAT(0)    | Noether, Shannon & Popper  | `tensor`, `clifford`, `analysis` | Final | Strassen multipartite tensor semiring & cut-flattening ranks, characteristic-free Grassmann exterior wedge / interior CAR, Alexandrov $\mathrm{CAT}(0)$ metrics |
+| **EP-0268** | GraphBLAS & NetworkX Oracles     | Popper, Shannon & Bacon    | `converters`, `tests/verifications/` | Final | SuiteSparse:GraphBLAS bridges, semiring oracles, benchmarks & expanded NetworkX differential verification |
+| **EP-0269** | Hierarchy Protocol Integrity     | Noether & Russell          | `algebra`, `registry`, `verification/` | Final | Algebraic hierarchy protocol integrity & law-witness soundness across rings, fields, lattices & quotients |
+| **EP-0270** | Lazy NetworkX Bridges            | Noether, Shannon & Golem   | `algebrax.converters`       | Draft | Lazy zero-dependency `from_networkx` / `to_networkx` semiring-aware graph bridges (`EXP-0018`) |
+| **EP-0271** | Cayley–Klein Versors & PGA       | Noether, Shannon, Popper & Golem | `algebrax.clifford/`  | Draft | *(Phase 13 — Wave 1)* `clifford/` package promotion, 10× cached bitmask kernel, Cayley–Klein factories, bivector `exp`/`log`, twisted `sandwich`, Cartan–Dieudonné `reflect`, PGA Poincaré duality & join |
+| **EP-0272** | Conformal GA & Witt Mother       | Noether, Shannon, Popper & Golem | `algebrax.clifford/`  | Draft | *(Phase 13 — Wave 2)* Orthonormal CGA $\mathcal{C}\ell(d+1, 1)$ primitives & Möbius versors, Witt basis converters & $\mathcal{C}\ell(n, n) \leftrightarrow$ CAR fermion bridge |
+| **EP-0273** | Spinors, Bott & Exact Predicates | Noether, Shannon, Popper & Russell | `algebrax.clifford/` | Draft | *(Phase 13 — Wave 3)* Bott periodicity classifier, sparse Pauli/Dirac/Weyl/Majorana matrices, minimal left-ideal spinors & `Ring[V]` exact `Fraction`/$\mathbb{F}_p$ geometric predicates |
 
 ---
 
@@ -564,3 +596,6 @@ Phase 0: Architecture Roadmap (EP-0099)
 | 2026-12-01 | Eran Rivlis & Antigravity | Completed `EP-0260` (`Final`): added order mixins & law witnesses (`HasImplication`, `HasOrthocomplement`, `LawModular`, `LawDistributive`, `LawOrthomodular`, `LawComplete`), hardened `ModularLattice`/`DistributiveLattice`/`CompleteLattice`/`BooleanAlgebra` eliminating the $N_5$ isomer bug, promoted `algebrax.lattice` to a 100% backward-compatible package (`_mapping`, `_poset`, `_finite`, `_families`) with bitmask `FinitePoset`/`FiniteLattice`, constructive $M_3$/$N_5$ witnesses, Birkhoff duality, Dedekind–MacNeille completion, canonical `Sub(G)`/`Subspace(F_p^d)`/$\Pi_n$ families & Rota Zeta/Möbius transforms, added `verification._lattice`, 9 `lattice` registry entries (109 total), tests, and user guide (**Phase 12 — Wave 1 Complete, 1/5 Final; unblocks `EP-0231`**). |
 | 2026-12-01 | Eran Rivlis & Antigravity | Completed `EP-0261` (`Final`): added `src/algebrax/lattice/_galois.py` (`GaloisConnection`, `ClosureOperator`, `InteriorOperator`, `tarski_fixpoints`, `least_fixpoint`, `greatest_fixpoint`) and `src/algebrax/lattice/_fca.py` (`FormalConcept`, `Implication`, `FormalContext` with bitmask NextClosure concept lattices, Duquenne–Guigues canonical implication bases, guardrails & lazy `from_registry` self-introspection), 5 verification oracles (`verify_galois_connection`, `verify_closure_operator`, `verify_interior_operator`, `verify_tarski_fixpoints`, `verify_duquenne_guigues_basis`), `tests/algebrax/test_galois_fca.py`, and user guide/verification docs (**Phase 12 — Wave 2 Complete, 2/5 Final**). |
 | 2026-12-01 | Eran Rivlis & Antigravity | Completed `EP-0262` (`Final`): added 5 flat Layer-2 non-classical/quantum logic protocols (`HeytingAlgebra`, `Ortholattice`, `OrthomodularLattice`, `ResiduatedLattice`, `MVAlgebra`), `src/algebrax/lattice/_logic.py` (`FiniteHeytingAlgebra`, `alexandroff_locale`, `heyting_chain`, `LukasiewiczMVAlgebra` with `from_semiring`/`to_semiring`, `FiniteOrtholattice`, `FiniteOrthomodularLattice`, `benzene_o6`, `chinese_lantern_mo`, `FiniteResiduatedLattice`, `rl6_n5_plus_1`), 5 verification oracles (`verify_heyting_laws`, `verify_mv_algebra_laws`, `verify_ortholattice_laws`, `verify_orthomodular_laws`, `verify_residuated_lattice_laws`), 10 registry/bridge entries (119 total, `'BooleanAlgebra'` added to `_non_inferable_protocols()`), `tests/algebrax/test_nonclassical_logic.py`, and user guide/verification docs (**Phase 12 — Wave 3 Complete, 3/5 Final**). |
+| 2026-12-09 | Eran Rivlis & Antigravity | Synchronized master roadmap with `docs/eps.md`: marked **Phase 12 Complete** (`EP-0263`, `EP-0264` Final — 5/5), marked **Phase 10 Wave 1** (`EP-0230` Final, `algebrax.harmonic/` package promoted — 1/3), registered completed cross-cutting refinements & ecosystem tracks (`EP-0265`–`EP-0269` Final, `EP-0270` Draft), and added **Phase 13 — Geometric Algebra Continent** (`EXP-0019`, `EP-0271`–`EP-0273` Draft). |
+| 2026-12-09 | Eran Rivlis & Antigravity | Completed `EP-0231` (`Final`): added shared `algebra._number_theory` (deterministic 64-bit Miller–Rabin & Pollard's rho), 64-bit `ModularField` unit-group helpers, `CommPolynomialAlgebra`, `PolynomialModulusIdeal`, `algebrax.harmonic` Püschel–Moura `AlgebraicSignalModel`/`dct`/`idct`, exact $O(n \log n)$ cyclic & negacyclic `ntt`/`intt`/`ntt_convolve`, $O(n 2^n)$ Boolean-lattice `fast_zeta_transform`/`fast_mobius_transform`/`lattice_join_convolve`/`lattice_meet_convolve`, `FiniteLattice.{join,meet}_convolve`, `verification._harmonic` oracles, registry updates, differential oracles (`scipy.fft`, `sympy.discrete`, `FinitePoset`, `variety.companion_matrix`), benchmarks, User Guides, and `recipes/exact_ntt_and_algebraic_signal_models.{py,ipynb}` (**Phase 10 — Wave 2 Complete, 2/3 Final**). |
+

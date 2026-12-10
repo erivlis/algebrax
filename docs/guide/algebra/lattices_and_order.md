@@ -166,10 +166,12 @@ assert len(lines_and_planes) == 5
 Guardrails (`max_elements`) prevent accidental combinatorial explosions in `subgroup_lattice`, `partition_lattice`,
 and `subspace_lattice_fq`.
 
-### Rota Zeta & Möbius Transforms
+### Rota Zeta, Möbius Transforms & Lattice Convolutions
 
 Every `FinitePoset` carries its incidence-algebra substrate: the zeta matrix $\zeta$, its inverse the Möbius matrix
-$\mu$, and the transforms they induce on signals indexed by poset elements.
+$\mu$, and the transforms they induce on signals indexed by poset elements. On any `FiniteLattice`, `join_convolve`
+and `meet_convolve` turn lattice convolution into pointwise multiplication in the zeta domain (e.g., exact LCM and GCD
+convolution on `divisor_lattice(n)`):
 
 ```python
 poset = FinitePoset.from_covers(('a', 'b', 'c', 'd'), (('a', 'b'), ('a', 'c'), ('b', 'd'), ('c', 'd')))
@@ -179,7 +181,19 @@ signal = {'a': 1, 'b': 2, 'c': 3, 'd': 4}
 cumulative = poset.zeta_transform(signal)  # sums over lower sets
 assert cumulative == {'a': 1, 'b': 3, 'c': 4, 'd': 10}
 assert poset.mobius_transform(cumulative) == signal  # inclusion-exclusion recovers the signal
+
+# Exact LCM (join) and GCD (meet) convolutions on divisor_lattice(12)
+f = {2: 3, 3: 5}
+g = {2: 2, 4: 7}
+assert d12.join_convolve(f, g) == {2: 6, 4: 21, 6: 10, 12: 35}
+assert d12.meet_convolve(f, g) == {1: 45, 2: 27}
 ```
+
+!!! tip "Fast $O(n 2^n)$ Boolean-Lattice Transforms (`algebrax.harmonic`)"
+    For large Boolean power-set lattices $2^{[n]}$ indexed by integer bitmasks `0 .. 2**n - 1`, use the specialized
+    Sum-over-Subsets (SOS) bitmask engine in [`algebrax.harmonic`](../harmonic/spectral.md)
+    (`fast_zeta_transform`, `fast_mobius_transform`, `lattice_join_convolve`, `lattice_meet_convolve`), which runs in
+    $O(n 2^n)$ time instead of constructing the $2^n \times 2^n$ incidence matrix.
 
 ---
 

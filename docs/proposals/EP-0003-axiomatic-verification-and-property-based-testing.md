@@ -137,7 +137,7 @@ tests/
     ├── differential/                                     # Comparative oracle suites (EP-0181–EP-0184, split in EP-0254)
     │   ├── _helpers.py                                   # Shared lazy NumPy/SymPy sparse conversion adapters
     │   ├── test_linalg_and_tensors.py                    # Matrix core, decompositions, tensors, norms, RKHS vs NumPy/SciPy
-    │   ├── test_harmonic.py                              # DFT/IDFT, Hilbert, WHT, Z-transform, Lorentz, Gelfand/Fenchel, Non-Abelian Group FT & Diaconis
+    │   ├── test_harmonic.py                              # DFT/DCT, Hilbert, WHT, Z-transform, Lorentz, Gelfand/Fenchel, Group FT/Diaconis, NTT, ASP & Boolean Möbius
     │   ├── test_path_semirings.py                        # Tropical, Boolean, Arctic, Bottleneck, Viterbi, Log vs CSGraph/NX
     │   ├── test_spectral_graphs.py                       # Laplacians, Fiedler, PageRank, calculus, Forman-Ricci vs NX/SciPy
     │   ├── test_statistical_semirings.py                 # Streaming moments, expectation, covariance vs NumPy/SciPy
