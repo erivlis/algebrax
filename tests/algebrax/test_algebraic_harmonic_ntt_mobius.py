@@ -156,7 +156,8 @@ def test_comm_polynomial_algebra_and_quotient_soundness() -> None:
         CommPolynomialAlgebra(TropicalSemiring())  # type: ignore[arg-type]
 
     # Compatible with CommQuotientRing via PolynomialModulusIdeal
-    ideal = PolynomialModulusIdeal(poly, {4: 1, 0: 16})  # x^4 - 1 mod 17
+    ideal = PolynomialModulusIdeal(f17, {4: 1, 0: 16})  # x^4 - 1 mod 17
+    assert ideal.coeff_ring is f17
     qring = CommQuotientRing(poly, ideal)
     prod = qring.mul({3: 1}, {2: 1})  # x^5 = x mod (x^4 - 1)
     assert prod == {1: 1}
@@ -165,8 +166,8 @@ def test_comm_polynomial_algebra_and_quotient_soundness() -> None:
 def test_polynomial_modulus_ideal_monic_and_non_monic_and_guards() -> None:
     # Monic modulus allowed over non-Field CommRing (Z/6Z)
     z6 = CommQuotientRing(StandardField(int), IntegerModuloIdeal(6))
-    poly_z6 = CommPolynomialAlgebra(z6)
-    monic_ideal = PolynomialModulusIdeal(poly_z6, {2: 1, 0: 5})  # x^2 - 1 mod 6
+    monic_ideal = PolynomialModulusIdeal(z6, {2: 1, 0: 5})  # x^2 - 1 mod 6
+    assert monic_ideal.coeff_ring is z6
     assert monic_ideal.degree == 2
     assert monic_ideal.generator == {2: 1, 0: 5}
     assert monic_ideal.modulus == {2: 1, 0: 5}
@@ -178,31 +179,36 @@ def test_polynomial_modulus_ideal_monic_and_non_monic_and_guards() -> None:
 
     # Non-monic modulus rejected over non-Field CommRing
     with pytest.raises(TypeError):
-        PolynomialModulusIdeal(poly_z6, {2: 2, 0: 1})
+        PolynomialModulusIdeal(z6, {2: 2, 0: 1})
+
+    # Non-CommRing rejected (e.g., TropicalSemiring)
+    with pytest.raises(TypeError):
+        PolynomialModulusIdeal(TropicalSemiring(), {1: 0.0})  # type: ignore[arg-type]
 
     # Non-monic modulus accepted over Field (e.g., Chebyshev T_3(x) = 4x^3 - 3x over Q)
     q_field = StandardField(Fraction)
-    poly_q = CommPolynomialAlgebra(q_field)
-    cheb_ideal = PolynomialModulusIdeal(poly_q, {3: Fraction(4), 1: Fraction(-3)})
+    cheb_ideal = PolynomialModulusIdeal(q_field, {3: Fraction(4), 1: Fraction(-3)})
     assert cheb_ideal.degree == 3
     assert cheb_ideal.reduce({3: Fraction(4)}) == {1: Fraction(3)}
     assert {3: Fraction(4), 1: Fraction(-3)} in cheb_ideal
 
     # Degree-0 unit ideal
-    unit_ideal = PolynomialModulusIdeal(poly_q, {0: Fraction(5)})
+    unit_ideal = PolynomialModulusIdeal(q_field, {0: Fraction(5)})
     assert unit_ideal.degree == 0
     assert unit_ideal.reduce({2: Fraction(3), 0: Fraction(1)}) == {}
     assert {2: Fraction(3)} in unit_ideal
 
     # Validation guards
     with pytest.raises(ValueError):
-        PolynomialModulusIdeal(poly_q, {})
+        PolynomialModulusIdeal(q_field, {})
     with pytest.raises(ValueError):
-        PolynomialModulusIdeal(poly_q, {0: Fraction(0)})
+        PolynomialModulusIdeal(q_field, {0: Fraction(0)})
     with pytest.raises(ValueError):
-        PolynomialModulusIdeal(poly_q, {-1: Fraction(1)})
+        PolynomialModulusIdeal(q_field, {-1: Fraction(1)})
     with pytest.raises(TypeError):
-        PolynomialModulusIdeal(poly_q, {True: Fraction(1)})
+        PolynomialModulusIdeal(q_field, {True: Fraction(1)})
+    with pytest.raises(TypeError):
+        AlgebraicSignalModel(q_field, {1: Fraction(1)})  # type: ignore[arg-type]
 
 
 # =============================================================================
@@ -605,7 +611,7 @@ def test_council_canonicalization_and_zero_ring_soundness() -> None:
     f7 = ModularField(7)
     r7 = CommPolynomialAlgebra(f7)
     assert r7.coeff_ring is f7
-    ideal = PolynomialModulusIdeal(r7, {0: -1, 2: 1})  # stored canonically as x^2 + 6
+    ideal = PolynomialModulusIdeal(f7, {0: -1, 2: 1})  # stored canonically as x^2 + 6
     assert ideal.modulus == {0: 6, 2: 1}
     assert ideal.reduce({0: -1}) == ideal.reduce({0: 6}) == {0: 6}
 
@@ -616,33 +622,33 @@ def test_council_canonicalization_and_zero_ring_soundness() -> None:
     # 2. Z/6Z canonicalization, leading unit -1, and zero-ring Z/1Z
     z6 = CommQuotientRing(StandardField(int), IntegerModuloIdeal(6))
     rz6 = CommPolynomialAlgebra(z6)
-    iz6 = PolynomialModulusIdeal(rz6, {0: 1, 1: 1, 2: 6})  # 6x^2 + x + 1 == x + 1 (monic!)
+    iz6 = PolynomialModulusIdeal(z6, {0: 1, 1: 1, 2: 6})  # 6x^2 + x + 1 == x + 1 (monic!)
     assert iz6.degree == 1
     assert {0: 6} in iz6
     assert rz6.neg({0: 6}) == {}
 
-    neg_monic = PolynomialModulusIdeal(rz6, {0: 1, 2: 5})  # -x^2 + 1 mod 6 (leading unit -1)
+    neg_monic = PolynomialModulusIdeal(z6, {0: 1, 2: 5})  # -x^2 + 1 mod 6 (leading unit -1)
     assert neg_monic.reduce({2: 1}) == {0: 1}
 
     z1 = CommQuotientRing(StandardField(int), IntegerModuloIdeal(1))
     rz1 = CommPolynomialAlgebra(z1)
     assert rz1.one == {}
     with pytest.raises(ValueError):
-        PolynomialModulusIdeal(rz1, {0: 1})
+        PolynomialModulusIdeal(z1, {0: 1})
 
     # Non-Mapping, bool, non-finite float rejection & clean LaTeX
-    q_poly = CommPolynomialAlgebra(StandardField(Fraction))
-    clean_ideal = PolynomialModulusIdeal(q_poly, {4: Fraction(1), 0: Fraction(-1)})
+    q_field = StandardField(Fraction)
+    clean_ideal = PolynomialModulusIdeal(q_field, {4: Fraction(1), 0: Fraction(-1)})
     assert clean_ideal._repr_latex_() == r'$$\langle x^{4} - 1 \rangle$$'
     with pytest.raises(TypeError):
-        PolynomialModulusIdeal(q_poly, [(0, Fraction(1))])  # type: ignore[arg-type]
+        PolynomialModulusIdeal(q_field, [(0, Fraction(1))])  # type: ignore[arg-type]
     with pytest.raises(TypeError):
-        PolynomialModulusIdeal(q_poly, {0: True})  # type: ignore[dict-item]
-    f_poly = CommPolynomialAlgebra(StandardField(float))
+        PolynomialModulusIdeal(q_field, {0: True})  # type: ignore[dict-item]
+    f_field = StandardField(float)
     with pytest.raises(ValueError):
-        PolynomialModulusIdeal(f_poly, {1: float('inf'), 0: 1.0})
+        PolynomialModulusIdeal(f_field, {1: float('inf'), 0: 1.0})
     with pytest.raises(ValueError):
-        PolynomialModulusIdeal(f_poly, {1: float('nan')})
+        PolynomialModulusIdeal(f_field, {1: float('nan')})
 
 
 def test_council_extremal_mask_canonicalization_tropical_sparsity_and_bool_guards() -> None:
