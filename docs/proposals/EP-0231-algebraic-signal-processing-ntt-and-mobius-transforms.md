@@ -99,7 +99,7 @@ class CommPolynomialAlgebra(CommMonoidAlgebra[int, V]):
     def __init__(self, coeff_ring: CommRing[V]) -> None: ...
 
 
-class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
+class PolynomialModulusIdeal(PrincipalIdeal[Mapping[int, V]], Generic[V]):
     r"""Principal polynomial ideal $\langle P(x) \rangle \triangleleft R[x]$ reducing modulo a non-zero polynomial $P(x)$.
 
     Algebraic Signature:
@@ -108,23 +108,24 @@ class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
     Generalizes ``PolynomialTruncationIdeal`` from monomials $x^d$ to arbitrary shift polynomials
     ($x^N - 1$, $x^N + 1$, Chebyshev $T_N(x)$, cyclotomic $\Phi_n(x)$).
 
-    Requires ``ring.coeff_semiring`` to be a ``Field`` when $P(x)$ has a general leading coefficient,
+    Requires ``coeff_ring`` to be a ``Field`` when $P(x)$ has a general leading coefficient,
     or a ``CommRing`` when the leading coefficient of $P(x)$ is $\pm 1_R$. Rejects empty/zero moduli,
     non-Mapping inputs, bool/non-finite coefficients, and negative/bool degree keys. Canonicalizes all
-    coefficients in ``ring.coeff_semiring`` and uses ``make_zero_predicate(ring.coeff_semiring)`` for
-    exact/tolerant pruning.
+    coefficients in ``coeff_ring`` and uses ``make_zero_predicate(coeff_ring)`` for exact/tolerant pruning.
     """
 
-    def __init__(self, ring: CommPolynomialAlgebra[V], modulus: dict[int, V]) -> None: ...
+    def __init__(self, coeff_ring: CommRing[V], modulus: Mapping[int, V]) -> None: ...
+    @property
+    def coeff_ring(self) -> CommRing[V]: ...
     @property
     def generator(self) -> dict[int, V]: ...
     @property
     def modulus(self) -> dict[int, V]: ...
     @property
     def degree(self) -> int: ...
-    def reduce(self, element: dict[int, V]) -> dict[int, V]: ...
-    def contains(self, element: dict[int, V]) -> bool: ...
-    def __contains__(self, element: dict[int, V]) -> bool: ...
+    def reduce(self, element: Mapping[int, V]) -> dict[int, V]: ...
+    def contains(self, element: Mapping[int, V]) -> bool: ...
+    def __contains__(self, element: Mapping[int, V]) -> bool: ...
     def _repr_latex_(self) -> str: ...
 
 
@@ -137,9 +138,9 @@ class AlgebraicSignalModel(Generic[V]):
     orthonormal DCT-II basis diagonalizes the symmetric Chebyshev-basis shift operator).
     """
 
-    def __init__(self, ring: CommPolynomialAlgebra[V], modulus: dict[int, V]) -> None:
+    def __init__(self, ring: CommPolynomialAlgebra[V], modulus: Mapping[int, V]) -> None:
         self.ring = ring
-        self.ideal = PolynomialModulusIdeal(ring, modulus)
+        self.ideal = PolynomialModulusIdeal(ring.coeff_ring, modulus)
         self.filter_algebra = CommQuotientRing(ring, self.ideal)
 
     @property
