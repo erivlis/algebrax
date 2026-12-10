@@ -91,8 +91,8 @@ To maintain absolute modular clarity, all code, proposals, and artifacts in Alge
 │   • site/explorer/ (EP-0120 Zero-Dependency Browser Visual Studio)     │
 ├────────────────────────────────────────────────────────────────────────┤
 │ Tier 3: Specialized Domain Modules (Concrete Mathematics)              │
-│   • algebrax.clifford, lie, topology, representation, quantum, ...     │
-│   • Specific Domain EPs (EP-0100 through EP-0215)                      │
+│   • algebrax.clifford, lie, topology, rep, lattice, harmonic, ...      │
+│   • Specific Domain EPs (EP-0100 through EP-0269+)                     │
 ├────────────────────────────────────────────────────────────────────────┤
 │ Tier 2: The Foundational Canon (Constitutional Single-Digit EPs)       │
 │   • EP-0000 through EP-0006                                            │
@@ -119,7 +119,7 @@ The single-digit block (`EP-0000` through `EP-0006`) is reserved exclusively for
 | **`EP-0001`** | **The Mathematical Manifesto, Core Invariants & Foundational Canon** | *This Document.* The supreme constitutional charter, Council invariants, four-tier hierarchy, and canon roadmap. |
 | **`EP-0002`** | **Mathematical Docstring Standards & Algebraic Signatures (AMDS)** | Universal docstring standards: KaTeX display equations, formal algebraic signature blocks ($\langle V, \cdot \rangle$), and automated documentation introspection. |
 | **`EP-0003`** | **Axiomatic Verification & Property-Based Falsification** | The universal testing engine (`algebrax.verification`): randomized Hypothesis fuzzing, tolerance verification for floating-point carriers, Schwartz–Zippel polynomial identity testing, and SMT/Z3 certificates. |
-| **`EP-0004`** | **Unboxed Storage & Sparse Carrier Invariance** | Technical specification of the native carrier rule: `SparseVector[K, V]`, `SparseMatrix[R, C, V]`, multi-index coordinate tuples, and zero-wrapper algorithms. |
+| **`EP-0004`** | **Unboxed Storage & Sparse Carrier Invariance** | Technical specification of the native carrier rule: `SparseVector[K, V]`, `SparseMatrix[K, V]`, `RectSparseMatrix[R, C, V]`, `SparseTensor[K, V]`, multi-index coordinate tuples, and zero-wrapper algorithms. |
 | **`EP-0005`** | **Universal Algebraic Protocol Architecture** | The 3-pillar protocol framework: Layer 1 Operational Mixins (`Has*`), Layer 1 Law Witness Mixins (`Law*`), Layer 2 Flat Protocols, and Characteristic Derived Methods (supersedes EP-0194, incorporates EXP-0008). |
 | **`EP-0006`** | **Morphisms, Homomorphisms & Structural Mappings** | Universal maps between structures: `Homomorphism`, `RingHom`, `GroupHom`, `LinearMap`, functors, natural dualities, and category-theoretic arrows. |
 
@@ -145,17 +145,17 @@ Domain-specific subjects (such as semiring catalogs, homology, differential form
 
 ### 4. Constitutional Design Rules, Registry Invariants & Import DAG
 
-Every concrete structure, protocol, and module across AlgebraX is governed by the following cross-cutting constitutional rules (paired with domain-specific standards across `EP-0002`–`EP-0006`):
+Every concrete structure, protocol, and module across AlgebraX is governed by the following normative constitutional rules (enforced continuously via automated governance meta-tests in `EP-0003 §2.2`, with legacy debt tracked in shrinking exact-equality allowlists):
 
 1. **Constructive Honesty *(No Lying Constructors)***:
    Every concrete Layer-3 class inheriting a Layer-2 protocol $P$ **must** validate $P$'s mathematical preconditions in `__init__` (runtime `isinstance` protocol checks, `not isinstance(..., bool)` where integer parameters are required, finiteness, and domain bounds). A constructor must never succeed and return an instance that passes `isinstance(x, P)` while violating $P$'s defining domain axioms (e.g., constructing a `Field` over `int` or a `PolynomialAlgebra` over a non-ring semiring).
 2. **Minimal Defining Data**:
-   Every algebraic constructor accepts **only the minimal independent mathematical data** uniquely determining the object. Never accept a redundant outer structure solely to unwrap one sub-component (e.g., `PolynomialModulusIdeal(coeff_ring, modulus)` takes only the coefficient `CommRing` $R$ because $R[x]$ is uniquely determined by $R$, whereas `GroebnerIdeal(mpoly_ring, gens)` takes the multivariate polynomial ring because $(k, n, \prec)$ carries three independent parameters), and never duplicate an already-contained parameter (e.g., passing `dim` alongside `structure_constants.dim`).
+   Every algebraic constructor accepts **only the minimal independent mathematical data** uniquely determining the object. Never accept a redundant outer structure solely to unwrap one sub-component (e.g., `PolynomialModulusIdeal(coeff_ring, modulus)` takes only the coefficient `CommRing` $R$ because $R[x]$ is uniquely determined by $R$, whereas `GroebnerIdeal(ring, generators, *, method='auto')` takes the multivariate polynomial ring because $(k, n, \prec)$ carries three independent parameters), and never duplicate an already-contained parameter (e.g., passing `dim` alongside `structure_constants.dim`).
 3. **Constitutional Registry Invariants (`algebrax.registry`, I-1 through I-5)**:
    - **I-1 (Reified Types & Zero Isomer Leakage)**: Every declared protocol and law is a `@runtime_checkable` `Protocol` type; lawless isomer protocols may never be inferred outside a structure's nominal MRO.
    - **I-2 (Protocol, Law & Sample–Fixture Honesty)**: Every registered structure's `sample_instance()` must pass `isinstance` for all declared protocols/laws and satisfy the same verified axiom contracts as its `algebrax.verification` fixture, guarded by anti-vacuity checks and Popper negative controls.
    - **I-3 (100% AMDS Coverage)**: Every registered class and factory must expose a valid, parseable `Algebraic Signature:` block (`EP-0002`).
-   - **I-4 (Domain Export Completeness)**: Every concrete 0-cell algebraic class exported in an audited domain package's `__all__` must be registered in `algebrax.registry` or explicitly classified in the non-0-cell exclusion ledger.
+   - **I-4 (Domain Export Completeness)**: Every concrete 0-cell algebraic class (an algebraic structure object itself, as distinct from helper algorithms, morphisms, or data records) exported in an audited domain package's `__all__` must be registered in `algebrax.registry` or explicitly classified in the non-0-cell exclusion ledger.
    - **I-5 (Bidirectional `zero_arg` Contract)**: `zero_arg=True` guarantees zero-argument construction succeeds; `zero_arg=False` guarantees zero-argument construction raises `TypeError`, `required_params` is populated, and `sample_instance()` succeeds.
 4. **Unidirectional Import DAG**:
    Layer dependencies are strictly acyclic at both module import time and inside function bodies (no lazy upward back-edges):

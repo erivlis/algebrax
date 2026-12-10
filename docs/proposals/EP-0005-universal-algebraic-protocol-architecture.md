@@ -44,7 +44,7 @@ Atomic Operational    Layer 1 Law Witness   Canonical Derived
 ```
 
 1. **Pillar 1: Layer 1 Operational Capabilities ($\Sigma$)**: Diamond-free atomic mixins (`HasZero`, `HasAdd`, `HasNeg`, `HasMul`, `HasScale`, `HasBracket`) defining syntactic operations and derived generators (`sub`, `div`, `is_zero`).
-2. **Pillar 2: Layer 1 Law Witness Mixins ($E$)**: Zero-runtime-cost marker protocols (`LawCommutative`, `LawAnticommutative`, `LawAssociative`, `LawJordan`, `LawAlternative`, `LawMalcev`) with `@property def is_...() -> Literal[True]: return True` default implementations on Layer 2 protocols. This resolves the long-standing "algebraic isomer" blindness where `isinstance(so3, JordanAlgebra)` falsely evaluated to `True`.
+2. **Pillar 2: Layer 1 Law Witness Mixins ($E$)**: Zero-runtime-cost marker protocols (`LawCommutative`, `LawAnticommutative`, `LawAssociative`, `LawJordan`, `LawAlternative`, `LawMalcev`, ...) providing default `@property def is_...() -> Literal[True]: return True` implementations directly on each `Law*` mixin (inherited automatically by Layer 2 protocols and concrete Layer 3 classes). This resolves the long-standing "algebraic isomer" blindness where `isinstance(so3, JordanAlgebra)` falsely evaluated to `True`.
 3. **Pillar 3: Canonical Characteristic Operations**: Equipping specialized algebras with intrinsic mathematical operators derived directly from their axioms (`associator` on `AlternativeAlgebra`, `jordan_triple` and `quadratic_repr` on `JordanAlgebra`, `jacobian` on `MalcevAlgebra`).
 
 This proposal formally supersedes and canonizes [EP-0194](EP-0194-atomic-algebraic-mixins-and-protocol-composition.md) into the single-digit foundational canon.
@@ -87,36 +87,56 @@ In [EP-0194](EP-0194-atomic-algebraic-mixins-and-protocol-composition.md), Algeb
 
 ## Specification
 
-### 1. Pillar 1: Layer 1 Atomic Operational Mixins (`src/algebrax/algebra/_mixins.py` & `src/algebrax/category/_mixins.py`)
+### 1. Pillar 1: Layer 1 Atomic Operational Mixins (`src/algebrax/algebra/_mixins.py`, `src/algebrax/category/_mixins.py` & `src/algebrax/variety/_mixins.py`)
 
-Retains all orthogonal single-principle algebraic capabilities (`algebrax.algebra._mixins`):
-- `HasZero[V]`: `@property def zero(self) -> V: ...`
-- `HasZeroPred[V]` (extends `HasZero[V]`): `def is_zero(self, a: V) -> bool: return a == self.zero` (bonded derived generator)
-- `HasOne[V]`: `@property def one(self) -> V: ...`
-- `HasAdd[V]`: `def add(self, a: V, b: V) -> V: ...`
-- `HasNeg[V]` (extends `HasAdd[V]`): `def neg(self, a: V) -> V: ...` (bonded derived generator `def sub(self, a: V, b: V) -> V: return self.add(a, self.neg(b))`)
-- `HasMul[V]`: `def mul(self, a: V, b: V) -> V: ...`
-- `HasInv[V]` (extends `HasMul[V]`): `def inv(self, a: V) -> V: ...` (bonded derived generator `def div(self, a: V, b: V) -> V: return self.mul(a, self.inv(b))`)
-- `HasScale[R, M]`: `def smul(self, r: R, m: M) -> M: ...` (aliased as `HasSMul`)
-- `HasStar[V]`: `def star(self, a: V) -> V: ...`
-- `HasPlus[V]`: `def plus(self, a: V) -> V: ...`
-- `HasResiduals[V]`: `def ldiv(self, a: V, b: V) -> V: ...`, `def rdiv(self, a: V, b: V) -> V: ...`
-- `HasBracket[V]`: `def bracket(self, a: V, b: V) -> V: ...`
-- `HasCoproduct[C]`, `HasCounit[R, C]`, `HasAntipode[H]`, `HasNorm[V]`, `HasInner[R, V]`.
-- `HasJoin[V]`, `HasMeet[V]`, `HasBounds[V]`, `HasComplement[V]`, `HasOp[V]`, `HasIdentity[V]`.
+Retains all **31 orthogonal single-principle algebraic capabilities** in `algebrax.algebra._mixins` (shown with their normative PEP 544 positional-only `/` signatures, enforced incrementally via Meta-test 3 in `EP-0003 §2.2`):
+- **Arithmetic & Inversion**:
+  - `HasZero[V]`: `@property def zero(self) -> V: ...`
+  - `HasZeroPred[V]` (extends `HasZero[V]`): `def is_zero(self, a: V, /) -> bool: return a == self.zero` (bonded derived generator)
+  - `HasOne[V]`: `@property def one(self) -> V: ...`
+  - `HasAdd[V]`: `def add(self, a: V, b: V, /) -> V: ...`
+  - `HasNeg[V]` (extends `HasAdd[V]`): `def neg(self, a: V, /) -> V: ...` (bonded derived generator `def sub(self, a: V, b: V, /) -> V: return self.add(a, self.neg(b))`)
+  - `HasMul[V]`: `def mul(self, a: V, b: V, /) -> V: ...`
+  - `HasInv[V]` (extends `HasMul[V]`): `def inv(self, a: V, /) -> V: ...` (bonded derived generator `def div(self, a: V, b: V, /) -> V: return self.mul(a, self.inv(b))`)
+  - `HasScale[R, M]`: `def smul(self, r: R, m: M, /) -> M: ...`
+- **Closure, Residuation & Abstract Operations**:
+  - `HasStar[V]`: `def star(self, a: V, /) -> V: ...`
+  - `HasPlus[V]`: `def plus(self, a: V, /) -> V: ...`
+  - `HasConvStar[V]`: `def conv_star(self, a: V, /) -> V: ...`
+  - `HasResiduals[V]`: `def ldiv(self, a: V, b: V, /) -> V: ...`, `def rdiv(self, a: V, b: V, /) -> V: ...`
+  - `HasOp[V]`: `def op(self, a: V, b: V, /) -> V: ...`
+  - `HasIdentity[V]`: `@property def identity(self) -> V: ...`
+  - `HasBracket[V]`: `def bracket(self, a: V, b: V, /) -> V: ...`
+  - `HasDerivation[V]`: `def diff(self, a: V, var_index: int = 0) -> V: ...`
+- **Order, Lattice & Logic**:
+  - `HasJoin[V]`: `def join(self, a: V, b: V, /) -> V: ...`
+  - `HasMeet[V]`: `def meet(self, a: V, b: V, /) -> V: ...`
+  - `HasBounds[V]`: `@property def bot(self) -> V: ...`, `@property def top(self) -> V: ...`
+  - `HasComplement[V]`: `def complement(self, a: V, /) -> V: ...`
+  - `HasImplication[V]`: `def implies(self, a: V, b: V, /) -> V: ...`
+  - `HasOrthocomplement[V]`: `def ortho(self, a: V, /) -> V: ...`
+- **Ideals, Generators & Substructures**:
+  - `HasContains[V]`: `def contains(self, element: V, /) -> bool: ...`
+  - `HasReduce[V]`: `def reduce(self, element: V, /) -> V: ...`
+  - `HasGenerator[V]`: `@property def generator(self) -> V: ...`
+  - `HasBasis[V]`: `@property def basis(self) -> tuple[V, ...]: ...`
+- **Coalgebras, Hopf Algebras & Normed/Inner-Product Spaces**:
+  - `HasCoproduct[C]`, `HasCounit[R, C]`, `HasAntipode[H]`, `HasNorm[V]`, `HasInner[R, V]`.
 
 And the orthogonal single-principle **categorical capabilities** (`algebrax.category._mixins`, enacted in [EP-0208](EP-0208-categorical-type-theory-and-homotopy-groupoids.md)):
-- `HasQuiver[Obj, Mor]`: `def source(self, f: Mor) -> Obj: ...`, `def target(self, f: Mor) -> Obj: ...`
-- `HasCatId[Obj, Mor]`: `def id(self, x: Obj) -> Mor: ...`
-- `HasCompose[Mor]`: `def compose(self, f: Mor, g: Mor) -> Mor: ...`
-- `HasMorInv[Mor]`: `def inv(self, morphism: Mor) -> Mor: ...`
+- `HasQuiver[Obj, Mor]`: `def source(self, f: Mor, /) -> Obj: ...`, `def target(self, f: Mor, /) -> Obj: ...`
+- `HasCatId[Obj, Mor]`: `def id(self, x: Obj, /) -> Mor: ...`
+- `HasCompose[Mor]`: `def compose(self, f: Mor, g: Mor, /) -> Mor: ...`
+- `HasMorInv[Mor]`: `def inv(self, morphism: Mor, /) -> Mor: ...`
 - `HasTerminal[Obj]`: `@property def terminal(self) -> Obj: ...`
-- `HasProducts[Obj, Mor]`: `def product(self, a: Obj, b: Obj) -> Obj: ...`, `proj1`, `proj2`, `pair`
-- `HasExponentials[Obj, Mor]`: `def exponential(self, base: Obj, exp: Obj) -> Obj: ...`, `eval_mor`, `curry`, `uncurry`
-- `HasMapObj[Obj, Obj_co]`: `def map_obj(self, x: Obj) -> Obj_co: ...`
-- `HasMapMor[Mor, Mor_co]`: `def map_mor(self, f: Mor) -> Mor_co: ...`
+- `HasProducts[Obj, Mor]`: `def product(self, a: Obj, b: Obj, /) -> Obj: ...`, `proj1`, `proj2`, `pair`
+- `HasExponentials[Obj, Mor]`: `def exponential(self, base: Obj, exp: Obj, /) -> Obj: ...`, `eval_mor`, `curry`, `uncurry`
+- `HasMapObj[Obj, Obj_co]`: `def map_obj(self, x: Obj, /) -> Obj_co: ...`
+- `HasMapMor[Mor, Mor_co]`: `def map_mor(self, f: Mor, /) -> Mor_co: ...`
 
-These compose into flat Layer-2 categorical protocols (`Quiver`, `Category`, `Groupoid`, `CartesianCategory`, `CartesianClosedCategory`, `Functor`) with zero Layer-2-to-Layer-2 inheritance.
+And the **geometric variety capabilities** (`algebrax.variety._mixins`): `HasPointLocus[P]`, `HasDimension`, `HasCoordinateRing[V]`, and `HasTangentLocus[V]`, composing flatly into `GeometricVariety` and `SmoothableVariety`.
+
+These compose into flat Layer-2 categorical protocols (`Quiver`, `Category`, `Groupoid`, `CartesianCategory`, `CartesianClosedCategory`, `Functor`) and geometric protocols with zero Layer-2-to-Layer-2 inheritance.
 
 *PEP 544 Positional-Only Mandate*: All operational parameters on Layer-1 `Has*` methods (e.g., `def add(self, a: V, b: V, /) -> V: ...`, `def smul(self, r: R, m: M, /) -> M: ...`) must be positional-only (`/`) so conforming structures can use domain-natural parameter names (such as `x, y` or `u, v`) without violating static structural assignability.
 
@@ -199,7 +219,7 @@ class MalcevAlgebra(
     Protocol[R, M],
 ):
     def jacobian(self, x: M, y: M, z: M) -> M:
-        r"""Jacobian operator $J(x, y, z) = [[x, y], z] + [[y, z], x] + [[z, x], y]$."""
+        r"""Jacobian operator $J(x, y, z) = (x \cdot y) \cdot z + (y \cdot z) \cdot x + (z \cdot x) \cdot y$."""
         xy_z = self.mul(self.mul(x, y), z)
         yz_x = self.mul(self.mul(y, z), x)
         zx_y = self.mul(self.mul(z, x), y)
@@ -254,7 +274,8 @@ assert isinstance(jordan, LawJordan)
 assert isinstance(jordan, LawCommutative)
 
 lie_so3 = so_n(3)
-assert isinstance(lie_so3, MalcevAlgebra)
+assert isinstance(lie_so3, LawLie)
+assert isinstance(lie_so3, LawAnticommutative)
 assert not isinstance(lie_so3, JordanAlgebra)  # Correctly False!
 assert not isinstance(lie_so3, LawCommutative) # Correctly False!
 ```
@@ -263,7 +284,7 @@ assert not isinstance(lie_so3, LawCommutative) # Correctly False!
 
 ### 5. Multi-Sorted Parameter Ordering Constraint
 
-All two-sorted protocols (`Semimodule`, `Module`, `VectorSpace`, `NonAssocAlgebra`, `JordanAlgebra`, `AlternativeAlgebra`, `MalcevAlgebra`, `PoissonAlgebra`, `Algebra`) must place `HasScale[R, M]` first in their base tuple alongside explicit `Protocol[R, M]`. This guarantees that `cls.__parameters__` evaluates strictly to `(R, M)`:
+All two-sorted protocols using `HasScale` (`Semimodule`, `Module`, `VectorSpace`, `NormedSpace`, `InnerProductSpace`, `Coalgebra`, `Bialgebra`, `HopfAlgebra`, `NonAssocAlgebra`, `JordanAlgebra`, `AlternativeAlgebra`, `MalcevAlgebra`, `PoissonAlgebra`, `Algebra`) must place `HasScale[R, ...]` first in their base tuple alongside explicit `Protocol[R, ...]`. This guarantees that `cls.__parameters__` evaluates strictly to `(R, M)` / `(R, V)` / `(R, C)` (enforced in CI by Meta-test 2 in `EP-0003 §2.2`):
 
 ```python
 assert JordanAlgebra.__parameters__ == (R, M)
@@ -273,23 +294,25 @@ assert JordanAlgebra.__parameters__ == (R, M)
 
 ### 6. Constitutional Protocol Governance Rules
 
+The following normative protocol rules govern all new work and are enforced continuously in CI via `EP-0003 §2.2` (with legacy debt tracked in shrinking exact-equality allowlists):
+
 1. **Constructive Honesty & Minimal Defining Data**:
    As mandated in `EP-0001`, every Layer-3 constructor claiming a Layer-2 protocol $P$ must validate $P$'s mathematical preconditions in `__init__` (`isinstance`, non-`bool`, finiteness, domain bounds) and accept only the minimal independent defining data determining the structure.
 2. **Scalar Centrality & Strict Semiring / Ring / Algebra Stratification**:
    Never conflate subtraction-free semirings, non-commutative rings, and bilinear algebras:
    - `*Semiring` constructions accept `Semiring`; `*Ring` constructions accept `Ring`.
-   - `Algebra[R, M]`, `NonAssocAlgebra[R, M]`, and `MonoidAlgebra` **must** require commutative scalars (`CommRing[R]`) so scalar centrality $r \cdot (a \cdot b) = (r \cdot a) \cdot b = a \cdot (r \cdot b)$ holds.
+   - Concrete constructors and verifiers for `Algebra[R, M]`, `NonAssocAlgebra[R, M]`, and `MonoidAlgebra` **must** require commutative scalars (`CommRing[R]`) so scalar centrality $r \cdot (a \cdot b) = (r \cdot a) \cdot b = a \cdot (r \cdot b)$ holds.
    - Non-unital quotients must never inherit `HasOne`.
 3. **Protocol Purity, Positional-Only Parameters (`/`) & Zero Appeasement Unions**:
-   - Layer-1 and Layer-2 `@runtime_checkable` protocols must contain **only** operational capabilities (`Has*`), `Law*` witnesses, and Pillar-3 pure mathematical derived operations—never `_repr_html_`, `_repr_latex_`, registry/factory classmethods, `__protocol_attrs__` monkey-patches, or upward/lazy imports of `display` or Layer-3 modules.
+   - Layer-1 and Layer-2 `@runtime_checkable` protocols must contain **only** operational capabilities (`Has*`), `Law*` witnesses, and Pillar-3 pure mathematical derived operations—never `_repr_html_`, `_repr_latex_`, registry/factory classmethods, custom `__subclasshook__`, `__protocol_attrs__` monkey-patches, or upward/lazy imports of `display` or Layer-3 modules.
    - All operational protocol parameters must be positional-only (`/`) per PEP 544.
    - Never mask protocol impurity with mathematically redundant union types (e.g., `Semiring[V] | Ring[V]`: every `Ring` is already a `Semiring` when `Semiring` is pure).
 4. **Complete Isomer Disambiguation, Non-Inferable Lawless Isomers & Zero Silent Duck-Fallbacks**:
-   - Every distinct mathematical variety (`CommMonoid`, `Ideal` vs `LieIdeal`, specialized morphisms) must be distinguishable via `Law*` or structural capability mixins. Until remaining lawless isomers (`Semigroup`, `Band`, `CommMonoid`, `AddCommMonoid`, `OpCommMonoid`, `VectorSpace`, `AddSemigroup`, `OpSemigroup`, `Quasigroup`) receive complete witnesses, `algebrax.registry._non_inferable_protocols()` explicitly blocks structural inference outside nominal MRO.
-   - Concrete implementations must never silently fall back to Python unary `-c`, raw `== zero` bypassing `make_zero_predicate`, `type(zero)(1)`, or `getattr(..., None)`.
-   - Standardize constructor parameter names across the codebase: `coeff_semiring` (`Semiring`), `coeff_ring` (`Ring`/`CommRing`), `field` (`Field`), and `ambient_ring`/`base_ring` (quotients and ideals).
+   - Every distinct mathematical variety (`CommMonoid`, `Ideal` / `LeftIdeal` / `RightIdeal` vs `LieIdeal`, specialized morphisms) must be distinguishable via `Law*` or structural capability mixins. Until remaining lawless isomers (`Semigroup`, `Band`, `CommMonoid`, `AddCommMonoid`, `OpCommMonoid`, `VectorSpace`, `AddSemigroup`, `OpSemigroup`, `Quasigroup`) receive complete witnesses, `algebrax.registry._non_inferable_protocols()` explicitly blocks structural inference outside nominal MRO.
+   - Concrete implementations must never silently fall back to Python unary `-c`, raw `== zero` bypassing `make_zero_predicate` (`algebrax.converters`), `type(zero)(1)`, or `getattr(..., None)`.
+   - Standardize constructor parameter names across the codebase: `coeff_semiring` (`Semiring`), `coeff_ring` (`Ring`/`CommRing` for polynomials, monoid algebras, and ideals), `field` (`Field`), and `base_ring` / `ambient_ring` (quotient structures).
 5. **Functorial Views Over Inheritance Bloat**:
-   When a single carrier admits multiple canonical *derived* algebraic structures whose operations or axioms collide under inheritance (e.g., associative `Ring` $\to$ commutator `LieAlgebra` $A^-$, special `JordanAlgebra` $A^+$, opposite ring $A^{\mathrm{op}}$, additive vs. multiplicative monoids; idempotent `Semiring` $\to$ natural-order `Poset`; `BooleanAlgebra` $\to$ Boolean `Ring`), manifest them via **stateless, zero-element-boxing functorial view constructors** (`EP-0006`) and document them under AMDS `Induced Aspects:` (`EP-0002`)—never by polluting Layer-2 protocols with conversion methods or mutating dynamic instance flags (`self.is_lie = True`).
+   When a single carrier admits multiple canonical *derived* algebraic structures whose operations or axioms collide under inheritance (e.g., associative `Ring` $\to$ commutator Lie ring / `LieAlgebra` $A^-$, special `JordanAlgebra` $A^+$ when $2 \in R^\times$, opposite ring $A^{\mathrm{op}}$, additive vs. multiplicative monoids; idempotent `Semiring` $\to$ natural-order `Poset`; `BooleanAlgebra` $\to$ Boolean `Ring`), manifest them via **stateless, zero-element-boxing functorial view constructors** (`EP-0006`) and document them under AMDS `Induced Aspects:` (`EP-0002`)—never by polluting Layer-2 protocols with conversion methods or mutating dynamic instance flags (`self.is_lie = True`).
 
 ---
 

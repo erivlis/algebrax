@@ -66,28 +66,34 @@ By keeping carriers **unboxed** (plain dictionaries, tuples, and numbers) and pl
 
 ## Specification
 
-### 1. The Canonical Carrier Types ([`src/algebrax/typing.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/typing.py))
+### 1. The Canonical Carrier Types (`src/algebrax/typing.py`)
 
 ```python
 from collections.abc import Mapping, Sequence
 from typing import TypeAlias, TypeVar
 
 K = TypeVar('K')  # Hashable key type (int, str, tuple[int, ...])
+R = TypeVar('R')  # Row key type (rectangular matrices)
+C = TypeVar('C')  # Column key type (rectangular matrices)
 V = TypeVar('V')  # Element value type (float, int, complex)
 
 # 1. Unboxed Sparse Vector
 SparseVector: TypeAlias = Mapping[K, V]
 # Example: {0: 1.5, 3: -2.0}
 
-# 2. Unboxed Sparse Matrix (Nested Dictionary)
+# 2. Unboxed Sparse Matrices (Square & Rectangular Nested Dictionaries)
 SparseMatrix: TypeAlias = Mapping[K, Mapping[K, V]]
+RectSparseMatrix: TypeAlias = Mapping[R, Mapping[C, V]]
 # Example: {0: {1: 2.5, 2: -1.0}, 1: {0: 3.0}}
 
-# 3. Unboxed Simplex / Coordinate Multi-Index
+# 3. Unboxed Sparse Tensor (Recursively Nested Mapping)
+SparseTensor: TypeAlias = Mapping[K, 'SparseTensor[K, V] | V']
+
+# 4. Unboxed Simplex / Coordinate Multi-Index
 Simplex: TypeAlias = tuple[K, ...]
 # Example: (0, 1, 2) represents an oriented 2-simplex triangle.
 
-# 4. Dense Views (Sequences)
+# 5. Dense Views (Sequences)
 DenseVector: TypeAlias = Sequence[V]
 DenseMatrix: TypeAlias = Sequence[Sequence[V]]
 ```
@@ -121,11 +127,11 @@ z = octo_algebra.mul(x, y)  # Returns unboxed dict[int, float]!
 ```
 
 #### 2.1 Strict Carrier Closure & Contravariant Inputs / Concrete Outputs
-1. **Strict Carrier Closure**: Every algebraic operation declared over carrier $V$ **must** return a value of type $V$. Silent type widening across carriers (such as `StandardField(int).inv(2) -> 0.5` widening `int` to `float`) is prohibited; if a carrier is not closed under inversion, the structure is a `CommRing`, not a `Field`.
-2. **Contravariant Input / Concrete Output Typing**: Operations on sparse carriers must accept read-only abstract mappings (`Mapping[K, V]` / `SparseVector[K, V]`, `SparseMatrix[K, V]`) on input parameters and return concrete newly-allocated `dict[K, V]` (or nested `dict`) on outputs. Requiring mutable `dict` on protocol-implementing inputs causes Liskov Substitution Principle (LSP) conflicts against `Mapping`-typed protocols and ideals.
+1. **Strict Carrier Closure**: Every algebraic operation declared over element carrier $T$ **must** return a value of type $T$. Silent type widening across carriers (such as `StandardField(int).inv(2) -> 0.5` widening `int` to `float`) is prohibited; if a carrier is not closed under inversion, the structure is a `CommRing`, not a `Field` (enforced incrementally via Meta-test 7 in `EP-0003 §2.2`).
+2. **Contravariant Input / Concrete Output Typing**: Operations on sparse carriers must accept read-only abstract mappings (`Mapping[K, V]` / `SparseVector[K, V]`, `SparseMatrix[K, V]`, `RectSparseMatrix[R, C, V]`) on input parameters and return concrete newly-allocated `dict[K, V]` (or nested `dict[K, dict[K, V]]`) on outputs. Requiring mutable `dict` on protocol-implementing inputs causes Liskov Substitution Principle (LSP) conflicts against `Mapping`-typed protocols and ideals.
 
 #### 2.2 Read-Only Structure Invariant Encapsulation
-Extending pure-carrier safety from element values to algebraic structure instances themselves:
+Extending pure-carrier safety from element values to algebraic structure instances themselves (enforced incrementally via Meta-test 8 in `EP-0003 §2.2`):
 - Every constructor-validated mathematical invariant on a Layer-3 structure (`p`, `irreduc_poly`, `n_vars`, `order`, `precision`, `coeff_semiring`, `coeff_ring`, `base_ring`, `ideal`, `group`, `key_op`, `zero_key`, `quiver`, `basis_names`) **must** be stored in a private attribute (e.g., `_p`, `_coeff_ring`) and exposed via a read-only `@property` accessor.
 - Collection-valued invariants must be exposed as immutable views (`tuple`, `frozenset`, `MappingProxyType`), never as raw mutable lists, sets, or dicts.
 - Post-initialization attribute mutation must never be able to silently desynchronize cached closures, zero predicates, irreducibility guarantees, or `Law*` witnesses.
@@ -144,14 +150,14 @@ The standard operations on unboxed carriers are provided by stateless functional
 - `vec_clean(v, tol=1e-15) -> dict[K, V]` (prunes near-zero entries)
 
 #### 3.2 Sparse Matrix Operations (`algebrax.matrix.core`)
-- `matrix.add(A, B, semiring=...) -> SparseMatrix[K, V]`
-- `matrix.dot(A, B, semiring=...) -> SparseMatrix[K, V]`
-- `matrix.mat_vec(A, v, semiring=...) -> SparseVector[K, V]`
-- `matrix.vec_mat(v, A, semiring=...) -> SparseVector[K, V]`
+- `matrix.add(A, B, semiring=...) -> dict[K, dict[K, V]]`
+- `matrix.dot(A, B, semiring=...) -> dict[K, dict[K, V]]`
+- `matrix.mat_vec(A, v, semiring=...) -> dict[K, V]`
+- `matrix.vec_mat(v, A, semiring=...) -> dict[K, V]`
 - `matrix.trace(A, semiring=...) -> V`
-- `matrix.transpose(A) -> SparseMatrix[K, V]`
+- `matrix.transpose(A) -> dict[K, dict[K, V]]`
 
-All operations respect the given `Semiring`'s additive identity $\mathbb{0}$ for annihilation and sparsity pruning.
+All operations accept read-only `Mapping`-based `SparseMatrix`/`SparseVector` inputs, return concrete `dict` outputs per §2.1, and respect the given `Semiring`'s additive identity $\mathbb{0}$ for annihilation and sparsity pruning.
 
 ---
 
@@ -171,9 +177,9 @@ All operations respect the given `Semiring`'s additive identity $\mathbb{0}$ for
 
 ## Reference Implementation
 
-- **Carrier Definitions**: [`src/algebrax/typing.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/typing.py).
-- **Matrix Kernels**: [`src/algebrax/matrix/core.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/matrix/core.py).
-- **Vector Kernels**: [`src/algebrax/matrix/__init__.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/matrix/__init__.py).
+- **Carrier Definitions**: `src/algebrax/typing.py`.
+- **Matrix Kernels**: `src/algebrax/matrix/core.py`.
+- **Vector Kernels**: `src/algebrax/matrix/__init__.py`.
 
 ---
 

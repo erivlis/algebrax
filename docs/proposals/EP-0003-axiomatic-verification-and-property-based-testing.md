@@ -72,7 +72,7 @@ Standard software unit tests check only known "happy paths" against hardcoded ex
 
 ### 1. The Public Verification Engine (`algebrax.verification`)
 
-The public engine `src/algebrax/verification/` (modularized by domain into `_common.py`, `_semiring.py`, `_magma_group.py`, `_ring_field.py`, `_groebner.py`, `_harmonic.py`, `_hopf_normed.py`, `_rep_group_lie.py`, `_rep_quantum_quiver.py`, `_topology.py`, `_variety.py`, and `__main__.py`, and re-exported from `algebrax.verification`) exports standardized, deterministic verifiers for every algebraic variety in AlgebraX:
+The public engine `src/algebrax/verification/` (modularized by domain into `_common.py`, `_semiring.py`, `_magma_group.py`, `_ring_field.py`, `_groebner.py`, `_harmonic.py`, `_hopf_normed.py`, `_lattice.py`, `_multipartite.py`, `_quantale.py`, `_registry_bridge.py`, `_rep_group_lie.py`, `_rep_quantum_quiver.py`, `_topology.py`, `_variety.py`, and `__main__.py`, and re-exported from `algebrax.verification`) exports standardized, deterministic verifiers for every algebraic variety in AlgebraX:
 
 ```python
 def verify_semiring_laws(semiring: Semiring[T], samples: Iterable[T], tol: float = 1e-7) -> dict[str, bool]: ...
@@ -120,11 +120,11 @@ When a verifier evaluates multiple sibling axioms within a shared loop (e.g., `l
 
 #### 1.5 Fixture–Sample Parity, Scalar Centrality & Complete Law Coverage
 To close silent verification blind spots between the registry, concrete constructors, and law witnesses:
-1. **Scalar Commutativity Verification**: Every `Algebra[R, M]` and `NonAssocAlgebra[R, M]` verifier (`verify_algebra_laws`, `verify_non_assoc_algebra_laws`) and every registered algebra fixture must verify that the scalar carrier $R$ satisfies `CommRing[R]` and passes `verify_comm_ring_laws`, enforcing scalar centrality $r \cdot (a \cdot b) = (r \cdot a) \cdot b = a \cdot (r \cdot b)$.
-2. **Fixture–Sample Parity**: Every registered structure's `entry.sample_instance()` in `algebrax.registry` must satisfy the same constructor preconditions and declared protocol/law contracts as the fixture verified in `_registry_bridge.py`. Test fixtures must never silently substitute a different or relaxed instance to conceal an invalid default sample.
+1. **Scalar Commutativity Verification**: Every registered `Algebra[R, M]` / `NonAssocAlgebra[R, M]` fixture (enforced in CI via Meta-test 5) and—as standalone verifier hardening lands—`verify_algebra_laws` / `verify_non_assoc_algebra_laws` must verify that the scalar carrier $R$ satisfies `CommRing[R]` and passes `verify_comm_ring_laws`, enforcing scalar centrality $r \cdot (a \cdot b) = (r \cdot a) \cdot b = a \cdot (r \cdot b)$.
+2. **Fixture–Sample Parity**: Every registered structure's `entry.sample_instance()` in `algebrax.registry` must satisfy the same constructor preconditions, defining constructor state, and declared protocol/law contracts as the fixture verified in `_registry_bridge.py`. Test fixtures must never silently substitute a different or relaxed instance to conceal an invalid default sample.
 3. **Complete Law & Protocol Coverage**:
-   - 100% of `Law*` mixins in `reg.laws()` must be handled by `verify_law_witnesses` AND accompanied by a Popper negative-control counterexample proving that attaching a false witness returns `False`.
-   - 100% of Layer-2 protocols in `reg.protocols()` must map to `PROTOCOL_VERIFIERS` or appear in an explicit, audited `NON_VERIFIABLE_PROTOCOLS` ledger (zero silent skips).
+   - 100% of `Law*` mixins in `reg.laws()` must be handled by `verify_law_witnesses` (raising `ValueError` on unrecognized laws rather than silently skipping them) AND accompanied by an isolated Popper negative-control counterexample proving that attaching a false witness returns `False` for that specific identity.
+   - 100% of Layer-2 protocols in `reg.protocols()` must map to `PROTOCOL_VERIFIERS` or appear in an explicit audited exclusion/pending-wiring ledger (`_AUDITED_PROTOCOLS_WITHOUT_DIRECT_VERIFIER`, zero silent skips).
 
 ---
 
@@ -175,15 +175,15 @@ Deductive SMT proofs must never prove disconnected hand-transcribed formulas tha
 - **Meta-Falsification & Bounded CI Budgets**: Every formal suite must enforce bounded solver timeouts (`solver.set('timeout', 5000)`) and include meta-falsification tests proving that injected bugs yield concrete `z3.sat` counterexamples that also falsify the live Python implementation.
 
 #### 2.2 Automated Architectural Governance Meta-Tests
-To make the foundational canon invariants (`EP-0001` through `EP-0006`) self-enforcing in CI rather than prose-only guidelines, `tests/algebrax/test_protocol_integrity.py` and `tests/algebrax/test_registry_invariants.py` run eight continuous governance meta-tests:
-1. `test_all_layer2_protocols_flat_composition`: Verifies 100% of `reg.protocols()` compose exclusively from `Has*`, `Law*`, `Protocol`, and `Generic`.
-2. `test_all_multisorted_protocols_parameter_ordering`: Verifies every two-sorted protocol with `HasScale` preserves canonical `(R, M/V/C)` generic parameter ordering.
-3. `test_protocol_method_signature_assignability_and_positional_only`: Audits PEP 544 positional-only `/` parameters on Layer-1 `Has*`/`Homomorphism` methods and method-arity conformance across registered structures.
-4. `test_layer2_protocol_purity_and_full_ast_import_dag`: Full-AST audit of `src/algebrax/algebra/` banning upward imports (including lazy imports) and `@runtime_checkable` protocol pollution (`_repr_html_`, `_repr_latex_`, `__protocol_attrs__`).
-5. `test_algebra_fixtures_have_commutative_scalar_rings`: Verifies every registered `Algebra`/`NonAssocAlgebra` fixture supplies a `CommRing` scalar carrier passing `verify_comm_ring_laws`.
-6. `test_law_witness_completeness_and_negative_controls`: Verifies 100% of `reg.laws()` have executable verifiers and Popper negative controls, and 100% of `reg.protocols()` are mapped in `PROTOCOL_VERIFIERS` or an explicit `NON_VERIFIABLE_PROTOCOLS` audit set.
-7. `test_registry_sample_fixture_parity_and_negative_constructor_guards`: Verifies `entry.sample_instance()` protocol parity and executes a parameterized negative-guard matrix against invalid constructor calls.
-8. `test_structure_invariant_attributes_are_read_only`: Verifies constructor-validated invariant attributes on core structures raise `AttributeError` on post-init mutation.
+To make the foundational canon invariants (`EP-0001` through `EP-0006`) self-enforcing in CI rather than prose-only guidelines, `tests/algebrax/test_protocol_integrity.py` and `tests/algebrax/test_registry_invariants.py` run eight continuous governance meta-tests. Pre-existing debt is tracked in shrinking exact-equality allowlists so no new regression can enter and every completed fix enforces tightening the allowlist:
+1. `test_all_layer2_protocols_flat_composition`: Verifies 100% of `reg.protocols()` compose exclusively from `Has*`, `Law*`, `Protocol`, and `Generic` with zero direct or transitive Layer-2 inheritance.
+2. `test_all_multisorted_protocols_parameter_ordering`: Verifies every two-sorted protocol with `HasScale` places `HasScale[R, ...]` first with canonical `(R, ...)` generic parameter ordering.
+3. `test_protocol_method_signature_assignability_and_positional_only`: Audits PEP 544 positional-only `/` parameters on Layer-1 `Has*`/`Homomorphism` methods and method-arity conformance (min required, max positional, and required keyword-only) across registered structures.
+4. `test_layer2_protocol_purity_and_full_ast_import_dag`: Full-AST audit of `src/algebrax/algebra/` banning upward imports (including relative and lazy imports), manual `__protocol_attrs__` patches, and non-algebraic attributes (`_repr_*`, classmethods/staticmethods, custom `__subclasshook__`) on `@runtime_checkable` protocols.
+5. `test_algebra_fixtures_have_commutative_scalar_rings`: Verifies every registered `Algebra`/`NonAssocAlgebra` fixture supplies a `CommRing` scalar carrier with $\ge 2$ scalar samples passing `verify_comm_ring_laws`.
+6. `test_law_witness_completeness_and_negative_controls`: Verifies 100% of `reg.laws()` have executable verifiers and isolated Popper negative controls (plus `ValueError` on unrecognized laws), and 100% of `reg.protocols()` are mapped in `PROTOCOL_VERIFIERS` or the explicit `_AUDITED_PROTOCOLS_WITHOUT_DIRECT_VERIFIER` ledger.
+7. `test_registry_sample_fixture_parity_and_negative_constructor_guards`: Verifies `entry.sample_instance()` type, protocol, and constructor-state parity against `get_structure_fixture(key)`, and executes a parameterized negative-guard matrix against invalid constructor calls.
+8. `test_structure_invariant_attributes_are_read_only`: Verifies constructor-validated invariant attributes on core structures reject post-init reassignment/deletion (`AttributeError`) and do not expose raw mutable container views.
 
 ---
 

@@ -195,7 +195,7 @@ class CliffordAlgebra:
         $\mathbb{Z}_2$-graded associative unital algebra of dimension $2^{p+q+r}$.
 
     Induced Aspects:
-        - Commutator `LieAlgebra` ($[a, b] = ab - ba$): via `as_lie_algebra(alg)` (bivector subalgebra $\mathfrak{spin}(p, q)$).
+        - Commutator `LieAlgebra` ($[a, b] = ab - ba$): via `as_lie_algebra(alg)` (contains the bivector subalgebra $\mathfrak{spin}(p, q)$ when $r = 0$).
         - Special `JordanAlgebra` ($a \circ b = \tfrac{1}{2}(ab + ba)$): via `as_jordan_algebra(alg)`.
         - Opposite `Ring` ($a \cdot_{\mathrm{op}} b = ba$): via `opposite_ring(alg)`.
     """
@@ -207,7 +207,7 @@ class CliffordAlgebra:
 
 ### 3. The Reflection & Introspection Engine (`algebrax.display`)
 
-The library exposes standard reflection utilities in [`src/algebrax/display.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/display.py):
+The library exposes standard reflection utilities in `src/algebrax/display.py`:
 
 ```python
 from algebrax.display import extract_algebraic_signature, get_algebraic_metadata
@@ -243,7 +243,7 @@ assert meta.signature is not None
 
 ## Reference Implementation
 
-- **Docstring Parser & Metadata**: [`src/algebrax/display.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/display.py).
+- **Docstring Parser & Metadata**: `src/algebrax/display.py`.
 - **Test Suite**: `tests/algebrax/test_docstrings.py`.
 - **Precedent Proposal**: [`docs/proposals/EP-0150-standardized-mathematical-docstrings.md`](EP-0150-standardized-mathematical-docstrings.md).
 

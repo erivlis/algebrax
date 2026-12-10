@@ -37,7 +37,7 @@ This proposal establishes the universal **Morphism & Homomorphism Architecture**
    - `CallableHomomorphism[Dom, Cod]`: Composable arrow abstraction providing $(\phi_2 \circ \phi_1)(x)$.
 2. **Categorical Morphisms & Functors (`algebrax.category`)**:
    - `Category[Obj, Mor]`: Small categories with identities and associative composition.
-   - `Functor[C, D]`: Structure-preserving maps between categories assigning objects to objects and arrows to arrows.
+   - `Functor[Obj, Mor, Obj_co, Mor_co]`: Structure-preserving maps between categories assigning objects to objects and arrows to arrows.
    - `OppositeCategory`: Dualization functor $\mathbf{C}^\mathrm{op}$.
    - Matrix categories $\mathbf{Mat}(S)$, Kleisli monadic arrows $f: A \to T(B)$, and Kan extensions.
 3. **Morphism Verification Oracles (`algebrax.verification`)**:
@@ -74,6 +74,8 @@ Without a unified morphism protocol standard, functions mapping between algebras
 
 ### 1. Algebraic Homomorphisms (`src/algebrax/algebra/_homomorphisms.py`)
 
+The normative callable protocol contract (with PEP 544 positional-only `/` parameters and specialized morphism marker disambiguation enforced incrementally via Meta-test 3 in `EP-0003 §2.2`):
+
 ```python
 from collections.abc import Callable
 from typing import Generic, Protocol, TypeVar, runtime_checkable
@@ -88,31 +90,47 @@ K = TypeVar('K')
 
 @runtime_checkable
 class Homomorphism(Protocol[Dom, Cod]):
-    r"""Base protocol for a mathematical mapping $\phi: \mathrm{Dom} \to \mathrm{Cod}$."""
+    r"""Base duck-typed protocol for any mathematical mapping $\phi: \mathrm{Dom} \to \mathrm{Cod}$."""
     def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class GroupHom(Protocol[Dom, Cod]):
-    r"""Group homomorphism $\phi: G_1 \to G_2$ preserving group multiplication and identity."""
+    r"""Group homomorphism $\phi: G_1 \to G_2$ preserving group multiplication and identity.
+
+    Target refinement (§1.1): carries a nominal preservation marker distinguishing
+    it from arbitrary bare callables and from other morphism varieties.
+    """
     def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class RingHom(Protocol[Dom, Cod]):
-    r"""Unital ring homomorphism $\phi: R_1 \to R_2$ preserving addition, multiplication, 0, and 1."""
+    r"""Unital ring homomorphism $\phi: R_1 \to R_2$ preserving addition, multiplication, 0, and 1.
+
+    Target refinement (§1.1): carries a nominal preservation marker distinguishing
+    it from arbitrary bare callables and from other morphism varieties.
+    """
     def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class LinearMap(Protocol[R, Dom, Cod]):
-    r"""Linear map $\phi: V \to W$ over scalar ring/field $R$ preserving addition and scalar multiplication."""
+    r"""Linear map $\phi: V \to W$ over scalar ring/field $R$ preserving addition and scalar multiplication.
+
+    Target refinement (§1.1): carries a nominal preservation marker and binds
+    the scalar structure $R$ rather than leaving $R$ as an unused phantom parameter.
+    """
     def __call__(self, x: Dom, /) -> Cod: ...
 
 
 @runtime_checkable
 class LieAlgebraHom(Protocol[Dom, Cod]):
-    r"""Lie algebra homomorphism $\phi: \mathfrak{g}_1 \to \mathfrak{g}_2$ preserving Lie brackets."""
+    r"""Lie algebra homomorphism $\phi: \mathfrak{g}_1 \to \mathfrak{g}_2$ preserving Lie brackets.
+
+    Target refinement (§1.1): carries a nominal preservation marker distinguishing
+    it from arbitrary bare callables and from other morphism varieties.
+    """
     def __call__(self, x: Dom, /) -> Cod: ...
 
 
@@ -129,39 +147,50 @@ class CallableHomomorphism(Homomorphism[V, W], Generic[V, W]):
 ```
 
 #### 1.1 Positional-Only Callability, Variance & Morphism Isomer Disambiguation
-- **Positional-Only `__call__`**: Per PEP 544, `__call__(self, x: Dom, /) -> Cod` uses a positional-only parameter `/` so any plain callable (`lambda val: ...`, `float`, `def phi(a): ...`) conforms structurally under strict static type checkers regardless of parameter name.
+- **Positional-Only `__call__`**: Per PEP 544, `__call__(self, x: Dom, /) -> Cod` uses a positional-only parameter `/` so any plain callable (`lambda val: ...`, `float`, `def phi(a): ...`) conforms structurally under strict static type checkers regardless of parameter name (tracked by Meta-test 3's shrinking Wave B allowlist).
 - **Variance Alignment**: `Homomorphism[Dom, Cod]` is contravariant in `Dom` and covariant in `Cod` ($\mathrm{Hom}(A, B)$). `CallableHomomorphism[V, W]` uses invariant `V, W` because `compose` exposes `V` in both contravariant and covariant positions.
-- **Morphism Isomer Disambiguation**: Bare `Homomorphism[Dom, Cod]` intentionally preserves duck-typed compatibility with plain Python callables. Specialized morphism varieties (`GroupHom`, `RingHom`, `LinearMap`, `LieAlgebraHom`) must **not** remain structurally indistinguishable isomers at runtime or in static typing; concrete morphism implementations carry explicit preservation markers / structure contracts distinguishing them from arbitrary callables and from each other.
+- **Morphism Isomer Disambiguation**: Bare `Homomorphism[Dom, Cod]` intentionally preserves duck-typed compatibility with plain Python callables. Specialized morphism varieties (`GroupHom`, `RingHom`, `LinearMap`, `LieAlgebraHom`) must **not** remain structurally indistinguishable isomers at runtime or in static typing; as morphism hardening lands, specialized morphism protocols carry explicit preservation markers (and non-phantom scalar bindings for `LinearMap`) distinguishing them from arbitrary callables and from each other.
 
 ---
 
 ### 2. Categorical Morphisms & Functors (`src/algebrax/category/`)
 
+Per `EP-0005`'s Law of Flat Protocol Composition, `Category` and `Functor` in `src/algebrax/category/core.py` compose flatly from Layer-1 categorical mixins (`src/algebrax/category/_mixins.py`), with `Category.compose(f, g)` following **diagrammatic order** ($f$ followed by $g$, i.e. $g \circ f$, matching `OppositeCategory` and `verify_category_laws`):
+
 ```python
 @runtime_checkable
-class Category(Protocol[Obj, Mor]):
-    r"""A small category $\mathbf{C}$ consisting of objects and arrows."""
-    def id(self, x: Obj, /) -> Mor: ...
-    def compose(self, f: Mor, g: Mor, /) -> Mor: ...
-    def source(self, f: Mor, /) -> Obj: ...
-    def target(self, f: Mor, /) -> Obj: ...
+class Category(
+    HasQuiver[Obj, Mor],
+    HasCatId[Obj, Mor],
+    HasCompose[Mor],
+    Protocol[Obj, Mor],
+):
+    r"""A small category $\mathcal{C} = \langle \mathrm{Obj}, \mathrm{Hom}, \mathrm{id}, \circ \rangle$.
+
+    `compose(f, g)` denotes diagrammatic composition $f ; g = g \circ f$
+    (requiring `target(f) == source(g)`).
+    """
 
 
 @runtime_checkable
-class Functor(Protocol[C_Obj, C_Mor, D_Obj, D_Mor]):
-    r"""A covariant functor $F: \mathbf{C} \to \mathbf{D}$."""
-    def map_obj(self, x: C_Obj, /) -> D_Obj: ...
-    def map_mor(self, f: C_Mor, /) -> D_Mor: ...
+class Functor(
+    HasMapObj[Obj, Obj_co],
+    HasMapMor[Mor, Mor_co],
+    Protocol[Obj, Mor, Obj_co, Mor_co],
+):
+    r"""A covariant functor $F: \mathcal{C} \to \mathcal{D}$ mapping objects and morphisms."""
 ```
 
 #### 2.1 Stateless Forgetful & Structural View Functors
-When a single carrier admits multiple canonical *derived* algebraic structures whose operations or axioms would collide under inheritance, AlgebraX manifests them as **stateless, zero-element-boxing functorial views** (matching Mathlib's `Additive`, `Multiplicative`, `MulOpposite`, `LieRing.ofAssociativeRing` and AlgebraX's existing `OppositeCategory` and `FinitePoset.dual()`):
+When a single carrier admits multiple canonical *derived* algebraic structures whose operations or axioms would collide under inheritance, AlgebraX manifests them as **stateless, zero-element-boxing functorial views** (matching Mathlib's `Additive`, `Multiplicative`, `MulOpposite`, `LieRing.ofAssociativeRing` and AlgebraX's existing `OppositeCategory` and `FinitePoset.dual()`).
 
-| Functorial View Constructor | Source Category | Target Derived Aspect | Derived Law / Operation |
+The following table specifies the **target canonical functorial view constructors** (scheduled for dedicated view-layer implementation alongside the Layer-2 `LieAlgebra` protocol):
+
+| Target View Constructor | Source Category | Target Derived Aspect | Derived Law / Operation |
 |:---|:---|:---|:---|
-| `as_lie_algebra(ring_or_alg)` | Associative `Ring` / `Algebra` | `LieAlgebra` $A^-$ | $[a, b] = ab - ba$ |
-| `as_jordan_algebra(alg)` | Associative `Algebra` ($\operatorname{char} \neq 2$) | `JordanAlgebra` $A^+$ | $a \circ b = \tfrac{1}{2}(ab + ba)$ |
-| `opposite_ring(ring)` | Associative `Ring` | `Ring` $A^{\mathrm{op}}$ | $a \cdot_{\mathrm{op}} b = ba$ |
+| `as_lie_algebra(ring_or_alg)` | Associative `Ring` (Lie ring, $\mathbb{Z}$-action) or associative $R$-`Algebra` | Commutator Lie ring / `LieAlgebra` $A^-$ | $[a, b] = ab - ba$ |
+| `as_jordan_algebra(alg)` | Associative $R$-`Algebra` with $2 \in R^\times$ (e.g., field of $\operatorname{char} \neq 2$) | Special `JordanAlgebra` $A^+$ | $a \circ b = \tfrac{1}{2}(ab + ba)$ |
+| `opposite_ring(ring)` | Associative `Ring` | Opposite `Ring` $A^{\mathrm{op}}$ | $a \cdot_{\mathrm{op}} b = ba$ |
 | `additive_monoid(sr)` / `multiplicative_monoid(sr)` | `Semiring` / `Ring` | `AddCommMonoid` / `Monoid` | Explicit forgetful monoid selection |
 | `natural_order(idempotent_sr)` | Idempotent `Semiring` | `JoinSemilattice` / `Poset` | $a \le b \iff a \oplus b = b$ |
 | `as_boolean_ring(ba)` | `BooleanAlgebra` | Boolean `CommRing` | $a + b = a \triangle b$, $a \cdot b = a \wedge b$ |
@@ -172,7 +201,7 @@ One stateless adapter instance wraps the *structure*—elements remain 100% unbo
 
 ### 3. Falsifiability & Verification Oracles (`src/algebrax/verification/`)
 
-Morphisms are verified against their preservation laws:
+Verification oracles test whether any callable mapping (`Homomorphism[Dom, Cod]`, including plain functions or `CallableHomomorphism`) empirically satisfies the preservation laws of a target morphism variety:
 
 ```python
 from fractions import Fraction
@@ -180,11 +209,11 @@ from fractions import Fraction
 from algebrax.algebra import StandardField
 from algebrax.verification import verify_ring_homomorphism_laws
 
-# Verify canonical field embedding phi: Q -> R is a valid RingHom
+# Verify canonical field embedding phi: Q -> R satisfies all unital ring homomorphism laws
 res = verify_ring_homomorphism_laws(
-    domain_ring=StandardField(Fraction),
-    codomain_ring=StandardField(float),
     hom=float,
+    ring_dom=StandardField(Fraction),
+    ring_cod=StandardField(float),
     samples=[Fraction(0), Fraction(1), Fraction(-1, 2), Fraction(3, 4)],
 )
 assert all(res.values())
@@ -208,8 +237,8 @@ assert all(res.values())
 
 ## Reference Implementation
 
-- **Homomorphism Modules**: [`src/algebrax/algebra/_homomorphisms.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/algebra/_homomorphisms.py).
-- **Category Modules**: [`src/algebrax/category/core.py`](file:///C:/dev/erivlis/algebrax/src/algebrax/category/core.py).
+- **Homomorphism Modules**: `src/algebrax/algebra/_homomorphisms.py`.
+- **Category Modules**: `src/algebrax/category/core.py` and `src/algebrax/category/_mixins.py`.
 - **Verification Engine**: `src/algebrax/verification/`.
 
 ---
