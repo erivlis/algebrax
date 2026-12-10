@@ -526,3 +526,310 @@ def test_ac9_zero_top_level_upward_imports_and_registry_completeness() -> None:
     # Registry completeness: DOMAIN_TAGS covers 100% of Semiring.catalog() keys
     catalog_keys = set(Semiring.catalog().keys())
     assert catalog_keys == set(DOMAIN_TAGS.keys())
+
+
+# =============================================================================
+# Wave A Architectural Governance Meta-Tests (EP-0001 / EP-0003 / EP-0004 / EP-0005 / EP-0006)
+# Shrinking Wave B-D debt allowlists use exact equality so no new violation can enter
+# and fixing any item immediately enforces removing it from the allowlist.
+# =============================================================================
+
+_WAVE_B_NON_POSONLY_PROTOCOL_METHODS: frozenset[str] = frozenset(
+    {
+        'GroupHom.__call__',
+        'HasAdd.add',
+        'HasAntipode.antipode',
+        'HasBracket.bracket',
+        'HasCatId.id',
+        'HasComplement.complement',
+        'HasCompose.compose',
+        'HasContains.contains',
+        'HasConvStar.conv_star',
+        'HasCoproduct.coproduct',
+        'HasCounit.counit',
+        'HasDerivation.diff',
+        'HasExponentials.curry',
+        'HasExponentials.eval_mor',
+        'HasExponentials.exponential',
+        'HasExponentials.uncurry',
+        'HasImplication.implies',
+        'HasInner.inner',
+        'HasInv.div',
+        'HasInv.inv',
+        'HasJoin.join',
+        'HasMapMor.map_mor',
+        'HasMapObj.map_obj',
+        'HasMeet.meet',
+        'HasMorInv.inv',
+        'HasMul.mul',
+        'HasNeg.neg',
+        'HasNeg.sub',
+        'HasNorm.norm',
+        'HasOp.op',
+        'HasOrthocomplement.ortho',
+        'HasPlus.plus',
+        'HasProducts.pair',
+        'HasProducts.product',
+        'HasProducts.proj1',
+        'HasProducts.proj2',
+        'HasQuiver.source',
+        'HasQuiver.target',
+        'HasReduce.reduce',
+        'HasResiduals.ldiv',
+        'HasResiduals.rdiv',
+        'HasScale.smul',
+        'HasStar.star',
+        'HasZeroPred.is_zero',
+        'Homomorphism.__call__',
+        'LieAlgebraHom.__call__',
+        'LinearMap.__call__',
+        'RingHom.__call__',
+    }
+)
+
+_WAVE_B_LAZY_UPWARD_IMPORTS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ('_non_assoc.py', 'algebrax.matrix.core'),
+        ('_non_assoc.py', 'algebrax.semiring.arithmetic'),
+        ('_semiring.py', 'algebrax.display'),
+        ('_semiring.py', 'algebrax.semiring._registry'),
+        ('_semiring.py', 'algebrax.semiring.arithmetic'),
+    }
+)
+
+_WAVE_B_MANUAL_PROTOCOL_ATTRS_FILES: frozenset[str] = frozenset({'_semiring.py'})
+
+_WAVE_B_POLLUTED_PROTOCOL_ATTRS: dict[str, frozenset[str]] = {
+    'Semiring': frozenset({'_repr_html_', '_repr_latex_', 'catalog', 'normalize', 'registry'}),
+}
+
+_WAVE_D_MUTABLE_STRUCTURE_INVARIANTS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ('CliffordAlgebra', 'p'),
+        ('CliffordAlgebra', 'q'),
+        ('CliffordAlgebra', 'r'),
+        ('GaloisField', 'irreduc_poly'),
+        ('GaloisField', 'p'),
+        ('KCollapsedSemiring', 'k'),
+        ('MonoidAlgebra', 'key_op'),
+        ('MonoidAlgebra', 'zero_key'),
+        ('MultivariatePolynomialAlgebra', 'field'),
+        ('MultivariatePolynomialAlgebra', 'n_vars'),
+        ('MultivariatePolynomialAlgebra', 'order'),
+        ('PathAlgebra', 'ideal'),
+        ('PathAlgebra', 'quiver'),
+        ('PolynomialAlgebra', 'key_op'),
+        ('PolynomialAlgebra', 'zero_key'),
+        ('QuotientRing', 'base_ring'),
+        ('QuotientRing', 'base_semiring'),
+        ('QuotientRing', 'ideal'),
+    }
+)
+
+
+def test_all_layer2_protocols_flat_composition() -> None:
+    """Meta-test 1 (EP-0005): 100% of reg.protocols() compose strictly from Has*/Law*/Protocol/Generic."""
+    import algebrax.registry as reg
+
+    non_flat: dict[str, list[str]] = {}
+    for name, proto in reg.protocols().items():
+        bad_bases = [
+            base.__name__
+            for base in proto.__bases__
+            if not (base.__name__.startswith(('Has', 'Law')) or base.__name__ in ('Protocol', 'Generic', 'object'))
+        ]
+        if bad_bases:
+            non_flat[name] = bad_bases
+
+    assert not non_flat, f'Layer-2 protocols violating flat composition: {non_flat}'
+
+
+def test_all_multisorted_protocols_parameter_ordering() -> None:
+    """Meta-test 2 (EP-0005): Every 2-sorted protocol using HasScale places HasScale first with R as first param."""
+    import algebrax.registry as reg
+    from algebrax.algebra import HasScale
+
+    bad_multisorted: dict[str, tuple[bool, tuple[str, ...]]] = {}
+    for name, proto in reg.protocols().items():
+        if HasScale in proto.__mro__:
+            first_is_scale = bool(proto.__bases__) and proto.__bases__[0] is HasScale
+            params = tuple(tp.__name__ for tp in getattr(proto, '__parameters__', ()))
+            if not first_is_scale or len(params) < 2 or params[0] != 'R':
+                bad_multisorted[name] = (first_is_scale, params)
+
+    assert not bad_multisorted, f'Multi-sorted protocols violating HasScale/(R, ...) ordering: {bad_multisorted}'
+
+
+def test_protocol_method_signature_assignability_and_positional_only() -> None:
+    """Meta-test 3 (EP-0005 / EP-0006): Layer-1 positional-only audit and registered method arity conformance."""
+    import inspect
+
+    import algebrax.registry as reg
+    from algebrax.algebra import _homomorphisms, _mixins
+    from algebrax.category import _mixins as cat_mixins
+
+    non_posonly: set[str] = set()
+    for mod in (_mixins, cat_mixins, _homomorphisms):
+        for name, obj in inspect.getmembers(mod, inspect.isclass):
+            if not getattr(obj, '_is_protocol', False):
+                continue
+            hom_protos = ('Homomorphism', 'GroupHom', 'RingHom', 'LinearMap', 'LieAlgebraHom')
+            if not (name.startswith('Has') or name in hom_protos):
+                continue
+            for mname, fn in obj.__dict__.items():
+                if mname.startswith('_') and mname != '__call__':
+                    continue
+                if inspect.isfunction(fn):
+                    sig = inspect.signature(fn)
+                    params = [p for pname, p in sig.parameters.items() if pname != 'self']
+                    if params and any(p.kind != inspect.Parameter.POSITIONAL_ONLY for p in params):
+                        non_posonly.add(f'{name}.{mname}')
+
+    assert non_posonly == _WAVE_B_NON_POSONLY_PROTOCOL_METHODS, (
+        'Non-positional-only Layer-1/Homomorphism methods drifted from Wave B allowlist.\n'
+        f'  New violations: {sorted(non_posonly - _WAVE_B_NON_POSONLY_PROTOCOL_METHODS)}\n'
+        f'  Fixed (remove from allowlist): {sorted(_WAVE_B_NON_POSONLY_PROTOCOL_METHODS - non_posonly)}'
+    )
+
+    arity_violations: list[tuple[str, str, str, int, int]] = []
+    for key, entry in reg.catalog().items():
+        cls = entry.product_type
+        for proto in entry.protocols:
+            for mname in reg._protocol_attrs(proto):
+                p_attr = getattr(proto, mname, None)
+                c_attr = getattr(cls, mname, None)
+                if inspect.isfunction(p_attr) and callable(c_attr):
+                    try:
+                        psig = inspect.signature(p_attr)
+                        csig = inspect.signature(c_attr)
+                    except (TypeError, ValueError):
+                        continue
+                    pos_kinds = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+                    p_req = sum(
+                        1
+                        for n, p in psig.parameters.items()
+                        if n != 'self' and p.default is inspect.Parameter.empty and p.kind in pos_kinds
+                    )
+                    c_req = sum(
+                        1
+                        for n, p in csig.parameters.items()
+                        if n != 'self' and p.default is inspect.Parameter.empty and p.kind in pos_kinds
+                    )
+                    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in csig.parameters.values())
+                    if not has_varargs and c_req > p_req:
+                        arity_violations.append((key, proto.__name__, mname, p_req, c_req))
+
+    assert not arity_violations, f'Registered structures requiring more args than their protocol: {arity_violations}'
+
+
+def test_layer2_protocol_purity_and_full_ast_import_dag() -> None:
+    """Meta-test 4 (EP-0001 / EP-0005): Full-AST upward import ban and Layer-2 protocol purity check."""
+    import algebrax.registry as reg
+
+    algebra_dir = Path(__file__).resolve().parents[2] / 'src' / 'algebrax' / 'algebra'
+    forbidden_prefixes = (
+        'algebrax.semiring',
+        'algebrax.matrix',
+        'algebrax.rep',
+        'algebrax.clifford',
+        'algebrax.display',
+        'algebrax.registry',
+        'algebrax.verification',
+    )
+
+    ast_upward: set[tuple[str, str]] = set()
+    manual_protocol_attrs: set[str] = set()
+    for py_file in sorted(algebra_dir.glob('*.py')):
+        tree = ast.parse(py_file.read_text(encoding='utf-8'), filename=str(py_file))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.startswith(forbidden_prefixes):
+                        ast_upward.add((py_file.name, alias.name))
+            elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(forbidden_prefixes):
+                ast_upward.add((py_file.name, node.module))
+            elif isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if (isinstance(target, ast.Attribute) and target.attr == '__protocol_attrs__') or (
+                        isinstance(target, ast.Name) and target.id == '__protocol_attrs__'
+                    ):
+                        manual_protocol_attrs.add(py_file.name)
+
+    assert ast_upward == _WAVE_B_LAZY_UPWARD_IMPORTS, (
+        'Full-AST upward imports from src/algebrax/algebra/ drifted from Wave B allowlist.\n'
+        f'  New violations: {sorted(ast_upward - _WAVE_B_LAZY_UPWARD_IMPORTS)}\n'
+        f'  Fixed (remove from allowlist): {sorted(_WAVE_B_LAZY_UPWARD_IMPORTS - ast_upward)}'
+    )
+    assert manual_protocol_attrs == _WAVE_B_MANUAL_PROTOCOL_ATTRS_FILES, (
+        'Manual __protocol_attrs__ monkey-patches drifted from Wave B allowlist.\n'
+        f'  Actual: {sorted(manual_protocol_attrs)}'
+    )
+
+    non_algebraic_attrs = ('_repr_html_', '_repr_latex_', 'catalog', 'normalize', 'registry', 'get')
+    polluted: dict[str, frozenset[str]] = {}
+    for name, proto in reg.protocols().items():
+        found = frozenset(attr for attr in non_algebraic_attrs if attr in proto.__dict__)
+        if found:
+            polluted[name] = found
+
+    assert polluted == _WAVE_B_POLLUTED_PROTOCOL_ATTRS, (
+        'Non-algebraic attributes on @runtime_checkable protocols drifted from Wave B allowlist.\n'
+        f'  Actual: {polluted}'
+    )
+
+
+def test_structure_invariant_attributes_are_read_only() -> None:
+    """Meta-test 8 (EP-0004): Constructor-validated structure invariants must be read-only properties."""
+    from algebrax.algebra import (
+        CommPolynomialAlgebra,
+        MonoidAlgebraSemiring,
+        PAdicField,
+        PolynomialModulusIdeal,
+    )
+
+    audited_structures: tuple[tuple[str, object, tuple[str, ...]], ...] = (
+        ('ModularField', ModularField(7), ('p',)),
+        ('GaloisField', GaloisField(2, [1, 1, 1]), ('p', 'irreduc_poly')),
+        ('PAdicField', PAdicField(5, 4), ('p', 'precision')),
+        ('PolynomialAlgebra', PolynomialAlgebra(StandardField(float)), ('coeff_semiring', 'key_op', 'zero_key')),
+        ('CommPolynomialAlgebra', CommPolynomialAlgebra(StandardField(float)), ('coeff_ring',)),
+        (
+            'MultivariatePolynomialAlgebra',
+            MultivariatePolynomialAlgebra(StandardField(float), 2),
+            ('coeff_semiring', 'field', 'n_vars', 'order'),
+        ),
+        ('MonoidAlgebraSemiring', MonoidAlgebraSemiring(StandardField(float)), ('coeff_semiring',)),
+        ('MonoidAlgebra', MonoidAlgebra(StandardField(float)), ('coeff_semiring', 'key_op', 'zero_key')),
+        ('CommMonoidAlgebra', CommMonoidAlgebra(StandardField(float)), ('coeff_ring',)),
+        (
+            'PolynomialModulusIdeal',
+            PolynomialModulusIdeal(ModularField(5), {0: 1, 2: 1}),
+            ('coeff_ring', 'modulus'),
+        ),
+        (
+            'QuotientRing',
+            QuotientRing(StandardField(int), IntegerModuloIdeal(6)),
+            ('base_ring', 'base_semiring', 'ideal'),
+        ),
+        ('CliffordAlgebra', CliffordAlgebra(2, 0, 0), ('p', 'q', 'r')),
+        ('PathAlgebra', PathAlgebra(dynkin_quiver('A', 2), StandardField(float)), ('quiver', 'ideal')),
+        ('KCollapsedSemiring', KCollapsedSemiring(3), ('k',)),
+    )
+
+    mutable_found: set[tuple[str, str]] = set()
+    for struct_name, inst, attrs in audited_structures:
+        for attr in attrs:
+            assert hasattr(inst, attr), f'{struct_name} is missing expected invariant attribute {attr!r}'
+            current_val = getattr(inst, attr)
+            try:
+                setattr(inst, attr, current_val)
+            except AttributeError:
+                continue
+            mutable_found.add((struct_name, attr))
+
+    assert mutable_found == _WAVE_D_MUTABLE_STRUCTURE_INVARIANTS, (
+        'Mutable structure invariant attributes drifted from Wave D allowlist.\n'
+        f'  New mutable regressions: {sorted(mutable_found - _WAVE_D_MUTABLE_STRUCTURE_INVARIANTS)}\n'
+        f'  Hardened (remove from allowlist): {sorted(_WAVE_D_MUTABLE_STRUCTURE_INVARIANTS - mutable_found)}'
+    )
+
