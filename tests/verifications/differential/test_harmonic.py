@@ -431,3 +431,189 @@ def test_hypothesis_differential_s3_peter_weyl_and_plancherel(
     for g in _S3_ELEMS:
         assert cmath.isclose(spec_conv.get(g, 0j), direct_conv.get(g, 0j), rel_tol=1e-8, abs_tol=1e-8)
 
+
+# =============================================================================
+# Algebraic Signal Processing, Exact NTT & Fast Boolean Möbius Differential Oracles
+# =============================================================================
+
+
+def test_differential_dct_idct_vs_scipy_fft() -> None:
+    """Verify ax.harmonic.dct and idct against scipy.fft.dct(type=2, norm='ortho') / idct."""
+    spfft = pytest.importorskip('scipy.fft')
+    rng = np.random.default_rng(231)
+
+    for n in (1, 4, 7, 8, 16):
+        arr = rng.standard_normal(n)
+        sig = {i: float(arr[i]) for i in range(n)}
+
+        ax_dct = ax.harmonic.dct(sig, n=n)
+        sp_dct = spfft.dct(arr, type=2, norm='ortho')
+        for k in range(n):
+            assert math.isclose(ax_dct.get(k, 0.0), float(sp_dct[k]), rel_tol=1e-10, abs_tol=1e-10)
+
+        ax_rec = ax.harmonic.idct(ax_dct, n=n)
+        sp_rec = spfft.idct(sp_dct, type=2, norm='ortho')
+        for j in range(n):
+            assert math.isclose(ax_rec.get(j, 0.0), float(sp_rec[j]), rel_tol=1e-10, abs_tol=1e-10)
+
+
+def test_differential_ntt_and_convolve_vs_sympy_and_naive() -> None:
+    """Verify cyclic & negacyclic NTT against sympy.discrete.transforms.ntt, sympy.Poly.rem, and O(n^2) convolution."""
+    sympy = pytest.importorskip('sympy')
+    from sympy.discrete.transforms import intt as sp_intt
+    from sympy.discrete.transforms import ntt as sp_ntt
+
+    # 1. Exact forward/inverse NTT match against sympy.discrete.transforms.ntt
+    p = 998244353
+    n = 8
+    g_sp = int(sympy.primitive_root(p))
+    omega_sp = pow(g_sp, (p - 1) // n, p)
+    seq = [123456789, 987654321, 0, 555555555, 42, 998244352, 777777777, 1]
+    sig = {i: v for i, v in enumerate(seq) if v != 0}
+
+    ax_spec = ax.harmonic.ntt(sig, n, p, omega=omega_sp)
+    sp_spec = [int(v) for v in sp_ntt(seq, prime=p)]
+    for k in range(n):
+        assert ax_spec.get(k, 0) == sp_spec[k]
+
+    ax_rec = ax.harmonic.intt(ax_spec, n, p, omega=omega_sp)
+    sp_rec = [int(v) for v in sp_intt(sp_spec, prime=p)]
+    for j in range(n):
+        assert ax_rec.get(j, 0) == sp_rec[j]
+
+    # 2. Cyclic & negacyclic ntt_convolve vs sympy.Poly.rem over GF(p) and naive O(n^2)
+    # Includes both radix-2 power-of-2 lengths and non-power-of-2 general fallback lengths
+    x = sympy.Symbol('x')
+    cases = [
+        (17, 4, (False, True)),
+        (7681, 16, (False, True)),
+        (998244353, 8, (False, True)),
+        (31, 3, (False, True)),
+        (31, 5, (False, True)),
+        (31, 6, (False,)),
+    ]
+    for prime, length, modes in cases:
+        a_list = [(i * 1000003 + 7) % prime for i in range(length)]
+        b_list = [(i * 999983 + 13) % prime for i in range(length)]
+        a_sp = {i: v for i, v in enumerate(a_list) if v != 0}
+        b_sp = {i: v for i, v in enumerate(b_list) if v != 0}
+
+        pa = sympy.Poly(list(reversed(a_list)), x, modulus=prime)
+        pb = sympy.Poly(list(reversed(b_list)), x, modulus=prime)
+        prod_poly = pa * pb
+
+        for negacyclic in modes:
+            ax_conv = ax.harmonic.ntt_convolve(a_sp, b_sp, length, prime, negacyclic=negacyclic)
+
+            mod_poly = sympy.Poly(x**length + (1 if negacyclic else -1), x, modulus=prime)
+            rem_poly = prod_poly.rem(mod_poly)
+            sp_conv = {
+                deg: int(coeff) % prime
+                for (deg,), coeff in rem_poly.terms()
+                if int(coeff) % prime != 0
+            }
+            assert ax_conv == sp_conv
+
+            # Naive O(n^2) modular reference
+            naive = [0] * length
+            for i, ai in enumerate(a_list):
+                for j, bj in enumerate(b_list):
+                    idx = i + j
+                    if idx < length:
+                        naive[idx] = (naive[idx] + ai * bj) % prime
+                    elif negacyclic:
+                        naive[idx - length] = (naive[idx - length] - ai * bj) % prime
+                    else:
+                        naive[idx - length] = (naive[idx - length] + ai * bj) % prime
+            naive_dict = {k: v for k, v in enumerate(naive) if v != 0}
+            assert ax_conv == naive_dict
+
+
+def test_differential_fast_boolean_mobius_vs_power_set_lattice() -> None:
+    """Verify fast_zeta_transform, fast_mobius_transform, and lattice convolutions vs power_set_lattice."""
+    for n_bits in (2, 3, 4):
+        lat = ax.lattice.power_set_lattice(range(n_bits))
+
+        def to_set(mask: int) -> frozenset[int]:
+            return frozenset(i for i in range(n_bits) if (mask >> i) & 1)
+
+        def to_mask(subset: frozenset[int]) -> int:
+            m = 0
+            for i in subset:
+                m |= 1 << i
+            return m
+
+        f_mask = {m: (m * 7 - 5) for m in range(1 << n_bits) if (m % 3) != 1}
+        g_mask = {m: (m * 3 + 2) for m in range(1 << n_bits) if (m % 2) == 0}
+        f_set = {to_set(m): v for m, v in f_mask.items() if v != 0}
+        g_set = {to_set(m): v for m, v in g_mask.items() if v != 0}
+
+        # Downward FZT / FMT vs FinitePoset.zeta_transform / mobius_transform
+        z_fast = ax.harmonic.fast_zeta_transform(f_mask, n_bits, direction='down')
+        z_poset = {to_mask(k): v for k, v in lat.zeta_transform(f_set).items()}
+        assert z_fast == z_poset
+
+        m_fast = ax.harmonic.fast_mobius_transform(z_fast, n_bits, direction='down')
+        m_poset = {to_mask(k): v for k, v in lat.mobius_transform(lat.zeta_transform(f_set)).items()}
+        assert m_fast == m_poset
+
+        # Upward FZT / FMT vs dual poset transforms
+        dual = lat.dual()
+        z_up_fast = ax.harmonic.fast_zeta_transform(f_mask, n_bits, direction='up')
+        z_up_dual = dual.zeta_transform(f_set)
+        z_up_poset = {to_mask(k): v for k, v in z_up_dual.items()}
+        assert z_up_fast == z_up_poset
+
+        m_up_fast = ax.harmonic.fast_mobius_transform(z_up_fast, n_bits, direction='up')
+        m_up_poset = {to_mask(k): v for k, v in dual.mobius_transform(z_up_dual).items()}
+        assert m_up_fast == m_up_poset
+
+        # Join and meet convolutions vs FiniteLattice.join_convolve / meet_convolve
+        join_fast = ax.harmonic.lattice_join_convolve(f_mask, g_mask, n_bits)
+        join_lat = {to_mask(k): v for k, v in lat.join_convolve(f_set, g_set).items()}
+        assert join_fast == join_lat
+
+        meet_fast = ax.harmonic.lattice_meet_convolve(f_mask, g_mask, n_bits)
+        meet_lat = {to_mask(k): v for k, v in lat.meet_convolve(f_set, g_set).items()}
+        assert meet_fast == meet_lat
+
+
+def test_differential_algebraic_signal_model_companion_vs_stickelberger() -> None:
+    """Verify AlgebraicSignalModel.shift_matrix() matches stickelberger.companion_matrix(to_affine_variety(), 0)."""
+    from fractions import Fraction
+
+    q_field = ax.algebra.StandardField(Fraction)
+    poly_q = ax.algebra.CommPolynomialAlgebra(q_field)
+
+    moduli = [
+        {4: Fraction(1), 0: Fraction(-1)},  # cyclic x^4 - 1
+        {4: Fraction(1), 0: Fraction(1)},   # negacyclic x^4 + 1
+        {4: Fraction(8), 2: Fraction(-8), 0: Fraction(1)},  # Chebyshev T_4(x)
+        {3: Fraction(2), 2: Fraction(-5), 1: Fraction(3), 0: Fraction(-7)},  # general non-monic
+    ]
+    for mod in moduli:
+        model = ax.harmonic.AlgebraicSignalModel(poly_q, mod)
+        var = model.to_affine_variety()
+        stick_mx = ax.variety.companion_matrix(var, 0)
+        assert model.shift_matrix() == stick_mx
+
+
+@given(sig_list=st.lists(small_float_st, min_size=8, max_size=8))
+@settings(max_examples=20)
+def test_hypothesis_differential_dct_vs_scipy(sig_list: list[float]) -> None:
+    """Property-test ax.harmonic.dct and idct against scipy.fft.dct/idct(type=2, norm='ortho')."""
+    spfft = pytest.importorskip('scipy.fft')
+    arr = np.array(sig_list, dtype=np.float64)
+    sig_sp = {i: float(arr[i]) for i in range(8) if abs(arr[i]) > 1e-12}
+
+    ax_dct = ax.harmonic.dct(sig_sp, n=8)
+    sp_dct = spfft.dct(arr, type=2, norm='ortho')
+    for k in range(8):
+        assert math.isclose(ax_dct.get(k, 0.0), float(sp_dct[k]), rel_tol=1e-8, abs_tol=1e-8)
+
+    ax_idct = ax.harmonic.idct(ax_dct, n=8)
+    sp_idct = spfft.idct(sp_dct, type=2, norm='ortho')
+    for j in range(8):
+        assert math.isclose(ax_idct.get(j, 0.0), float(sp_idct[j]), rel_tol=1e-8, abs_tol=1e-8)
+
+

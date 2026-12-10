@@ -83,6 +83,7 @@ EXPLICIT_EXCLUSIONS: frozenset[str] = frozenset(
         'IntegerModuloIdeal',
         'KernelIdeal',
         'NilpotentIdeal',
+        'PolynomialModulusIdeal',
         'PolynomialTruncationIdeal',
         'SubspaceLieIdeal',
         # 1-Cells (Morphisms, Functors, Representations, Sheaves, Adjunctions & Operators)
