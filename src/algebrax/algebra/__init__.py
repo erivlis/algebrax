@@ -71,6 +71,7 @@ from algebrax.algebra._ideals import (
     LeftIdeal,
     LieIdeal,
     NilpotentIdeal,
+    PolynomialModulusIdeal,
     PolynomialTruncationIdeal,
     PrincipalIdeal,
     RightIdeal,
@@ -201,6 +202,7 @@ from algebrax.algebra._padic import (
     PAdicField,
 )
 from algebrax.algebra._polynomial import (
+    CommPolynomialAlgebra,
     Monomial,
     MonomialOrder,
     MultivariatePolynomialAlgebra,
@@ -258,6 +260,7 @@ __all__ = [
     'CommGroupWithZero',
     'CommMonoid',
     'CommMonoidAlgebra',
+    'CommPolynomialAlgebra',
     'CommQuotientRing',
     'CommRing',
     'CommSemiring',
@@ -380,6 +383,7 @@ __all__ = [
     'PAdicField',
     'PoissonAlgebra',
     'PolynomialAlgebra',
+    'PolynomialModulusIdeal',
     'PolynomialTruncationIdeal',
     'PrincipalIdeal',
     'Quantale',

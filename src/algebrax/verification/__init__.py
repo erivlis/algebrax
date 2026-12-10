@@ -8,7 +8,8 @@ Provides property-based axiom and invariant verifiers across the full AlgebraX h
 - Affine algebraic varieties, Stickelberger companion matrices, polynomial morphisms, and coordinate Hopf algebras
 - Categories, functors, sheaves, fiber bundles, Chern classes, CCCs, groupoids, Langlands & p-adics
 - Finite group, induced, Lie, invariant, quantum group, braid, and quiver representations
-- Harmonic analysis, representation unitarity, and non-Abelian Peter-Weyl / Plancherel duality laws
+- Harmonic analysis, representation unitarity, non-Abelian Peter-Weyl / Plancherel duality,
+  exact finite-field NTT, algebraic signal models, and Boolean-lattice Möbius laws
 """
 
 from algebrax.verification._common import (
@@ -18,6 +19,9 @@ from algebrax.verification._groebner import (
     verify_groebner_basis_laws,
 )
 from algebrax.verification._harmonic import (
+    verify_algebraic_signal_laws,
+    verify_boolean_mobius_laws,
+    verify_ntt_laws,
     verify_peter_weyl_laws,
     verify_representation_unitarity,
 )
@@ -204,6 +208,7 @@ __all__ = [
     'verify_add_semigroup_laws',
     'verify_affine_variety_laws',
     'verify_algebra_laws',
+    'verify_algebraic_signal_laws',
     'verify_alternative_laws',
     'verify_alternative_quantale_laws',
     'verify_antipode_axiom',
@@ -213,6 +218,7 @@ __all__ = [
     'verify_bialgebra_laws',
     'verify_birkhoff_duality',
     'verify_boolean_algebra_laws',
+    'verify_boolean_mobius_laws',
     'verify_bounded_lattice_laws',
     'verify_burnside_dimension_formula',
     'verify_cartan_duality',
@@ -287,6 +293,7 @@ __all__ = [
     'verify_non_assoc_quantale_laws',
     'verify_non_assoc_ring_laws',
     'verify_normed_space_laws',
+    'verify_ntt_laws',
     'verify_ortholattice_laws',
     'verify_orthomodular_laws',
     'verify_padic_ultrametric_inequality',

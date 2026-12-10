@@ -30,6 +30,7 @@ from algebrax.algebra import (
     groebner_basis,
     monomial_add,
 )
+from algebrax.algebra._number_theory import int_divisors as _int_divisors
 from algebrax.typing import SparseMatrix
 from algebrax.variety.affine import AffineVariety
 
@@ -103,99 +104,6 @@ def companion_matrix(
 # =============================================================================
 # Pure-Python Exact Rational & Quadratic Root Solvers (Zero-Dependency Fallback)
 # =============================================================================
-
-
-def _is_probable_prime(n: int) -> bool:
-    """Deterministic Miller-Rabin primality test for 64-bit integers (and strong check beyond)."""
-    if n < 2:
-        return False
-    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
-        if n == p:
-            return True
-        if n % p == 0:
-            return False
-    d = n - 1
-    s = 0
-    while d % 2 == 0:
-        d //= 2
-        s += 1
-    for a in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
-        if a >= n:
-            continue
-        x = pow(a, d, n)
-        if x == 1 or x == n - 1:
-            continue
-        for _ in range(s - 1):
-            x = (x * x) % n
-            if x == n - 1:
-                break
-        else:
-            return False
-    return True
-
-
-def _pollard_rho(n: int) -> int:
-    """Return a non-trivial factor of composite odd integer n using Pollard's rho."""
-    if n % 2 == 0:
-        return 2
-    for c in range(1, 64):
-        x = 2
-        y = 2
-        d = 1
-        while d == 1:
-            x = (x * x + c) % n
-            y = (y * y + c) % n
-            y = (y * y + c) % n
-            d = math.gcd(abs(x - y), n)
-        if 1 < d < n:
-            return d
-    # Fallback trial division if rho stalls
-    limit = math.isqrt(n)
-    for d in range(3, limit + 1, 2):
-        if n % d == 0:
-            return d
-    return n
-
-
-def _prime_factorization(n: int) -> dict[int, int]:
-    """Return prime factorization {p: exponent} of positive integer n."""
-    factors: dict[int, int] = {}
-    if n <= 1:
-        return factors
-    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
-        while n % p == 0:
-            factors[p] = factors.get(p, 0) + 1
-            n //= p
-    stack = [n] if n > 1 else []
-    while stack:
-        cur = stack.pop()
-        if cur == 1:
-            continue
-        if _is_probable_prime(cur):
-            factors[cur] = factors.get(cur, 0) + 1
-            continue
-        d = _pollard_rho(cur)
-        stack.append(d)
-        stack.append(cur // d)
-    return factors
-
-
-def _int_divisors(n: int) -> list[int]:
-    """Return all positive divisors of a positive integer n via prime factorization."""
-    n = abs(n)
-    if n == 0:
-        return [1]
-    divisors = [1]
-    for p, exp in _prime_factorization(n).items():
-        next_divs: list[int] = []
-        p_pow = 1
-        for _ in range(exp + 1):
-            for d in divisors:
-                next_divs.append(d * p_pow)
-            p_pow *= p
-        divisors = next_divs
-    divisors.sort()
-    return divisors
 
 
 def _univariate_rational_roots(poly: dict[int, Fraction]) -> list[Fraction]:

@@ -614,6 +614,15 @@ def _ex_comm_monoid_algebra() -> Any:
     return CommMonoidAlgebra(StandardField(float))
 
 
+def _ex_comm_poly_algebra() -> Any:
+    from fractions import Fraction
+
+    from algebrax.algebra._field import StandardField
+    from algebrax.algebra._polynomial import CommPolynomialAlgebra
+
+    return CommPolynomialAlgebra(StandardField(Fraction))
+
+
 def _ex_quot_monoid_algebra() -> Any:
     from algebrax.algebra._field import StandardField
     from algebrax.algebra._ideals import PolynomialTruncationIdeal
@@ -967,7 +976,11 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
         SymmetricMatrixJordanAlgebra,
     )
     from algebrax.algebra._padic import PAdicField
-    from algebrax.algebra._polynomial import MultivariatePolynomialAlgebra, PolynomialAlgebra
+    from algebrax.algebra._polynomial import (
+        CommPolynomialAlgebra,
+        MultivariatePolynomialAlgebra,
+        PolynomialAlgebra,
+    )
     from algebrax.algebra._quotient import (
         CommQuotientRing,
         QuotientAlgebra,
@@ -1396,6 +1409,13 @@ def _build_catalog() -> Mapping[str, StructureEntry]:
             kind='algebra',
             domain='algebraic',
             example=_ex_comm_monoid_algebra,
+        ),
+        _make_entry(
+            'CommPolynomialAlgebra',
+            CommPolynomialAlgebra,
+            kind='algebra',
+            domain='algebraic',
+            example=_ex_comm_poly_algebra,
         ),
         _make_entry(
             'QuotientMonoidAlgebra',

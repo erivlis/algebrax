@@ -22,6 +22,12 @@ from algebrax.algebra._mixins import (
     LawCommutative,
 )
 from algebrax.algebra._monoid_algebra import QuotientMonoidAlgebraSemiring
+from algebrax.algebra._number_theory import (
+    is_probable_prime as _is_prime,
+)
+from algebrax.algebra._number_theory import (
+    prime_factorization as _prime_factorization,
+)
 
 V = TypeVar('V')
 
@@ -137,23 +143,6 @@ RealField = Field[float]
 ComplexField = Field[complex]
 
 
-def _is_prime(n: int) -> bool:
-    """Return True iff n is a prime integer >= 2 (rejecting bools)."""
-    if isinstance(n, bool) or not isinstance(n, int) or n < 2:
-        return False
-    if n in (2, 3):
-        return True
-    if n % 2 == 0 or n % 3 == 0:
-        return False
-    limit = math.isqrt(n)
-    d = 5
-    while d <= limit:
-        if n % d == 0 or n % (d + 2) == 0:
-            return False
-        d += 6
-    return True
-
-
 class ModularField(Field[int]):
     r"""Finite Galois field $\mathbb{F}_p = \mathbb{Z}/p\mathbb{Z}$ for prime $p$.
 
@@ -168,6 +157,13 @@ class ModularField(Field[int]):
         if not _is_prime(p):
             raise ValueError(f'Field characteristic must be a prime >= 2, got {p!r}.')
         self._p = p
+        self._primitive_root_cache: int | None = None
+        self._pm1_factors_cache: tuple[int, ...] | None = None
+
+    def _pm1_prime_factors(self) -> tuple[int, ...]:
+        if self._pm1_factors_cache is None:
+            self._pm1_factors_cache = tuple(_prime_factorization(self._p - 1).keys())
+        return self._pm1_factors_cache
 
     @property
     def p(self) -> int:
@@ -210,6 +206,47 @@ class ModularField(Field[int]):
 
     def nsum(self, a: int, n: int) -> int:
         return (a * n) % self._p
+
+    def primitive_root(self) -> int:
+        r"""Return the smallest generator $g$ of the cyclic unit group $\mathbb{F}_p^\times$."""
+        if self._primitive_root_cache is not None:
+            return self._primitive_root_cache
+        if self._p == 2:
+            self._primitive_root_cache = 1
+            return 1
+        phi = self._p - 1
+        factors = self._pm1_prime_factors()
+        for g in range(2, self._p):
+            if all(pow(g, phi // q, self._p) != 1 for q in factors):
+                self._primitive_root_cache = g
+                return g
+        raise RuntimeError(f'Failed to find primitive root modulo {self._p}.')  # pragma: no cover
+
+    def multiplicative_order(self, a: int) -> int:
+        r"""Return the exact multiplicative order $\operatorname{ord}_p(a)$ in $\mathbb{F}_p^\times$."""
+        if isinstance(a, bool) or not isinstance(a, int):
+            raise TypeError(f'Element must be an int, got {type(a).__name__}.')
+        a_mod = a % self._p
+        if a_mod == 0:
+            raise ZeroDivisionError('Zero has no multiplicative order in a finite field.')
+        order = self._p - 1
+        for q in self._pm1_prime_factors():
+            while order % q == 0 and pow(a_mod, order // q, self._p) == 1:
+                order //= q
+        return order
+
+    def nth_root_of_unity(self, n: int) -> int:
+        r"""Return a primitive $n$-th root of unity $\omega \in \mathbb{F}_p^\times$ (requires $n \mid (p - 1)$)."""
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise TypeError(f'Order n must be an int, got {type(n).__name__}.')
+        if n < 1:
+            raise ValueError(f'Root order n must be >= 1, got {n}.')
+        phi = self._p - 1
+        if phi % n != 0:
+            raise ValueError(
+                f'No primitive {n}-th root of unity exists in F_{self._p}: {n} does not divide p - 1 = {phi}.'
+            )
+        return pow(self.primitive_root(), phi // n, self._p)
 
 
 def _gf_poly_mod(
@@ -361,22 +398,6 @@ def _gf_poly_gcd(a: list[int], b: list[int], p: int) -> list[int]:
     return [(c * inv_lc) % p for c in r0]
 
 
-def _distinct_prime_factors(n: int) -> list[int]:
-    """Return the distinct prime divisors of positive integer n."""
-    factors: list[int] = []
-    d = 2
-    rem = n
-    while d * d <= rem:
-        if rem % d == 0:
-            factors.append(d)
-            while rem % d == 0:
-                rem //= d
-        d += 1 if d == 2 else 2
-    if rem > 1:
-        factors.append(rem)
-    return factors
-
-
 def _is_irreducible_fp(monic_poly: tuple[int, ...], p: int) -> bool:
     """Rabin's irreducibility test for a monic polynomial over F_p."""
     n = len(monic_poly) - 1
@@ -385,7 +406,7 @@ def _is_irreducible_fp(monic_poly: tuple[int, ...], p: int) -> bool:
     if n == 1:
         return True
     f = list(monic_poly)
-    check_exps = {n // q for q in _distinct_prime_factors(n)}
+    check_exps = {n // q for q in _prime_factorization(n)}
     h = [0, 1]  # x mod f
     for k in range(1, n + 1):
         h = _gf_poly_pow_mod(h, p, f, p)  # h = x^(p^k) mod f

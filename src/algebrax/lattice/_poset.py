@@ -561,14 +561,17 @@ class FinitePoset(Generic[T]):
             return {elems[j]: acc_map[j] for j in sorted(acc_map) if acc_map[j] != 0}
 
         acc_ring: dict[int, V] = {}
+        add_fn = ring.add
+        zero = ring.zero
         for i, val in entries:
-            if _is_ring_zero(ring, val):
+            canon = add_fn(zero, val)
+            if _is_ring_zero(ring, canon):
                 continue
             rem = up[i]
             while rem:
                 lsb = rem & -rem
                 j = lsb.bit_length() - 1
-                acc_ring[j] = val if j not in acc_ring else ring.add(acc_ring[j], val)
+                acc_ring[j] = canon if j not in acc_ring else add_fn(acc_ring[j], canon)
                 rem ^= lsb
         return {elems[j]: acc_ring[j] for j in sorted(acc_ring) if not _is_ring_zero(ring, acc_ring[j])}
 
@@ -589,6 +592,8 @@ class FinitePoset(Generic[T]):
             Sparse dictionary recovering non-zero $f(y)$.
         """
         entries = [(self._require_index(x), val) for x, val in spectrum.items()]
+        if not entries:
+            return {}
         elems = self._elements
         outgoing = self._mobius_outgoing()
 
@@ -609,12 +614,15 @@ class FinitePoset(Generic[T]):
             return {elems[j]: acc_map[j] for j in sorted(acc_map) if acc_map[j] != 0}
 
         acc_ring: dict[int, V] = {}
+        add_fn = ring.add
+        zero = ring.zero
         for i, val in entries:
-            if _is_ring_zero(ring, val):
+            canon = add_fn(zero, val)
+            if _is_ring_zero(ring, canon):
                 continue
             for j, coeff in outgoing[i]:
-                term_r = _ring_int_scale(ring, val, coeff)
-                acc_ring[j] = term_r if j not in acc_ring else ring.add(acc_ring[j], term_r)
+                term_r = _ring_int_scale(ring, canon, coeff)
+                acc_ring[j] = term_r if j not in acc_ring else add_fn(acc_ring[j], term_r)
         return {elems[j]: acc_ring[j] for j in sorted(acc_ring) if not _is_ring_zero(ring, acc_ring[j])}
 
     def _repr_latex_(self) -> str:

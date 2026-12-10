@@ -960,7 +960,7 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
         SymmetricMatrixJordanAlgebra,
     )
     from algebrax.algebra._padic import PAdicField
-    from algebrax.algebra._polynomial import PolynomialAlgebra
+    from algebrax.algebra._polynomial import CommPolynomialAlgebra, PolynomialAlgebra
     from algebrax.algebra._quotient import CommQuotientRing, QuotientRing, QuotientSemiring
     from algebrax.analysis.normed import EuclideanSpace
     from algebrax.clifford import CliffordAlgebra, GeneralizedCliffordAlgebra, QuantumCliffordAlgebra
@@ -1150,6 +1150,12 @@ def _fixture_builders() -> Mapping[str, Callable[[], StructureFixture]]:
             ({}, {0: 1.0}, {1: 2.0}, {0: 1.0, 1: -1.0}),
             scalars=StandardField(float),
             scalar_samples=(0.0, 1.0, -2.0, 0.5),
+        ),
+        'CommPolynomialAlgebra': lambda: StructureFixture(
+            CommPolynomialAlgebra(StandardField(Fraction)),
+            ({}, {0: Fraction(1)}, {1: Fraction(2)}, {0: Fraction(1), 1: Fraction(-1), 2: Fraction(3, 2)}),
+            scalars=StandardField(Fraction),
+            scalar_samples=(Fraction(0), Fraction(1), Fraction(-2), Fraction(1, 2)),
         ),
         'QuotientMonoidAlgebra': lambda: StructureFixture(
             QuotientMonoidAlgebra(StandardField(float), ideal=PolynomialTruncationIdeal(3)),

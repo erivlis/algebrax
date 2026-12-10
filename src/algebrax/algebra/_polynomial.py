@@ -17,7 +17,7 @@ from typing import Any, Generic, Literal, TypeVar
 
 from algebrax.algebra._field import Field, ModularField
 from algebrax.algebra._mixins import HasDerivation
-from algebrax.algebra._monoid_algebra import MonoidAlgebra
+from algebrax.algebra._monoid_algebra import CommMonoidAlgebra, MonoidAlgebra
 from algebrax.algebra._ring import CommRing
 from algebrax.algebra._semiring import Semiring
 
@@ -262,6 +262,36 @@ class PolynomialAlgebra(MonoidAlgebra[int, T]):
 
     def __init__(self, coeff_semiring: Semiring[T]):
         super().__init__(coeff_semiring, key_op=operator.add, zero_key=0)
+
+
+class CommPolynomialAlgebra(CommMonoidAlgebra[int, V]):
+    r"""Commutative univariate polynomial ring $R[x]$ over a commutative ring $R$.
+
+    Algebraic Signature:
+        $\langle R, R[x], \cdot_s, \emptyset, +, -, \{0: 1_R\}, \cdot \rangle$ with $a \cdot b = b \cdot a$
+
+    Carrier:
+        `dict[int, V]` (Sparse mapping from degree $k \in \mathbb{N}_0$ to non-zero coefficient $c_k \in R$).
+
+    Operations:
+        - Addition ($+$): Degree-wise coefficient addition in $R$.
+        - Multiplication ($\cdot$): Commutative Cauchy polynomial product $(a \cdot b)_k = \sum_{j=0}^k a_j b_{k-j}$.
+        - Negation ($-a$) / Subtraction ($a - b$): Degree-wise coefficient negation and difference in $R$.
+        - Scalar Multiplication ($r \cdot_s p$): Scaling polynomial coefficients by $r \in R$.
+        - Zero Element ($\mathbb{0}$): `{}` (empty mapping).
+        - One Element ($\mathbb{1}$): `{0: 1_R}` ($x^0 = 1$).
+
+    Properties:
+        Validates that `coeff_ring` satisfies `CommRing`, nominally witnessing `CommRing`,
+        `Ring`, `Algebra`, `Module`, and `Semiring` for sound use inside `CommQuotientRing`.
+
+    Applications:
+        Algebraic signal processing shift rings $k[x]/\langle P(x) \rangle$, cyclic/negacyclic
+        NTT polynomial rings $\mathbb{F}_p[x]/\langle x^n \mp 1 \rangle$, and Chebyshev boundary models.
+    """
+
+    def __init__(self, coeff_ring: CommRing[V]) -> None:
+        super().__init__(coeff_ring, key_op=operator.add, zero_key=0)
 
 
 # =============================================================================
@@ -614,6 +644,7 @@ class MultivariatePolynomialAlgebra(
 
 
 __all__ = [
+    'CommPolynomialAlgebra',
     'Monomial',
     'MonomialOrder',
     'MultivariatePolynomialAlgebra',

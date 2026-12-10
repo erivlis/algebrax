@@ -12,13 +12,15 @@ from __future__ import annotations
 
 import cmath
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Generic, Protocol, TypeVar, runtime_checkable
 
+from algebrax.algebra._field import Field
 from algebrax.algebra._groebner import GroebnerMethod, groebner_basis
 from algebrax.algebra._homomorphisms import Homomorphism
 from algebrax.algebra._mixins import HasBasis, HasContains, HasGenerator, HasReduce, HasZero
-from algebrax.algebra._polynomial import MultivariatePolynomialAlgebra, SparseMPoly
+from algebrax.algebra._polynomial import CommPolynomialAlgebra, MultivariatePolynomialAlgebra, SparseMPoly
+from algebrax.converters import make_zero_predicate
 
 V = TypeVar('V')
 Dom = TypeVar('Dom')
@@ -214,6 +216,174 @@ class PolynomialTruncationIdeal(PrincipalIdeal[dict[int, T]], Generic[T]):
         return self.contains(poly)
 
 
+def _validate_poly_degree_map(
+    poly: Mapping[int, V],
+    coeff_ring: Any,
+    is_zero: Callable[[V], bool],
+) -> dict[int, V]:
+    """Validate Mapping[int, V] degrees, reject bool/non-finite values, canonicalize in coeff_ring, and prune zeros."""
+    if not isinstance(poly, Mapping):
+        raise TypeError(f'Polynomial must be a Mapping[int, V], got {type(poly).__name__}.')
+    add_fn = coeff_ring.add
+    zero = coeff_ring.zero
+    cleaned: dict[int, V] = {}
+    for deg, coeff in poly.items():
+        if isinstance(deg, bool) or not isinstance(deg, int):
+            raise TypeError(f'Polynomial degree must be a non-negative int, got {deg!r}.')
+        if deg < 0:
+            raise ValueError(f'Polynomial degree must be non-negative, got {deg}.')
+        if isinstance(coeff, bool):
+            raise TypeError(f'Polynomial coefficient must be a ring element, not bool ({coeff!r}).')
+        if isinstance(coeff, float) and not math.isfinite(coeff):
+            raise ValueError(f'Polynomial coefficient at degree {deg} must be finite, got {coeff!r}.')
+        if isinstance(coeff, complex) and not (math.isfinite(coeff.real) and math.isfinite(coeff.imag)):
+            raise ValueError(f'Polynomial coefficient at degree {deg} must be finite, got {coeff!r}.')
+        canon = add_fn(zero, coeff)
+        if isinstance(canon, float) and not math.isfinite(canon):
+            raise ValueError(f'Canonicalized coefficient at degree {deg} is non-finite: {canon!r}.')
+        if isinstance(canon, complex) and not (math.isfinite(canon.real) and math.isfinite(canon.imag)):
+            raise ValueError(f'Canonicalized coefficient at degree {deg} is non-finite: {canon!r}.')
+        if not is_zero(canon):
+            cleaned[deg] = canon
+    return cleaned
+
+
+class PolynomialModulusIdeal(PrincipalIdeal[dict[int, V]], Generic[V]):
+    r"""Principal polynomial ideal $\langle P(x) \rangle \triangleleft R[x]$ reducing modulo a non-zero $P(x)$.
+
+    Algebraic Signature:
+        $\langle P(x) \rangle = \{ Q(x) \cdot P(x) \mid Q(x) \in R[x] \} \triangleleft R[x]$
+
+    Generalizes `PolynomialTruncationIdeal` from monomials $x^d$ to arbitrary shift polynomials
+    ($x^N - 1$, $x^N + 1$, Chebyshev $T_N(x)$, cyclotomic $\Phi_n(x)$).
+
+    Requires `ring.coeff_semiring` to be a `Field` when $P(x)$ has a general leading coefficient, or
+    a `CommRing` when the leading coefficient of $P(x)$ is $\pm 1_R$. Rejects empty/zero moduli,
+    non-`Mapping` inputs, `bool`/non-finite coefficients, and negative/bool degree keys. Canonicalizes
+    every coefficient in `ring.coeff_semiring` and uses `make_zero_predicate(ring.coeff_semiring)` for
+    exact/tolerant pruning.
+    """
+
+    def __init__(self, ring: CommPolynomialAlgebra[V], modulus: Mapping[int, V]) -> None:
+        if not isinstance(ring, CommPolynomialAlgebra):
+            raise TypeError(
+                f'PolynomialModulusIdeal requires a CommPolynomialAlgebra, got {type(ring).__name__}.'
+            )
+        coeff_ring = ring.coeff_semiring
+        is_zero = make_zero_predicate(coeff_ring)
+        cleaned = _validate_poly_degree_map(modulus, coeff_ring, is_zero)
+        if not cleaned:
+            raise ValueError('Modulus polynomial must be non-zero.')
+
+        deg = max(cleaned.keys())
+        lc = cleaned[deg]
+        is_field = isinstance(coeff_ring, Field)
+        inv_lc: V | None = None
+        if is_field:
+            inv_lc = coeff_ring.inv(lc)
+        else:
+            diff_from_one = coeff_ring.sub(lc, coeff_ring.one)  # type: ignore[attr-defined]
+            if is_zero(diff_from_one):
+                inv_lc = None
+            else:
+                neg_one = coeff_ring.neg(coeff_ring.one)  # type: ignore[attr-defined]
+                diff_from_neg_one = coeff_ring.sub(lc, neg_one)  # type: ignore[attr-defined]
+                if is_zero(diff_from_neg_one):
+                    inv_lc = neg_one
+                else:
+                    raise TypeError(
+                        'Non-monic PolynomialModulusIdeal requires a Field coefficient ring; '
+                        f'got {type(coeff_ring).__name__} with leading coefficient {lc!r}.'
+                    )
+
+        self.ring: CommPolynomialAlgebra[V] = ring
+        self._coeff_ring: Any = coeff_ring
+        self._is_zero: Callable[[V], bool] = is_zero
+        self._modulus: dict[int, V] = cleaned
+        self._degree: int = deg
+        self._inv_lc: V | None = inv_lc
+        self._tail_items: tuple[tuple[int, V], ...] = tuple(
+            (d, c) for d, c in cleaned.items() if d != deg
+        )
+
+    @property
+    def generator(self) -> dict[int, V]:
+        """Return a defensive copy of the principal generator polynomial $P(x)$."""
+        return dict(self._modulus)
+
+    @property
+    def modulus(self) -> dict[int, V]:
+        """Return a defensive copy of the modulus polynomial $P(x)$."""
+        return dict(self._modulus)
+
+    @property
+    def degree(self) -> int:
+        r"""Return $\deg P(x) \ge 0$."""
+        return self._degree
+
+    def reduce(self, element: dict[int, V]) -> dict[int, V]:
+        r"""Compute canonical remainder $f(x) \bmod P(x)$ with $\deg(\text{rem}) < \deg(P)$."""
+        cring = self._coeff_ring
+        is_zero = self._is_zero
+        rem = _validate_poly_degree_map(element, cring, is_zero)
+        deg_p = self._degree
+        if not rem or deg_p == 0:
+            return {}
+
+        inv_lc = self._inv_lc
+        tail_items = self._tail_items
+        zero = cring.zero
+        sub_fn = cring.sub
+        mul_fn = cring.mul
+
+        while rem:
+            deg_r = max(rem.keys())
+            if deg_r < deg_p:
+                break
+            shift = deg_r - deg_p
+            lead = rem[deg_r]
+            factor = mul_fn(lead, inv_lc) if inv_lc is not None else lead
+            # Explicitly drop the cancelled leading term to guarantee termination even on float rings
+            del rem[deg_r]
+            for d, c in tail_items:
+                target = d + shift
+                updated = sub_fn(rem.get(target, zero), mul_fn(factor, c))
+                if is_zero(updated):
+                    rem.pop(target, None)
+                else:
+                    rem[target] = updated
+        return rem
+
+    def contains(self, element: dict[int, V]) -> bool:
+        r"""Test ideal membership $f \in \langle P(x) \rangle \iff f \bmod P = 0$."""
+        return len(self.reduce(element)) == 0
+
+    def __contains__(self, element: dict[int, V]) -> bool:
+        return self.contains(element)
+
+    def _repr_latex_(self) -> str:
+        """Return LaTeX representation of the principal polynomial ideal."""
+        from numbers import Real
+
+        parts: list[str] = []
+        for idx, deg in enumerate(sorted(self._modulus.keys(), reverse=True)):
+            coeff: Any = self._modulus[deg]
+            is_real = isinstance(coeff, Real) and not isinstance(coeff, bool)
+            is_neg = is_real and coeff < 0
+            abs_c = -coeff if is_neg else coeff
+            if deg == 0:
+                mag = f'{abs_c}'
+            else:
+                var = 'x' if deg == 1 else f'x^{{{deg}}}'
+                is_one = is_real and abs_c == 1
+                mag = var if is_one else f'{abs_c}{var}'
+            if idx == 0:
+                parts.append(f'-{mag}' if is_neg else mag)
+            else:
+                parts.append(f' - {mag}' if is_neg else f' + {mag}')
+        return r'$$\langle ' + ''.join(parts) + r' \rangle$$'
+
+
 class KernelIdeal(Ideal[Dom], Generic[Dom, Cod]):
     r"""The kernel ideal $\ker \phi = \{x \in R_1 \mid \phi(x) = \mathbf{0}_{R_2}\}$ of $\phi: R_1 \to R_2$.
 
@@ -332,6 +502,7 @@ __all__ = [
     'LeftIdeal',
     'LieIdeal',
     'NilpotentIdeal',
+    'PolynomialModulusIdeal',
     'PolynomialTruncationIdeal',
     'PrincipalIdeal',
     'RightIdeal',

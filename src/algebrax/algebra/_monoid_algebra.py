@@ -58,13 +58,20 @@ class MonoidAlgebraSemiring(Semiring[SparseVector[K, T]], Semimodule[T, SparseVe
 
     @property
     def one(self) -> SparseVector[K, T]:
-        return {self.zero_key: self.coeff_semiring.one}
+        one_val = self.coeff_semiring.one
+        if make_zero_predicate(self.coeff_semiring)(one_val):
+            return {}
+        return {self.zero_key: one_val}
 
     def add(self, a: SparseVector[K, T], b: SparseVector[K, T]) -> SparseVector[K, T]:
-        result = dict(a)
         coeff_add = self.coeff_semiring.add
         zero = self.coeff_semiring.zero
         is_zero = make_zero_predicate(self.coeff_semiring)
+        result: dict[K, T] = {}
+        for exp, coeff in a.items():
+            canon = coeff_add(zero, coeff)
+            if not is_zero(canon):
+                result[exp] = canon
         for exp, coeff in b.items():
             new_coeff = coeff_add(result.get(exp, zero), coeff)
             if is_zero(new_coeff):
@@ -148,8 +155,8 @@ class MonoidAlgebra(MonoidAlgebraSemiring[K, T], Algebra[T, SparseVector[K, T]],
         neg_fn = getattr(self.coeff_semiring, 'neg', None)
         is_zero = make_zero_predicate(self.coeff_semiring)
         if neg_fn is not None:
-            return {k: neg_fn(c) for k, c in a.items() if not is_zero(c)}
-        return {k: -c for k, c in a.items() if not is_zero(c)}  # type: ignore[operator]
+            return {k: neg_c for k, c in a.items() if not is_zero(neg_c := neg_fn(c))}
+        return {k: neg_c for k, c in a.items() if not is_zero(neg_c := -c)}  # type: ignore[operator]
 
     def sub(self, a: SparseVector[K, T], b: SparseVector[K, T]) -> SparseVector[K, T]:
         """Direct sparse difference: a - b."""
@@ -181,10 +188,10 @@ class CommMonoidAlgebra(MonoidAlgebra[K, T], CommRing[SparseVector[K, T]]):
     ) -> None:
         if not isinstance(coeff_ring, CommRing):
             raise TypeError(
-                f'CommMonoidAlgebra requires a CommRing coefficient ring, got {type(coeff_ring).__name__}.'
+                f'{type(self).__name__} requires a CommRing coefficient ring, got {type(coeff_ring).__name__}.'
             )
         if not commutative_monoid:
-            raise ValueError('CommMonoidAlgebra requires a commutative monoid.')
+            raise ValueError(f'{type(self).__name__} requires a commutative monoid.')
         if monoid is not None:
             if not isinstance(monoid, LawCommutative):
                 raise TypeError(
@@ -205,6 +212,11 @@ class CommMonoidAlgebra(MonoidAlgebra[K, T], CommRing[SparseVector[K, T]]):
                     f'Monoid {type(monoid).__name__} must expose (mul, one), (add, zero), or (op, identity).'
                 )
         super().__init__(coeff_ring, key_op=key_op, zero_key=zero_key)  # type: ignore[arg-type]
+
+    @property
+    def coeff_ring(self) -> CommRing[T]:
+        """Return the underlying commutative coefficient ring."""
+        return self.coeff_semiring  # type: ignore[return-value]
 
 
 class QuotientMonoidAlgebraSemiring(MonoidAlgebraSemiring[K, T]):

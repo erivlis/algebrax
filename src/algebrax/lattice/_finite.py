@@ -13,10 +13,11 @@ from __future__ import annotations
 import html
 from collections import deque
 from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 from algebrax.algebra._lattice import CompleteLattice
 from algebrax.algebra._ring import Ring
+from algebrax.converters import make_zero_predicate
 from algebrax.lattice._poset import FinitePoset, _compute_down_masks
 from algebrax.typing import SparseVector
 
@@ -301,6 +302,90 @@ class FiniteLattice(CompleteLattice[T], Generic[T]):
     def mobius_transform(self, spectrum: SparseVector[T, V], ring: Ring[V] | None = None) -> dict[T, V]:
         """Compute exact Rota Möbius inversion over the underlying poset."""
         return self._poset.mobius_transform(spectrum, ring=ring)
+
+    def _op_convolve(
+        self,
+        f: SparseVector[T, V],
+        g: SparseVector[T, V],
+        table: tuple[tuple[int, ...], ...],
+        ring: Ring[V] | None,
+    ) -> dict[T, V]:
+        if ring is not None and not isinstance(ring, Ring):
+            raise TypeError(f'ring must satisfy Ring protocol, got {type(ring).__name__}.')
+        poset = self._poset
+        elems = poset._elements
+
+        if ring is None:
+            f_entries: list[tuple[int, Any]] = []
+            for x, vx in f.items():
+                ix = poset._require_index(x)
+                if isinstance(vx, bool):
+                    raise TypeError(f'f[{x!r}] cannot be bool when ring is None.')
+                if vx != 0:
+                    f_entries.append((ix, vx))
+            g_entries: list[tuple[int, Any]] = []
+            for y, vy in g.items():
+                iy = poset._require_index(y)
+                if isinstance(vy, bool):
+                    raise TypeError(f'g[{y!r}] cannot be bool when ring is None.')
+                if vy != 0:
+                    g_entries.append((iy, vy))
+            if not f_entries or not g_entries:
+                return {}
+            acc: dict[int, Any] = {}
+            for ix, vx in f_entries:
+                row = table[ix]
+                for iy, vy in g_entries:
+                    iz = row[iy]
+                    prod = vx * vy
+                    acc[iz] = prod if iz not in acc else acc[iz] + prod
+            return {elems[iz]: val for iz in sorted(acc) if (val := acc[iz]) != 0}
+
+        is_zero = make_zero_predicate(ring)
+        add_fn = ring.add
+        mul_fn = ring.mul
+        zero = ring.zero
+        f_ring: list[tuple[int, V]] = []
+        for x, vx in f.items():
+            ix = poset._require_index(x)
+            canon = add_fn(zero, vx)
+            if not is_zero(canon):
+                f_ring.append((ix, canon))
+        g_ring: list[tuple[int, V]] = []
+        for y, vy in g.items():
+            iy = poset._require_index(y)
+            canon = add_fn(zero, vy)
+            if not is_zero(canon):
+                g_ring.append((iy, canon))
+        if not f_ring or not g_ring:
+            return {}
+        acc_r: dict[int, V] = {}
+        for ix, vx in f_ring:
+            row = table[ix]
+            for iy, vy in g_ring:
+                iz = row[iy]
+                prod = mul_fn(vx, vy)
+                if not is_zero(prod):
+                    acc_r[iz] = prod if iz not in acc_r else add_fn(acc_r[iz], prod)
+        return {elems[iz]: val for iz in sorted(acc_r) if not is_zero(val := acc_r[iz])}
+
+    def join_convolve(
+        self,
+        f: SparseVector[T, V],
+        g: SparseVector[T, V],
+        ring: Ring[V] | None = None,
+    ) -> dict[T, V]:
+        r"""Compute exact lattice join convolution $(f *_\vee g)(z) = \sum_{x \vee y = z} f(x)\,g(y)$."""
+        return self._op_convolve(f, g, self._join_idx, ring)
+
+    def meet_convolve(
+        self,
+        f: SparseVector[T, V],
+        g: SparseVector[T, V],
+        ring: Ring[V] | None = None,
+    ) -> dict[T, V]:
+        r"""Compute exact lattice meet convolution $(f *_\wedge g)(z) = \sum_{x \wedge y = z} f(x)\,g(y)$."""
+        return self._op_convolve(f, g, self._meet_idx, ring)
 
     def atoms(self) -> tuple[T, ...]:
         r"""Return all atoms (elements directly covering $\bot$)."""
