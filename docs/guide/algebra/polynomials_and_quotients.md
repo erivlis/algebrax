@@ -95,7 +95,7 @@ $$\ker \phi = \{x \in R \mid \phi(x) = \mathbf{0}_S\}, \qquad R / \ker \phi \con
 AlgebraX provides zero-overhead, unboxed ideal and quotient primitives in `algebrax.algebra`:
 
 - **Homomorphism Protocols**: `Homomorphism`, `RingHom`, `GroupHom`, `LinearMap`, `LieAlgebraHom`, and `CallableHomomorphism`.
-- **Ideal Protocols & Implementations**: `Ideal`, `PrincipalIdeal`, `LieIdeal`, `IntegerModuloIdeal(n)`, `PolynomialTruncationIdeal(n)`, `PolynomialModulusIdeal(ring, modulus)` (exact polynomial division modulo arbitrary $P(x)$ such as $x^N - 1$, $x^N + 1$, or Chebyshev $T_N(x)$), `NilpotentIdeal(k)` (`reduce(poly_dict)` for sparse polynomials and `reduce_degree(int) -> int | None` for bare exponents), `KernelIdeal(hom, cod_ring, reducer)`, and `SubspaceLieIdeal(keys)`.
+- **Ideal Protocols & Implementations**: `Ideal`, `PrincipalIdeal`, `LieIdeal`, `IntegerModuloIdeal(n)`, `PolynomialTruncationIdeal(n)`, `PolynomialModulusIdeal(coeff_ring, modulus)` (exact polynomial division modulo arbitrary $P(x)$ such as $x^N - 1$, $x^N + 1$, or Chebyshev $T_N(x)$), `NilpotentIdeal(k)` (`reduce(poly_dict)` for sparse polynomials and `reduce_degree(int) -> int | None` for bare exponents), `KernelIdeal(hom, cod_ring, reducer)`, and `SubspaceLieIdeal(keys)`.
 - **Canonical Quotients**: `QuotientRing(ring, ideal)`, `CommQuotientRing(comm_ring, ideal)`, `QuotientSemiring(semiring, ideal)`, and `QuotientAlgebra(algebra, ideal)`.
 
 ```python
